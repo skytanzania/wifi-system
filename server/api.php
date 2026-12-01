@@ -6,6 +6,11 @@
  *  v1.1 (index.php v9.7): routers/omada + routers/omada_sync (RADIUS server / profile / portal → Omada), sessions/speed (speed of one
  *        user), package fair usage (fup_mb, fup_down_mbps, fup_up_mbps), export/report_pdf (report as PDF), admin/sms_after_sale(+/save),
  *        admin/radius_servers.
+ *  v1.2.5 (index.php v9.8.32): dashboard answers web {mobile, vouchers, total, withdrawn, available, …} — the cards exactly as the website, earnings WITHOUT commission deducted (the app uses them).
+ *  v1.2.4 (index.php v9.8.32): dashboard answers this_month {label, earnings, mobile, vouchers, platform} — the "This month" card (no fees deducted).
+ *  v1.2.3 (index.php v9.8.31): withdraw answers 403 commission_unpaid while the seller has an unpaid / overdue commission invoice.
+ *  v1.2.2 (index.php v9.8.21): analytics/bandwidth (Bandwidth Intelligence) and monitor/status (AI Network Monitoring); Developer API Center keys
+ *        (platform "developer", created on the website) are never signed out by the 20-device limit.
  *  v1.2.1: the token is also read from every renamed header (REDIRECT_…, getallheaders / apache_request_headers); the app falls back to
  *        ?token=… when a hosting removes the Authorization header ("Sign in first" although signed in).
  *  v1.2 (index.php v9.8): e-mail verification at registration — auth/register answers verify_required + signup_token, then
@@ -33,7 +38,7 @@
  *  Optional in config.local.php:  define('SKY_API_TOKEN_DAYS', '90');   define('SKY_API_CORS', '*');
  * ============================================================================
  */
-define('SKY_API', '1.2.1');
+define('SKY_API', '1.2.2');
 
 // ---------- CORS (a web build of the app may call the API from another origin; tokens are never cookies) ----------
 $__apiOrigin = defined('SKY_API_CORS') ? (string)SKY_API_CORS : '*';
@@ -171,6 +176,8 @@ final class SkyApi
             'live'                   => ['GET', 'seller', $X('live', false), false],
             // ----- seller: home -----
             'dashboard'              => ['GET', 'seller', fn() => self::dashboard(), false],
+            'analytics/bandwidth'    => ['GET', 'seller', fn() => BandwidthIntel::api(($_SESSION['user_type'] ?? '') === 'admin' ? 0 : self::uid()), false],   // v1.2.2
+            'monitor/status'         => ['GET', 'seller', fn() => NetMon::api(($_SESSION['user_type'] ?? '') === 'admin' ? 0 : self::uid()), false],   // v1.2.2
             'earnings'               => ['GET', 'seller', fn() => self::earnings(), false],
             'insights'               => ['GET', 'seller', fn() => self::insights(), false],
             'insights/goal'          => ['POST', 'seller', $A('insights_goal'), false],
@@ -408,8 +415,8 @@ final class SkyApi
         q("INSERT INTO hs_api_tokens (user_id, token_hash, name, platform, ip, last_used_at, expires_at) VALUES (?,?,?,?,?,NOW(),?)",
             'isssss', $uid, hash('sha256', $tok), $name, $plat !== '' ? $plat : null, clientIp(), $exp);
         // at most 20 signed-in devices per account: the oldest are signed out
-        $keep = array_column(rows("SELECT id FROM hs_api_tokens WHERE user_id=? AND revoked_at IS NULL ORDER BY id DESC LIMIT 20", 'i', $uid), 'id');
-        if ($keep) run("UPDATE hs_api_tokens SET revoked_at=NOW() WHERE user_id=? AND revoked_at IS NULL AND id NOT IN (" . implode(',', array_map('intval', $keep)) . ")", 'i', $uid);
+        $keep = array_column(rows("SELECT id FROM hs_api_tokens WHERE user_id=? AND revoked_at IS NULL AND COALESCE(platform,'')<>'developer' ORDER BY id DESC LIMIT 20", 'i', $uid), 'id');
+        if ($keep) run("UPDATE hs_api_tokens SET revoked_at=NOW() WHERE user_id=? AND revoked_at IS NULL AND COALESCE(platform,'')<>'developer' AND id NOT IN (" . implode(',', array_map('intval', $keep)) . ")", 'i', $uid);
         return ['token' => $tok, 'token_type' => 'Bearer', 'expires_at' => $exp, 'expires_in_days' => self::days()];
     }
     static function bearer(): string
@@ -825,8 +832,25 @@ final class SkyApi
             ['key' => 'package', 'label' => t('qs_package'), 'done' => $out['packages'] > 0],
             ['key' => 'vouchers', 'label' => t('qs_vouchers'), 'done' => (int)val("SELECT COUNT(*) FROM hs_vouchers WHERE seller_id=?", 'i', $uid) > 0],
             ['key' => 'live', 'label' => t('qs_live'), 'done' => $qsLive]];
+        try {   // index.php v9.8.32 — the dashboard cards EXACTLY as the website shows them (earnings WITHOUT commission deducted)
+            $pl = self::isAdm() ? Earnings::platform() : null; $exp = $pl ? (float)Expense::total() : 0.0;
+            $out['web'] = [
+                'is_admin' => (bool)$pl,
+                'mobile' => round((float)$ern['mobile'] + (float)($pl['mm'] ?? 0), 2), 'mobile_today' => round((float)$ern['mobile_today'] + (float)($pl['mm_today'] ?? 0), 2),
+                'vouchers' => round((float)$ern['vouchers'] + (float)($pl['vc'] ?? 0), 2), 'vouchers_today' => round((float)$ern['vouchers_today'] + (float)($pl['vc_today'] ?? 0), 2),
+                'total' => round($pl ? (float)$ern['mobile'] + (float)$ern['vouchers'] + $pl['mm'] + $pl['vc'] + $pl['wd'] - $exp : (float)$ern['mobile'] + (float)$ern['vouchers'], 2),
+                'total_today' => round($pl ? (float)$ern['today'] + $pl['mm_today'] + $pl['vc_today'] + $pl['wd_today'] : (float)$ern['today'], 2),
+                'commission' => round((float)($ern['commission'] ?? 0), 2), 'wd_fees' => round((float)($pl['wd'] ?? 0), 2), 'wd_fees_today' => round((float)($pl['wd_today'] ?? 0), 2), 'expenses' => round($exp, 2),
+                'withdrawn' => round((float)$ern['withdrawn'], 2), 'available' => round((float)$ern['balance'] + ($pl ? $pl['mm'] + $pl['vc'] : 0), 2),
+                'platform_mm' => round((float)($pl['mm'] ?? 0), 2), 'platform_vc' => round((float)($pl['vc'] ?? 0), 2),
+            ];
+        } catch (Throwable $e) {}
         try { $out['goal'] = Insights::monthProgress($uid); } catch (Throwable $e) {}
         try { $out['periods'] = Earnings::periods($uid); } catch (Throwable $e) {}
+        try {   // index.php v9.8.32 — "This month" card: earnings of the current month, no fees deducted (admin: + platform commission / withdrawal fees)
+            $tm = Earnings::periods($uid)['this']; $tmPl = self::isAdm() ? (float)Earnings::platform()['month'] : 0.0;
+            $out['this_month'] = ['label' => date('F Y'), 'earnings' => round((float)$tm['gross'] + $tmPl, 2), 'mobile' => round((float)$tm['mobile'], 2), 'vouchers' => round((float)$tm['vouchers'], 2), 'platform' => round($tmPl, 2)];
+        } catch (Throwable $e) {}
         try {
             if (self::isAdm() || getSetting('top_sellers_public', '1') === '1') {
                 $ts = TopSellers::rank('month', 5);
@@ -1251,6 +1275,7 @@ final class SkyApi
         $pf = (float)WITHDRAWAL_FEE_PERCENT; $sf = (float)SONIC_PESA_FEE_PERCENT; $minW = (float)$rules['minimum'];
         $amount = round((float)self::in('amount', 0), 2); $method = self::str('method', '', 20);
         $acc = self::str('account_number', '', 40); $accName = self::str('account_name', '', 120);
+        if (($owe = AdminLock::withdrawBlock((int)$user['id'])) > 0) self::fail(sprintf(t('wd_blocked_comm'), money($owe)), 403, 'commission_unpaid');   // index.php v9.8.31
         if (!isset(self::WD_METHODS[$method])) self::fail(t('invalid_method'), 422, 'invalid_method');
         if ($acc === '') self::fail(t('all_fields_required'), 422, 'missing_fields');
         if ($amount > (float)$user['balance']) self::fail(t('insufficient_balance'), 422, 'insufficient_balance');

@@ -381,6 +381,7 @@ class DashboardTab extends StatelessWidget {
           final chart = toList(d['chart']).map(toMap).toList();
           final goal = toMap(d['goal']);
           final per = toMap(d['periods']);
+          final web = toMap(d['web']);   // v1.5 — the website's cards, earnings WITHOUT commission deducted
           final top = toList(d['top_sellers']).map(toMap).toList();
           final online = routers.where((r) => r['online'] == true).length;
           return [
@@ -411,17 +412,63 @@ class DashboardTab extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            _grid([
-              StatCard(variant: 's2', icon: FontAwesomeIcons.mobileScreen, label: 'Earnings from Mobile Money', value: money(e['mobile_net'] ?? e['mobile']), sub: 'Today: ${money(e['mobile_today'])}'),
-              StatCard(variant: 's3', icon: FontAwesomeIcons.ticket, label: 'Earnings from Vouchers', value: money(e['vouchers_net'] ?? e['vouchers']), sub: 'Today: ${money(e['vouchers_today'])} • cash in shop'),
-              StatCard(variant: 's1', icon: FontAwesomeIcons.sackDollar, label: 'Total Earnings', value: money(e['total']), sub: 'Platform commission: −${money(e['commission'])}'),
-              StatCard(variant: 's5', icon: FontAwesomeIcons.moneyBillTransfer, label: 'Withdrawn', value: '−${money(e['withdrawn'])}', sub: 'Withdraw →', onTap: () => onTab(4)),
-            ]),
-            const SizedBox(height: 12),
-            StatCard(variant: 's6', icon: FontAwesomeIcons.wallet, label: 'Available Balance', value: money(e['balance']), sub: 'Sonic Pesa − withdrawn', onTap: () => onTab(4)),
+            if (web.isNotEmpty) ...[
+              _grid([
+                StatCard(
+                    variant: 's2',
+                    icon: FontAwesomeIcons.mobileScreen,
+                    label: 'Earnings from Mobile Money',
+                    value: money(web['mobile']),
+                    sub: 'Today: ${money(web['mobile_today'])}${plat.isNotEmpty ? ' • incl. commission ${money(web['platform_mm'])}' : ''}'),
+                StatCard(
+                    variant: 's3',
+                    icon: FontAwesomeIcons.ticket,
+                    label: 'Earnings from Vouchers',
+                    value: money(web['vouchers']),
+                    sub: plat.isNotEmpty
+                        ? 'Today: ${money(web['vouchers_today'])} • incl. commission ${money(web['platform_vc'])}'
+                        : 'Today: ${money(web['vouchers_today'])} • cash in shop'),
+                StatCard(
+                    variant: 's1',
+                    icon: FontAwesomeIcons.sackDollar,
+                    label: 'Total Earnings',
+                    value: money(web['total']),
+                    sub: plat.isNotEmpty
+                        ? 'Today: ${money(web['total_today'])} • incl. withdrawal fees: ${money(web['wd_fees'])}${toDouble(web['wd_fees_today']) > 0 ? ' (+${money(web['wd_fees_today'])})' : ''} • Expenses: −${money(web['expenses'])}'
+                        : (toDouble(web['commission']) > 0 ? 'Commission: −${money(web['commission'])}' : 'Today: ${money(web['total_today'])}')),
+                StatCard(
+                    variant: 's4',
+                    icon: FontAwesomeIcons.calendarDay,
+                    label: 'This month',
+                    value: money(toMap(d['this_month'])['earnings']),
+                    sub: 'Mobile Money: ${money(toMap(d['this_month'])['mobile'])} • Vouchers: ${money(toMap(d['this_month'])['vouchers'])}${plat.isNotEmpty ? ' • Platform: ${money(toMap(d['this_month'])['platform'])}' : ''}'),
+                StatCard(variant: 's5', icon: FontAwesomeIcons.moneyBillTransfer, label: 'Withdrawn', value: '−${money(web['withdrawn'])}', sub: 'Withdraw →', onTap: () => onTab(4)),
+              ]),
+              const SizedBox(height: 12),
+              StatCard(variant: 's6', icon: FontAwesomeIcons.wallet, label: 'Available Balance', value: money(web['available']), sub: plat.isNotEmpty ? 'Sonic Pesa − withdrawn • incl. commission' : 'Sonic Pesa − withdrawn', onTap: () => onTab(4)),
+            ] else ...[
+              _grid([
+                StatCard(variant: 's2', icon: FontAwesomeIcons.mobileScreen, label: 'Earnings from Mobile Money', value: money(e['mobile']), sub: 'Today: ${money(e['mobile_today'])}'),
+                StatCard(variant: 's3', icon: FontAwesomeIcons.ticket, label: 'Earnings from Vouchers', value: money(e['vouchers']), sub: 'Today: ${money(e['vouchers_today'])} • cash in shop'),
+                StatCard(variant: 's1', icon: FontAwesomeIcons.sackDollar, label: 'Total Earnings', value: money(toDouble(e['mobile']) + toDouble(e['vouchers'])), sub: 'Commission: −${money(e['commission'])}'),
+                StatCard(variant: 's5', icon: FontAwesomeIcons.moneyBillTransfer, label: 'Withdrawn', value: '−${money(e['withdrawn'])}', sub: 'Withdraw →', onTap: () => onTab(4)),
+              ]),
+              const SizedBox(height: 12),
+              StatCard(variant: 's6', icon: FontAwesomeIcons.wallet, label: 'Available Balance', value: money(e['balance']), sub: 'Sonic Pesa − withdrawn', onTap: () => onTab(4)),
+            ],
             if (plat.isNotEmpty) ...[
               const SizedBox(height: 12),
-              StatCard(variant: 's4', icon: FontAwesomeIcons.buildingColumns, label: 'Platform earnings (admin)', value: money(plat['total']), sub: 'Month ${money(plat['month'])} • today ${money(plat['today'])}', onTap: () => onOpen(const AdminScreen())),
+              WebCard(
+                title: 'Platform earnings (admin)',
+                icon: FontAwesomeIcons.buildingColumns,
+                trailing: _badge('Sonic Pesa fee excluded'),
+                child: _grid([
+                  StatCard(variant: 's1', icon: FontAwesomeIcons.sackDollar, label: 'Platform total', value: money(plat['total']), sub: 'Today: ${money(plat['today'])} • Month: ${money(plat['month'])}', onTap: () => onOpen(const AdminScreen())),
+                  StatCard(variant: 's2', icon: FontAwesomeIcons.mobileScreen, label: 'Mobile money commission', value: money(plat['mm']), sub: 'Sonic Pesa'),
+                  StatCard(variant: 's3', icon: FontAwesomeIcons.ticket, label: 'Voucher commission', value: money(plat['vc']), sub: 'Collected: ${money(plat['vc_paid'])} • To collect: ${money(plat['vc_due'])}'),
+                  StatCard(variant: 's5', icon: FontAwesomeIcons.moneyBillTransfer, label: 'Withdrawal fees', value: money(plat['wd']), sub: 'Today: ${money(plat['wd_today'])}'),
+                ]),
+              ),
             ],
             const SizedBox(height: 14),
             if (qs.isNotEmpty && qsDone < qs.length)
@@ -679,8 +726,8 @@ class DashboardTab extends StatelessWidget {
             variant: variant,
             icon: icon,
             label: '$title • $sub',
-            value: money(v['net']),
-            sub: 'Mobile Money ${money(v['mobile'])} • Vouchers ${money(v['vouchers'])} • Commission −${money(v['commission'])}',
+            value: money(v['gross']),
+            sub: 'Mobile Money ${money(v['mobile'])} • Vouchers ${money(v['vouchers'])} • Commission (not deducted here): ${money(v['commission'])}',
           ),
         );
     return WebCard(

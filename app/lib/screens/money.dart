@@ -274,7 +274,7 @@ class _LedgerViewState extends State<LedgerView> with AutomaticKeepAliveClientMi
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Row(children: [
-                  Expanded(child: StatTile(icon: Icons.trending_up, label: 'Earned (net)', value: money(e['total']), color: C.green)),
+                  Expanded(child: StatTile(icon: Icons.trending_up, label: 'Earnings', value: money(toDouble(e['mobile']) + toDouble(e['vouchers'])), color: C.green)),
                   const SizedBox(width: 10),
                   Expanded(child: StatTile(icon: Icons.percent, label: 'Commission', value: money(e['commission']), color: C.amber)),
                 ]),

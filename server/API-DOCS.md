@@ -97,6 +97,8 @@ Tokens last 90 days after their last use and are revoked when the password chang
 | Route | Method | Query | Notes |
 |---|---|---|---|
 | `dashboard` | GET | – | stats, earnings, routers, pending orders, recent sales (admin: + platform) |
+| `dashboard` → `web` | | | (api 1.2.5) the cards exactly as the website: mobile, vouchers, total (no commission deducted), commission, wd_fees, expenses, withdrawn, available |
+| `dashboard` → `this_month` | | | (api 1.2.4) {label, earnings, mobile, vouchers, platform} — earnings of the current month, no fees deducted |
 | `earnings` | GET | admin: `seller` | summary + this / last month / all time |
 | `insights` | GET | admin: `seller` | goal progress, heatmap, top packages, routers, customers, rank, tips |
 | `insights/goal` | POST | `goal` (TZS per month) | |

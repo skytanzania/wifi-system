@@ -66,10 +66,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
               ),
               const SizedBox(height: 12),
               Row(children: [
-                Expanded(child: StatTile(icon: Icons.calendar_month, label: toStr(p['this_label'], 'This month'), value: money(th['net']), color: C.green,
+                Expanded(child: StatTile(icon: Icons.calendar_month, label: toStr(p['this_label'], 'This month'), value: money(th['gross'] ?? th['net']), color: C.green,
                     sub: change == null ? null : '${toDouble(change) >= 0 ? '+' : ''}${toDouble(change).toStringAsFixed(1)}% vs last month')),
                 const SizedBox(width: 10),
-                Expanded(child: StatTile(icon: Icons.history, label: toStr(p['last_label'], 'Last month'), value: money(la['net']), color: C.brand)),
+                Expanded(child: StatTile(icon: Icons.history, label: toStr(p['last_label'], 'Last month'), value: money(la['gross'] ?? la['net']), color: C.brand)),
               ]),
               const SizedBox(height: 10),
               Row(children: [
@@ -270,7 +270,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 crossAxisSpacing: 10,
                 childAspectRatio: 1.7,
                 children: [
-                  StatTile(icon: Icons.trending_up, label: 'Net earnings', value: money(sum['net'] ?? rep['gross']), color: C.green),
+                  StatTile(icon: Icons.trending_up, label: 'Earnings (no commission deducted)', value: money(sum['gross'] ?? rep['gross']), color: C.green),
                   StatTile(icon: Icons.payments_outlined, label: 'Gross sales', value: money(sum['gross'] ?? rep['gross']), color: C.brand),
                   StatTile(icon: Icons.phone_android, label: 'Mobile money', value: money(sum['mobile'] ?? rep['mobile']), color: C.cyan, sub: '${toInt(sum['payments'] ?? rep['payments'])} payments'),
                   StatTile(icon: Icons.confirmation_number_outlined, label: 'Vouchers', value: money(sum['vouchers'] ?? rep['vouchers']), color: C.brand2, sub: '${toInt(sum['vouchers_used'])} used'),

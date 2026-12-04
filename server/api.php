@@ -626,7 +626,8 @@ final class SkyApi
             'signed_in' => self::$user !== null,
             'features' => ['sms' => $f(fn() => Sms::ready() && Sms::enabled()), 'commission' => $f(fn() => VoucherCommission::ready() && VoucherCommission::enabled()),
                 'chat' => $f(fn() => Chat::ready()), 'map' => $f(fn() => Geo::ready()), 'top_sellers' => getSetting('top_sellers_public', '1') === '1',
-                'router_brands' => array_keys((array)RouterModels::BRANDS)]];
+                'router_brands' => array_keys((array)RouterModels::BRANDS),
+                'web_pages' => class_exists('WebSso', false)]];   // v1.2.8 — true when index.php v9.11+ is on the server (app menu → website pages)
     }
     static function privacy(): array
     {
@@ -813,6 +814,8 @@ final class SkyApi
     /** v1.2.8 — one-time sign-in link to a website page (all website functions inside the app). */
     static function webLink(): array
     {
+        if (!class_exists('WebSso', false))   // index.php older than v9.11 on the server: it cannot sign the app in on the website
+            self::fail('The website must be updated first: upload index.php v9.11 (or newer) next to api.php, then try again.', 503, 'server_update_needed');
         $go = self::str('page', 'dashboard', 30);
         if (!WebSso::validGo($go)) self::fail('Unknown page.', 400, 'bad_page');
         $admOnly = ['admin', 'admin_php', 'all_routers', 'controller', 'omada_manager', 'radius', 'ruijie', 'portal_visitors', 'commissions', 'expenses', 'messaging'];

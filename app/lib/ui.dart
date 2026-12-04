@@ -1261,7 +1261,8 @@ class Field extends StatelessWidget {
   final int maxLines;
   final IconData? icon;
   final String? helper;
-  const Field(this.c, this.label, {super.key, this.keyboard = TextInputType.text, this.obscure = false, this.hint, this.maxLines = 1, this.icon, this.helper});
+  final ValueChanged<String>? onChanged;
+  const Field(this.c, this.label, {super.key, this.keyboard = TextInputType.text, this.obscure = false, this.hint, this.maxLines = 1, this.icon, this.helper, this.onChanged});
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 14),
@@ -1272,6 +1273,7 @@ class Field extends StatelessWidget {
             keyboardType: keyboard,
             obscureText: obscure,
             maxLines: obscure ? 1 : maxLines,
+            onChanged: onChanged,
             style: TextStyle(color: C.text),
             decoration: InputDecoration(hintText: hint, helperText: helper, helperMaxLines: 3, prefixIcon: icon == null ? null : Icon(icon, size: 19, color: C.muted)),
           ),

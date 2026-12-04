@@ -612,6 +612,12 @@ class _RouterDetailScreenState extends State<RouterDetailScreen> {
                     ),
                 ]),
               ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(   // v1.6 — the website's Hotspot page of this router: live checks, Ruijie WiFiDog / Enterprise AP, fixes
+                onPressed: () => Navigator.of(ctx).push(MaterialPageRoute(builder: (_) => WebAppPage(title: 'Hotspot — ${toStr(d['device_name'])}', page: 'hotspot', query: {'id': toInt(d['id'])}))),
+                icon: const Icon(Icons.open_in_new, size: 18),
+                label: const Text('Open full hotspot setup (as on the website)'),
+              ),
               if (sheet.isNotEmpty) ...[
                 SectionTitle('Router settings to copy', trailing: TextButton.icon(onPressed: () => copyText(ctx, sheet, what: 'Settings copied'), icon: const Icon(Icons.copy, size: 18), label: const Text('Copy'))),
                 GlowCard(child: SelectableText(sheet, style: const TextStyle(fontFamily: kMono, fontSize: 12.5, height: 1.45))),

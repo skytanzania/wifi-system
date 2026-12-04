@@ -6,6 +6,12 @@
  *  v1.1 (index.php v9.7): routers/omada + routers/omada_sync (RADIUS server / profile / portal → Omada), sessions/speed (speed of one
  *        user), package fair usage (fup_mb, fup_down_mbps, fup_up_mbps), export/report_pdf (report as PDF), admin/sms_after_sale(+/save),
  *        admin/radius_servers.
+ *  v1.2.8 (index.php v9.11): commission → wallet (available mobile money balance, for commission/pay_balance); web/link {page, id?, tab?…} — one-time link (2 min) that signs the user in on the website and opens that page
+ *        (page=admin_php opens admin.php for administrators); dashboard + bandwidth {today, week, trend, peak_hour, top, days[]} and
+ *        netmon {score, findings[]} (the two dashboard cards of the website).
+ *  v1.2.7 (index.php v9.10): packages/save also takes data_over ('cut' | 'slow'), over_down_mbps, over_up_mbps — what happens when the data
+ *        bundle is used up (cut the internet, or keep the customer online at this slow speed until the time ends).
+ *  v1.2.6 (index.php v9.8.33): commission/pay_balance {id} — pay a commission invoice (id=0: everything owed now) from the available mobile money balance.
  *  v1.2.5 (index.php v9.8.32): dashboard answers web {mobile, vouchers, total, withdrawn, available, …} — the cards exactly as the website, earnings WITHOUT commission deducted (the app uses them).
  *  v1.2.4 (index.php v9.8.32): dashboard answers this_month {label, earnings, mobile, vouchers, platform} — the "This month" card (no fees deducted).
  *  v1.2.3 (index.php v9.8.31): withdraw answers 403 commission_unpaid while the seller has an unpaid / overdue commission invoice.
@@ -126,7 +132,7 @@ final class SkyApi
         'package_save', 'package_delete', 'vouchers_generate', 'voucher_status', 'voucher_delete', 'vouchers_delete', 'batch_delete', 'wifi_names_add',
         'chat_send', 'adjust', 'bulk_adjust', 'disconnect', 'block_mac', 'unblock_mac', 'order_cancel', 'pay_manage', 'pay_recheck_all',
         'profile', 'password', 'prefs', 'notif_read_all', 'portal_announce', 'privacy_accept', 'insights_goal',
-        'commission_pay', 'commission_pay_now', 'sms_buy', 'sms_send', 'sms_auto_save', 'omada_sync', 'voucher_speed'];   // v1.1: + Omada sync, speed per user
+        'commission_pay', 'commission_pay_now', 'commission_pay_balance', 'sms_buy', 'sms_send', 'sms_auto_save', 'omada_sync', 'voucher_speed'];   // v1.1: + Omada sync, speed per user
     /** Live data requests of the website (index.php ?ajax=…) the app may use. */
     const AJAX = ['live', 'live_badges', 'live_metrics', 'notif_read', 'sms_buy_status', 'commission_status', 'chat_count', 'chat_poll', 'chat_send',
         'chat_delete', 'chat_inbox', 'prov_step', 'visitors_live', 'simulate'];
@@ -246,6 +252,8 @@ final class SkyApi
             'commission'             => ['GET', 'seller', fn() => self::commission(), true],
             'commission/pay'         => ['POST', 'seller', $A('commission_pay'), true],
             'commission/pay_now'     => ['POST', 'seller', $A('commission_pay_now'), true],
+            'commission/pay_balance' => ['POST', 'seller', $A('commission_pay_balance'), true],
+            'web/link'               => ['GET', 'seller', fn() => self::webLink(), true],   // v1.2.8 — open any website page signed in   // v1.2.6 — pay from the available mobile money balance {id?}
             'commission/status'      => ['GET', 'seller', $X('commission_status', false), true],
             'reports'                => ['GET', 'seller', fn() => self::reports(), false],
             // ----- seller: SMS & messages -----
@@ -802,6 +810,15 @@ final class SkyApi
             if ($payments) skyAfterResponse(function (): void { Payments::pollPending(5); PaymentOps::nudgeLate(3); });
         } catch (Throwable $e) { error_log('api sync: ' . $e->getMessage()); }
     }
+    /** v1.2.8 — one-time sign-in link to a website page (all website functions inside the app). */
+    static function webLink(): array
+    {
+        $go = self::str('page', 'dashboard', 30);
+        if (!WebSso::validGo($go)) self::fail('Unknown page.', 400, 'bad_page');
+        $admOnly = ['admin', 'admin_php', 'all_routers', 'controller', 'omada_manager', 'radius', 'ruijie', 'portal_visitors', 'commissions', 'expenses', 'messaging'];
+        if (in_array($go, $admOnly, true) && !self::isAdm()) self::fail('This page is for administrators only.', 403, 'forbidden');
+        return ['url' => WebSso::link(self::uid(), $go, self::$in), 'expires_in' => 120];
+    }
     static function dashboard(): array
     {
         $uid = self::uid();
@@ -858,6 +875,18 @@ final class SkyApi
                 $out['top_sellers'] = array_map(fn($x) => ['rank' => (int)$x['rank'], 'name' => TopSellers::name($x), 'me' => (int)$x['id'] === $uid, 'sales' => (int)$x['sales'],
                     'routers' => (int)$x['routers'], 'total' => $show || (int)$x['id'] === $uid ? (float)$x['total'] : null], $ts['list']);
             }
+        } catch (Throwable $e) {}
+        try {   // v1.2.8 — the website's "Bandwidth Intelligence" and "AI Network Monitoring" dashboard cards
+            $bu = self::isAdm() ? 0 : $uid;
+            $bt = BandwidthIntel::totals($bu); $bh = BandwidthIntel::hourly($bu); $btop = BandwidthIntel::topUsers($bu, 1); $days = [];
+            foreach (BandwidthIntel::daily($bu, 7) as $dk => $x) $days[] = ['day' => $dk, 'label' => date('D', strtotime($dk)), 'bytes' => (float)$x['d'] + (float)$x['u']];
+            $out['bandwidth'] = ['today' => (float)($bt['d1'] ?? 0) + (float)($bt['u1'] ?? 0), 'week' => (float)($bt['all7'] ?? 0), 'trend' => $bt['trend'] ?? null,
+                'peak_hour' => (int)($bh['peak'] ?? 0), 'top' => $btop ? ['code' => (string)($btop[0]['code'] ?: dashMac((string)$btop[0]['mac'])), 'bytes' => (float)$btop[0]['b']] : null, 'days' => $days];
+        } catch (Throwable $e) {}
+        try {
+            $nmu = self::isAdm() ? 0 : $uid; $nmo = NetMon::open($nmu);
+            $out['netmon'] = ['score' => NetMon::overall($nmu), 'count' => count($nmo),
+                'findings' => array_map(fn($e) => ['title' => (string)$e['title'], 'severity' => (string)$e['severity']], array_slice($nmo, 0, 3))];
         } catch (Throwable $e) {}
         return $out;
     }
@@ -1064,7 +1093,8 @@ final class SkyApi
         if ($id && !$cur) self::fail('Package not found.', 404, 'not_found');
         $def = $cur ?: ['name' => '', 'description' => '', 'price' => 0, 'duration_minutes' => 60, 'time_mode' => 'continuous', 'data_limit_mb' => 0, 'speed_down_mbps' => 0,
             'speed_up_mbps' => 0, 'max_devices' => 1, 'validity_days' => 30, 'show_on_portal' => 1, 'is_active' => 1, 'sort_order' => 0, 'device_id' => 0,
-            'fup_mb' => 0, 'fup_down_mbps' => 0, 'fup_up_mbps' => 0];   // v1.1: + fair usage
+            'fup_mb' => 0, 'fup_down_mbps' => 0, 'fup_up_mbps' => 0,   // v1.1: + fair usage
+            'data_over' => 'cut', 'over_down_mbps' => 1, 'over_up_mbps' => 0.5];   // v1.2.7: bundle used up → cut / slow down
         foreach ($def as $k => $v) if (!array_key_exists($k, $p)) $p[$k] = $v;
         foreach (['show_on_portal', 'is_active'] as $k) { if (filter_var($p[$k], FILTER_VALIDATE_BOOLEAN)) $p[$k] = 1; else unset($p[$k]); }
         if (!$id) unset($p['id']);
@@ -1319,7 +1349,7 @@ final class SkyApi
         $owed = AdminLock::owed($uid);
         return ['ready' => true, 'enabled' => VoucherCommission::enabled(), 'locked' => VoucherCommission::isLocked($uid), 'admin_locked' => AdminLock::isLocked($uid),
             'percent' => VoucherCommission::percent($uid), 'grace_days' => VoucherCommission::graceDays(), 'running' => VoucherCommission::running($uid),
-            'balance' => VoucherCommission::balance($uid), 'owed_total' => $owed['total'], 'owed_invoices' => array_sum(array_map(fn($i) => (float)$i['amount'], $open)),
+            'balance' => VoucherCommission::balance($uid), 'wallet' => (float)val("SELECT balance FROM users WHERE id=?", 'i', $uid), 'owed_total' => $owed['total'], 'owed_invoices' => array_sum(array_map(fn($i) => (float)$i['amount'], $open)),
             'paid_total' => (float)val("SELECT COALESCE(SUM(amount),0) FROM hs_commission_invoices WHERE seller_id=? AND status='paid'", 'i', $uid),
             'pending_payment' => row("SELECT ref, amount, phone, status, created_at FROM hs_commission_payments WHERE seller_id=? AND status='pending' AND created_at > DATE_SUB(NOW(), INTERVAL 30 MINUTE) ORDER BY id DESC LIMIT 1", 'i', $uid),
             'open_invoices' => $open, 'invoices' => $all,

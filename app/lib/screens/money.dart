@@ -468,10 +468,31 @@ class _CommissionViewState extends State<CommissionView> with AutomaticKeepAlive
     super.dispose();
   }
 
-  Future<void> _pay({int? invoice}) async {
-    final phone = await askText(context, invoice == null ? 'Pay all commission now' : 'Pay invoice',
-        label: 'Phone that pays (M-Pesa, Mixx by Yas, Airtel Money, HaloPesa)', initial: toStr(Session.me['phone']), keyboard: TextInputType.phone, ok: 'Send payment request');
-    if (phone == null || phone.isEmpty || !mounted) return;
+  /// v1.6 — same payment box as the website: choose the network (M-Pesa, Mixx by Yas, Airtel Money, HaloPesa) or pay from the available balance.
+  Future<void> _pay({int? invoice, double amount = 0, double wallet = 0}) async {
+    final choice = await showModalBottomSheet<(String, String)>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: C.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (_) => CommissionPaySheet(title: invoice == null ? 'Pay all commission now' : 'Pay invoice', amount: amount, wallet: wallet, phone: toStr(Session.me['phone'])),
+    );
+    if (choice == null || !mounted) return;
+    if (choice.$1 == 'balance') {
+      final r = await runAction(context, 'commission/pay_balance', {'id': invoice ?? 0}, popup: false);
+      if (r == null || !mounted) return;
+      await showMessage(context, r.message, type: r.ok ? 'success' : r.type, title: r.ok ? 'Commission paid' : null);
+      if (!mounted) return;
+      final me = await Session.refresh();
+      if (r.ok && widget.locked && me['restricted'] != true) {
+        enterApp(me);
+      } else {
+        _k.currentState?.reload();
+      }
+      return;
+    }
+    final phone = choice.$2;
+    if (phone.isEmpty) return;
     final r = await runAction(context, invoice == null ? 'commission/pay_now' : 'commission/pay', {'phone': phone, if (invoice != null) 'id': invoice},
         popup: false);
     if (r == null || !mounted) return;
@@ -526,6 +547,7 @@ class _CommissionViewState extends State<CommissionView> with AutomaticKeepAlive
       build: (ctx, d, reload) {
         if (d['ready'] == false) return [EmptyView(toStr(d['message'], 'Commission is not set up.'))];
         final owed = toDouble(d['owed_total']);
+        final wallet = toDouble(d['wallet']);
         final run = toMap(d['running']);
         final pend = toMap(d['pending_payment']);
         if (pend.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _watch(toStr(pend['ref'])));
@@ -559,7 +581,7 @@ class _CommissionViewState extends State<CommissionView> with AutomaticKeepAlive
                 const SizedBox(height: 14),
                 SizedBox(
                   width: double.infinity,
-                  child: FilledButton.icon(onPressed: () => _pay(), icon: const Icon(Icons.phone_android), label: Text('Pay ${money(owed)} now')),
+                  child: FilledButton.icon(onPressed: () => _pay(amount: owed, wallet: wallet), icon: const Icon(Icons.payments_outlined), label: Text('Pay ${money(owed)} now')),
                 ),
               ],
             ]),
@@ -590,7 +612,7 @@ class _CommissionViewState extends State<CommissionView> with AutomaticKeepAlive
                         Text('${money(i['amount'])} • due ${fmtDate(i['due_at'], time: false)}', style: TextStyle(color: C.muted, fontSize: 12.5)),
                       ]),
                     ),
-                    FilledButton(onPressed: () => _pay(invoice: toInt(i['id'])), child: const Text('Pay')),
+                    FilledButton(onPressed: () => _pay(invoice: toInt(i['id']), amount: toDouble(i['amount']), wallet: wallet), child: const Text('Pay')),
                   ]),
                 ),
               ),
@@ -703,4 +725,170 @@ class TransactionsScreen extends StatelessWidget {
   const TransactionsScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(appBar: skyBar('Transactions'), body: const LedgerView());
+}
+
+
+/// v1.6 — payment box of the website's commission page: network tiles + phone, or "pay from available balance".
+/// Returns ('mobile', phone) or ('balance', '').
+class CommissionPaySheet extends StatefulWidget {
+  final String title;
+  final double amount;
+  final double wallet;
+  final String phone;
+  const CommissionPaySheet({super.key, required this.title, required this.amount, required this.wallet, required this.phone});
+  @override
+  State<CommissionPaySheet> createState() => _CommissionPaySheetState();
+}
+
+class _CommissionPaySheetState extends State<CommissionPaySheet> {
+  static const _nets = [
+    ('mpesa', 'M-Pesa', ['074', '075', '076'], Color(0xFFE11D2E)),
+    ('yas', 'Mixx by Yas', ['065', '067', '071', '077'], Color(0xFF1D4ED8)),
+    ('airtel', 'Airtel Money', ['068', '069', '078'], Color(0xFFDC2626)),
+    ('halotel', 'HaloPesa', ['061', '062'], Color(0xFFF59E0B)),
+  ];
+  late final TextEditingController _ph = TextEditingController(text: widget.phone);
+  String _net = '';
+  String _method = 'mobile';
+
+  @override
+  void initState() {
+    super.initState();
+    _detect(widget.phone);
+  }
+
+  @override
+  void dispose() {
+    _ph.dispose();
+    super.dispose();
+  }
+
+  void _detect(String v) {
+    var d = v.replaceAll(RegExp(r'\D'), '');
+    if (d.startsWith('255')) d = '0${d.substring(3)}';
+    if (!d.startsWith('0') && d.length == 9) d = '0$d';
+    for (final n in _nets) {
+      if (d.length >= 3 && n.$3.contains(d.substring(0, 3))) {
+        setState(() => _net = n.$1);
+        return;
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canBal = widget.wallet > 0 && widget.wallet + 0.001 >= widget.amount;
+    Widget method(String k, IconData ic, String t, String sub, {bool enabled = true}) => Expanded(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: enabled ? () => setState(() => _method = k) : null,
+            child: Opacity(
+              opacity: enabled ? 1 : .45,
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: _method == k ? C.brand : C.line2, width: _method == k ? 2 : 1),
+                  color: _method == k ? C.brand.withValues(alpha: .08) : C.card2,
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(ic, color: _method == k ? C.brand : C.muted),
+                  const SizedBox(height: 6),
+                  Text(t, style: TextStyle(fontWeight: FontWeight.w800, color: C.text)),
+                  Text(sub, style: TextStyle(fontSize: 11.5, color: C.muted)),
+                ]),
+              ),
+            ),
+          ),
+        );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(18, 14, 18, 18 + MediaQuery.of(context).viewInsets.bottom),
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: C.line2, borderRadius: BorderRadius.circular(4)))),
+          const SizedBox(height: 14),
+          Text(widget.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: C.text)),
+          const SizedBox(height: 2),
+          Text('Amount: ${money(widget.amount)}', style: TextStyle(color: C.muted)),
+          const SizedBox(height: 14),
+          Row(children: [
+            method('mobile', Icons.phone_android, 'Mobile money', 'Push request to your phone'),
+            const SizedBox(width: 10),
+            method('balance', Icons.account_balance_wallet_outlined, 'Available balance', canBal ? money(widget.wallet) : 'Not enough (${money(widget.wallet)})', enabled: canBal),
+          ]),
+          const SizedBox(height: 16),
+          if (_method == 'mobile') ...[
+            Text('Network', style: TextStyle(color: C.muted, fontSize: 12.5)),
+            const SizedBox(height: 8),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 3.2,
+              children: [
+                for (final n in _nets)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => setState(() => _net = n.$1),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: _net == n.$1 ? n.$4 : C.line2, width: _net == n.$1 ? 2 : 1),
+                        color: _net == n.$1 ? n.$4.withValues(alpha: .10) : C.card2,
+                      ),
+                      child: Row(children: [
+                        CircleAvatar(radius: 5, backgroundColor: n.$4),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(n.$2, style: TextStyle(fontWeight: FontWeight.w800, color: C.text, fontSize: 13)),
+                            Text(n.$3.join(' · '), style: TextStyle(color: C.muted, fontSize: 10.5)),
+                          ]),
+                        ),
+                        if (_net == n.$1) Icon(Icons.check_circle, color: n.$4, size: 18),
+                      ]),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _ph,
+              keyboardType: TextInputType.phone,
+              onChanged: _detect,
+              decoration: const InputDecoration(labelText: 'Phone that pays', hintText: '07XXXXXXXX', prefixIcon: Icon(Icons.phone)),
+            ),
+            const SizedBox(height: 6),
+            Text('You will get a request on this phone — enter your PIN to complete the payment.', style: TextStyle(color: C.muted, fontSize: 11.5)),
+          ] else
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: C.card2, borderRadius: BorderRadius.circular(12), border: Border.all(color: C.line2)),
+              child: Text('${money(widget.amount)} will be taken from your available mobile money balance (${money(widget.wallet)}). '
+                  'Remaining after payment: ${money(widget.wallet - widget.amount)}.', style: TextStyle(color: C.text, fontSize: 13)),
+            ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: () {
+              if (_method == 'balance') {
+                Navigator.pop(context, ('balance', ''));
+              } else {
+                final p = _ph.text.trim();
+                if (p.replaceAll(RegExp(r'\D'), '').length < 9) {
+                  showMessage(context, 'Enter the phone number that pays.', type: 'warning');
+                  return;
+                }
+                Navigator.pop(context, ('mobile', p));
+              }
+            },
+            icon: Icon(_method == 'balance' ? Icons.check : Icons.send_to_mobile),
+            label: Text(_method == 'balance' ? 'Pay ${money(widget.amount)} from balance' : 'Send payment request'),
+          ),
+        ]),
+      ),
+    );
+  }
 }

@@ -99,6 +99,9 @@ Tokens last 90 days after their last use and are revoked when the password chang
 | `dashboard` | GET | – | stats, earnings, routers, pending orders, recent sales (admin: + platform) |
 | `dashboard` → `web` | | | (api 1.2.5) the cards exactly as the website: mobile, vouchers, total (no commission deducted), commission, wd_fees, expenses, withdrawn, available |
 | `dashboard` → `this_month` | | | (api 1.2.4) {label, earnings, mobile, vouchers, platform} — earnings of the current month, no fees deducted |
+| `dashboard` → `bandwidth` | | | (api 1.2.8) {today, week (bytes), trend (%), peak_hour, top {code, bytes}, days [{day, label, bytes}]} — website card "Bandwidth Intelligence" |
+| `dashboard` → `netmon` | | | (api 1.2.8) {score (0–100), count, findings [{title, severity = crit / warn / info}]} — website card "AI Network Monitoring" |
+| `web/link` 🔓 | GET | `page` (website page name, e.g. goals, sla, abuse, portal_theme, hotspot; admins also radius, ruijie, commissions, `admin_php` = admin.php …), optional `id`, `tab`, `period`, `q`, `status` | (api 1.2.8) {url, expires_in = 120} — one-time link that signs the user in on the website (normal browser session) and opens the page. Open it in a WebView: every website function works inside the app. |
 | `earnings` | GET | admin: `seller` | summary + this / last month / all time |
 | `insights` | GET | admin: `seller` | goal progress, heatmap, top packages, routers, customers, rank, tips |
 | `insights/goal` | POST | `goal` (TZS per month) | |
@@ -139,7 +142,7 @@ Tokens last 90 days after their last use and are revoked when the password chang
 | Route | Method | Body / query | Notes |
 |---|---|---|---|
 | `packages` | GET | – | + `unused_vouchers` |
-| `packages/save` | POST | `id` (edit), `name`, `description`, `price`, `duration_minutes`, `time_mode` = continuous / online, `data_limit_mb`, `speed_down_mbps`, `speed_up_mbps`, `max_devices` (1–10), `validity_days`, `show_on_portal`, `is_active`, `sort_order`, `device_id` (0 = all routers), **v1.1** fair usage: `fup_mb` (0 = off), `fup_down_mbps`, `fup_up_mbps` | edit: send only changes |
+| `packages/save` | POST | `id` (edit), `name`, `description`, `price`, `duration_minutes`, `time_mode` = continuous / online, `data_limit_mb`, `speed_down_mbps`, `speed_up_mbps`, `max_devices` (1–10), `validity_days`, `show_on_portal`, `is_active`, `sort_order`, `device_id` (0 = all routers), **v1.1** fair usage: `fup_mb` (0 = off), `fup_down_mbps`, `fup_up_mbps`; **v1.2.7** data bundle used up: `data_over` = cut / slow, `over_down_mbps`, `over_up_mbps` (slow speed until the time ends; needs `data_limit_mb`) | edit: send only changes |
 | `packages/delete` | POST | `id` | |
 | `vouchers` | GET | `status` = available / sold / active / expired / exhausted / blocked / cancelled, `batch`, `q`, `package_id`, paging | + `counts`, `remaining_seconds` |
 | `vouchers/get` | GET | `id` or `code` | devices, sessions, adjustments, `qr_url` |
@@ -186,6 +189,7 @@ Tokens last 90 days after their last use and are revoked when the password chang
 | `commission` 🔓 | GET | – | percent, running month, owed, invoices, per-day and per-voucher commission, pending payment |
 | `commission/pay` 🔓 | POST | `id` (invoice), `phone` | USSD push to the phone |
 | `commission/pay_now` 🔓 | POST | `phone` | pay everything owed now |
+| `commission/pay_balance` 🔓 | POST | `id` (invoice; 0 = everything owed now) | (api 1.2.6) pay from the available mobile money balance — `commission` → `wallet` is that balance (api 1.2.8) |
 | `commission/status` 🔓 | GET | `ref` | **live** `status` = pending / paid / failed (poll every 4 s) |
 
 ## 9. SMS & messages

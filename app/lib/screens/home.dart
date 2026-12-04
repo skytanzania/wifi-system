@@ -45,6 +45,9 @@ class MenuItem {
   const MenuItem(this.icon, this.label, {this.tab, this.page});
 }
 
+/// App 1.6 — a website page inside the app, signed in (same functions as the website).
+MenuItem _web(IconData icon, String label, String page) => MenuItem(icon, label, page: () => WebAppPage(title: label, page: page));
+
 List<(String, List<MenuItem>)> sideMenu() => [
       ('Main', [
         const MenuItem(FontAwesomeIcons.house, 'Home', tab: 0),
@@ -52,6 +55,9 @@ List<(String, List<MenuItem>)> sideMenu() => [
         MenuItem(FontAwesomeIcons.trophy, 'Top Sellers', page: () => const TopSellersScreen()),
         MenuItem(FontAwesomeIcons.commentDots, 'Messages', page: () => const ChatScreen()),
         MenuItem(FontAwesomeIcons.chartColumn, 'Reports', page: () => const ReportsScreen()),
+        _web(FontAwesomeIcons.bullseye, 'Goals & Targets', 'goals'),
+        _web(FontAwesomeIcons.gaugeHigh, 'Bandwidth Intelligence', 'bandwidth'),
+        _web(FontAwesomeIcons.heartPulse, 'AI Network Monitoring', 'netmon'),
       ]),
       ('Network', [
         MenuItem(FontAwesomeIcons.towerBroadcast, 'Routers', page: () => const RoutersScreen()),
@@ -59,12 +65,17 @@ List<(String, List<MenuItem>)> sideMenu() => [
         MenuItem(FontAwesomeIcons.towerCell, 'WiFi Names', page: () => const WifiNamesScreen()),
         MenuItem(FontAwesomeIcons.image, 'WiFi Posters', page: () => const PostersScreen()),
         MenuItem(FontAwesomeIcons.mapLocationDot, 'Access Point Map', page: () => const MapScreen()),
+        _web(FontAwesomeIcons.chartLine, 'Uptime & SLA', 'sla'),
+        _web(FontAwesomeIcons.clipboardCheck, 'WiFi Name Approvals', 'ssid_requests'),
       ]),
       ('WiFi sales', [
         MenuItem(FontAwesomeIcons.box, 'Packages', page: () => const PackagesScreen()),
         const MenuItem(FontAwesomeIcons.ticket, 'Vouchers', tab: 2),
         const MenuItem(FontAwesomeIcons.signal, 'Live Sessions', tab: 1),
         MenuItem(FontAwesomeIcons.commentSms, 'SMS to Clients', page: () => const SmsScreen()),
+        _web(FontAwesomeIcons.magnifyingGlass, 'Voucher Manager', 'voucher_manage'),
+        _web(FontAwesomeIcons.userSecret, 'Voucher Abuse Guard', 'abuse'),
+        _web(FontAwesomeIcons.palette, 'Portal Themes', 'portal_theme'),
       ]),
       ('Money', [
         const MenuItem(FontAwesomeIcons.cartShopping, 'Orders', tab: 3),
@@ -73,16 +84,30 @@ List<(String, List<MenuItem>)> sideMenu() => [
         const MenuItem(FontAwesomeIcons.moneyBillWave, 'Withdraw', tab: 4),
         MenuItem(FontAwesomeIcons.percent, 'Commission', page: () => const CommissionScreen()),
         MenuItem(FontAwesomeIcons.clockRotateLeft, 'Time Adjustments', page: () => const AdjustmentsScreen()),
+        _web(FontAwesomeIcons.fileExport, 'Export & Backup', 'exports'),
       ]),
       ('Account', [
         MenuItem(FontAwesomeIcons.user, 'Profile', page: () => const ProfileScreen()),
         MenuItem(FontAwesomeIcons.gear, 'Settings', page: () => const SettingsScreen()),
         MenuItem(FontAwesomeIcons.bell, 'Notifications', page: () => const NotificationsScreen()),
         MenuItem(FontAwesomeIcons.userShield, 'Privacy Policy', page: () => const PrivacyScreen()),
+        _web(FontAwesomeIcons.shieldHalved, 'Two-step Login', 'security'),
+        _web(FontAwesomeIcons.code, 'Developer API', 'api_center'),
+        _web(FontAwesomeIcons.globe, 'Full website', 'dashboard'),
       ]),
       if (Session.isAdmin)
         ('Administrator', [
           MenuItem(FontAwesomeIcons.screwdriverWrench, 'Admin panel', page: () => const AdminScreen()),
+          _web(FontAwesomeIcons.chartPie, 'Admin dashboard (revenue)', 'admin_php'),
+          _web(FontAwesomeIcons.server, 'All Routers', 'all_routers'),
+          _web(FontAwesomeIcons.cloud, 'Omada Controller', 'controller'),
+          _web(FontAwesomeIcons.sitemap, 'Omada Manager', 'omada_manager'),
+          _web(FontAwesomeIcons.networkWired, 'RADIUS Setup & Capacity', 'radius'),
+          _web(FontAwesomeIcons.satelliteDish, 'Ruijie Cloud', 'ruijie'),
+          _web(FontAwesomeIcons.users, 'Portal Visitors', 'portal_visitors'),
+          _web(FontAwesomeIcons.fileInvoiceDollar, 'Commissions', 'commissions'),
+          _web(FontAwesomeIcons.receipt, 'Expenses', 'expenses'),
+          _web(FontAwesomeIcons.envelopeOpenText, 'SMS & Email', 'messaging'),
         ]),
     ];
 
@@ -383,6 +408,8 @@ class DashboardTab extends StatelessWidget {
           final per = toMap(d['periods']);
           final web = toMap(d['web']);   // v1.5 — the website's cards, earnings WITHOUT commission deducted
           final top = toList(d['top_sellers']).map(toMap).toList();
+          final bw = toMap(d['bandwidth']);   // v1.6 — website cards "Bandwidth Intelligence" + "AI Network Monitoring"
+          final nm = toMap(d['netmon']);
           final online = routers.where((r) => r['online'] == true).length;
           return [
             if (Session.me['privacy_accepted'] == false)
@@ -436,12 +463,6 @@ class DashboardTab extends StatelessWidget {
                     sub: plat.isNotEmpty
                         ? 'Today: ${money(web['total_today'])} • incl. withdrawal fees: ${money(web['wd_fees'])}${toDouble(web['wd_fees_today']) > 0 ? ' (+${money(web['wd_fees_today'])})' : ''} • Expenses: −${money(web['expenses'])}'
                         : (toDouble(web['commission']) > 0 ? 'Commission: −${money(web['commission'])}' : 'Today: ${money(web['total_today'])}')),
-                StatCard(
-                    variant: 's4',
-                    icon: FontAwesomeIcons.calendarDay,
-                    label: 'This month',
-                    value: money(toMap(d['this_month'])['earnings']),
-                    sub: 'Mobile Money: ${money(toMap(d['this_month'])['mobile'])} • Vouchers: ${money(toMap(d['this_month'])['vouchers'])}${plat.isNotEmpty ? ' • Platform: ${money(toMap(d['this_month'])['platform'])}' : ''}'),
                 StatCard(variant: 's5', icon: FontAwesomeIcons.moneyBillTransfer, label: 'Withdrawn', value: '−${money(web['withdrawn'])}', sub: 'Withdraw →', onTap: () => onTab(4)),
               ]),
               const SizedBox(height: 12),
@@ -492,6 +513,8 @@ class DashboardTab extends StatelessWidget {
               StatCard(variant: 's4', icon: FontAwesomeIcons.ticket, label: 'Unused vouchers', value: '${toInt(st['available'])}', onTap: () => onTab(2)),
             ]),
             const SizedBox(height: 14),
+            if (bw.isNotEmpty) _bandwidthCard(ctx, bw),
+            if (nm.isNotEmpty) _netmonCard(ctx, nm),
             if (chart.isNotEmpty)
               WebCard(
                 title: 'Earnings — last 14 days',
@@ -610,6 +633,66 @@ class DashboardTab extends StatelessWidget {
           ];
         },
       );
+
+  /// v1.6 — same as the website dashboard card "Bandwidth Intelligence".
+  Widget _bandwidthCard(BuildContext ctx, Map<String, dynamic> bw) {
+    final days = toList(bw['days']).map(toMap).toList();
+    final top = toMap(bw['top']);
+    final trend = bw['trend'];
+    Widget kv(String k, String v, [Widget? extra]) => Padding(
+          padding: const EdgeInsets.only(right: 18, bottom: 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(k, style: TextStyle(color: C.muted, fontSize: 11.5)),
+            Row(mainAxisSize: MainAxisSize.min, children: [Text(v, style: TextStyle(color: C.text, fontWeight: FontWeight.w800)), if (extra != null) extra]),
+          ]),
+        );
+    return WebCard(
+      title: 'Bandwidth Intelligence',
+      icon: FontAwesomeIcons.gaugeHigh,
+      trailing: TextButton(onPressed: () => onOpen(const WebAppPage(title: 'Bandwidth Intelligence', page: 'bandwidth')), child: const Text('Open →')),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(children: [
+          kv('Last 24 hours', fmtBytes(bw['today'])),
+          kv('Last 7 days', fmtBytes(bw['week']),
+              trend == null ? null : Text('  ${toDouble(trend) >= 0 ? '▲' : '▼'} ${toDouble(trend).abs().toStringAsFixed(0)}%', style: TextStyle(fontSize: 11.5, color: toDouble(trend) >= 0 ? C.green : C.red))),
+          kv('Peak hour', '${toInt(bw['peak_hour']).toString().padLeft(2, '0')}:00'),
+          if (top.isNotEmpty) kv('Top user', '${toStr(top['code'])} • ${fmtBytes(top['bytes'])}'),
+        ]),
+        if (days.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Bars([for (final x in days) (toStr(x['label']), toDouble(x['bytes']) / 1048576)], color: C.cyan, height: 80),
+          Text('MB per day', style: TextStyle(color: C.muted, fontSize: 11)),
+        ],
+      ]),
+    );
+  }
+
+  /// v1.6 — same as the website dashboard card "AI Network Monitoring".
+  Widget _netmonCard(BuildContext ctx, Map<String, dynamic> nm) {
+    final score = toInt(nm['score'], 100);
+    final f = toList(nm['findings']).map(toMap).toList();
+    final col = score >= 80 ? C.green : (score >= 50 ? C.amber : C.red);
+    return WebCard(
+      title: 'AI Network Monitoring',
+      icon: FontAwesomeIcons.heartPulse,
+      trailing: TextButton(onPressed: () => onOpen(const WebAppPage(title: 'AI Network Monitoring', page: 'netmon')), child: const Text('Open →')),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Text('$score', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: col)),
+          Text('/100', style: TextStyle(color: C.muted)),
+          const SizedBox(width: 14),
+          Expanded(child: Text(toInt(nm['count']) > 0 ? 'Network health score\n${toInt(nm['count'])} finding(s) to look at' : 'Network health score\nNo problems found', style: TextStyle(color: C.muted, fontSize: 12))),
+        ]),
+        for (final x in f)
+          Container(
+            margin: const EdgeInsets.only(top: 6),
+            padding: const EdgeInsets.only(left: 8),
+            decoration: BoxDecoration(border: Border(left: BorderSide(width: 3, color: x['severity'] == 'crit' ? C.red : (x['severity'] == 'warn' ? C.amber : C.cyan)))),
+            child: Text(toStr(x['title']), style: TextStyle(color: C.text, fontWeight: FontWeight.w700, fontSize: 12.5)),
+          ),
+      ]),
+    );
+  }
 
   static Widget _grid(List<Widget> cards) => Column(children: [
         for (var i = 0; i < cards.length; i += 2) ...[

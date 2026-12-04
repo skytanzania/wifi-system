@@ -53,6 +53,9 @@ class _PackagesScreenState extends State<PackagesScreen> {
                         Text(
                             '${toInt(p['data_limit_mb']) > 0 ? '${toInt(p['data_limit_mb'])} MB' : 'Unlimited'} • ${toInt(p['max_devices'])} device(s) • ${toInt(p['unused_vouchers'])} unused voucher(s)',
                             style: TextStyle(color: C.muted, fontSize: 12)),
+                        if (toStr(p['data_over']) == 'slow' && toInt(p['data_limit_mb']) > 0)   // v1.6
+                          Text('After ${toInt(p['data_limit_mb'])} MB: slow ${toStr(p['over_down_mbps'])}/${toStr(p['over_up_mbps'])} Mbps until the time ends',
+                              style: const TextStyle(color: C.red, fontSize: 11.5, fontWeight: FontWeight.w700)),
                         if (toInt(p['fup_mb']) > 0)
                           Text('Fair usage: after ${toInt(p['fup_mb'])} MB → ${toDouble(p['fup_down_mbps']) > 0 ? toStr(p['fup_down_mbps']) : '∞'}/${toDouble(p['fup_up_mbps']) > 0 ? toStr(p['fup_up_mbps']) : '∞'} Mbps',
                               style: const TextStyle(color: C.amber, fontSize: 11.5, fontWeight: FontWeight.w700)),
@@ -104,6 +107,9 @@ class _PackageFormScreenState extends State<PackageFormScreen> {
   final _fupMb = TextEditingController(text: '0');
   final _fupDown = TextEditingController(text: '0');
   final _fupUp = TextEditingController(text: '0');
+  String _over = 'cut';   // v1.6 — data bundle used up: cut the internet or slow down
+  final _overDown = TextEditingController(text: '1');
+  final _overUp = TextEditingController(text: '0.5');
   final _devices = TextEditingController(text: '1');
   final _valid = TextEditingController(text: '30');
   final _sort = TextEditingController(text: '0');
@@ -138,6 +144,9 @@ class _PackageFormScreenState extends State<PackageFormScreen> {
       _fupMb.text = '${toInt(p['fup_mb'])}';
       _fupDown.text = toStr(p['fup_down_mbps'], '0');
       _fupUp.text = toStr(p['fup_up_mbps'], '0');
+      _over = toStr(p['data_over'], 'cut') == 'slow' ? 'slow' : 'cut';
+      _overDown.text = toStr(p['over_down_mbps'], '1');
+      _overUp.text = toStr(p['over_up_mbps'], '0.5');
       _devices.text = '${toInt(p['max_devices'], 1)}';
       _valid.text = '${toInt(p['validity_days'], 30)}';
       _sort.text = '${toInt(p['sort_order'])}';
@@ -164,6 +173,10 @@ class _PackageFormScreenState extends State<PackageFormScreen> {
       showMessage(context, 'Fair usage: enter the slower download or upload speed (Mbps).', type: 'warning');
       return;
     }
+    if (_over == 'slow' && toInt(_data.text) <= 0) {
+      showMessage(context, '"Slow down" needs a data limit: enter the data bundle (MB) first.', type: 'warning');
+      return;
+    }
     final r = await runAction(context, 'packages/save', {
       if (widget.edit != null) 'id': widget.edit!['id'],
       'name': _name.text.trim(),
@@ -177,6 +190,9 @@ class _PackageFormScreenState extends State<PackageFormScreen> {
       'fup_mb': toInt(_fupMb.text),
       'fup_down_mbps': toDouble(_fupDown.text),
       'fup_up_mbps': toDouble(_fupUp.text),
+      'data_over': _over,
+      'over_down_mbps': toDouble(_overDown.text, 1),
+      'over_up_mbps': toDouble(_overUp.text, 0.5),
       'max_devices': toInt(_devices.text, 1),
       'validity_days': toInt(_valid.text, 30),
       'sort_order': toInt(_sort.text),
@@ -230,7 +246,41 @@ class _PackageFormScreenState extends State<PackageFormScreen> {
             onChanged: (v) => setState(() => _mode = v ?? 'continuous'),
           ),
           const SizedBox(height: 12),
-          Field(_data, 'Data limit in MB (0 = unlimited)', keyboard: TextInputType.number, icon: Icons.data_usage),
+          Field(_data, 'Data limit in MB (0 = unlimited)', keyboard: TextInputType.number, icon: Icons.data_usage, onChanged: (_) => setState(() {})),
+          if (toInt(_data.text) > 0)
+            GlowCard(   // v1.6 — same as the website: "When the data bundle is used up"
+              glow: C.red,
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Row(children: [
+                  Icon(Icons.speed, color: C.red, size: 18),
+                  SizedBox(width: 8),
+                  Expanded(child: Text('When the data bundle is used up', style: TextStyle(fontWeight: FontWeight.w800))),
+                ]),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  initialValue: _over,
+                  decoration: const InputDecoration(labelText: 'Then'),
+                  items: const [
+                    DropdownMenuItem(value: 'cut', child: Text('Cut the internet')),
+                    DropdownMenuItem(value: 'slow', child: Text('Slow down (stay online until the time ends)')),
+                  ],
+                  onChanged: (v) => setState(() => _over = v ?? 'cut'),
+                ),
+                const SizedBox(height: 12),
+                if (_over == 'slow')
+                  Row(children: [
+                    Expanded(child: Field(_overDown, 'Slow download Mbps', keyboard: const TextInputType.numberWithOptions(decimal: true))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Field(_overUp, 'Slow upload Mbps', keyboard: const TextInputType.numberWithOptions(decimal: true))),
+                  ]),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text('Slow down works on Omada, MikroTik and Ruijie gateways. A Ruijie Enterprise AP (WiFiDog) has no speed control, so there it still cuts.',
+                      style: TextStyle(color: C.muted, fontSize: 11.5)),
+                ),
+              ]),
+            ),
           Row(children: [
             Expanded(child: Field(_down, 'Download Mbps (0 = no limit)', keyboard: const TextInputType.numberWithOptions(decimal: true))),
             const SizedBox(width: 10),

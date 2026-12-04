@@ -291,6 +291,15 @@ class Api {
     return PageResult(items, toInt(m['page'], 1), toInt(m['pages'], 1), toInt(m['total'], items.length), extra);
   }
 
+  /// App 1.6 — one-time link (2 min) that signs this user in on the website and opens [page]
+  /// ('admin_php' = admin.php). Every website page then works inside the app.
+  Future<String> webLink(String page, [Map<String, dynamic>? q]) async {
+    final d = await getMap('web/link', {...?q, 'page': page});
+    final u = toStr(d['url']);
+    if (u.isEmpty) throw ApiException('The website did not return a link.');
+    return u;
+  }
+
   /// POST → the full JSON answer.
   Future<Map<String, dynamic>> postRaw(String route, [Map<String, dynamic>? body]) =>
       _send(route, () => _call('POST', uri(route), jsonEncode(body ?? <String, dynamic>{})));

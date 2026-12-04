@@ -8,13 +8,14 @@ import 'messages.dart';
 import 'routers.dart';
 
 class AdminScreen extends StatefulWidget {
-  const AdminScreen({super.key});
+  final int tab;   // App 1.7 — open on a tab (2 = Routers, 4 = Commission)
+  const AdminScreen({super.key, this.tab = 0});
   @override
   State<AdminScreen> createState() => _AdminScreenState();
 }
 
 class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStateMixin {
-  late final TabController _tc = TabController(length: 5, vsync: this);
+  late final TabController _tc = TabController(length: 5, vsync: this, initialIndex: widget.tab.clamp(0, 4));
   @override
   void dispose() {
     _tc.dispose();

@@ -6,7 +6,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart' as fm;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart' as gm;
 import 'package:latlong2/latlong.dart' as ll;
 
 import '../api.dart';
@@ -16,9 +15,7 @@ import 'home.dart';
 import 'routers.dart';
 import 'webview.dart';
 
-/// Set by the build (GitHub secret GOOGLE_MAPS_API_KEY → --dart-define=MAPS_API_KEY=…).
-const kMapsKey = String.fromEnvironment('MAPS_API_KEY');
-bool get useGoogleMaps => kMapsKey.isNotEmpty;
+// App 1.7 — OpenStreetMap only (no Google Maps SDK: smaller app, no API key needed).
 
 const _dar = (-6.7924, 39.2083); // Dar es Salaam — start point when no router has a position yet
 
@@ -35,8 +32,6 @@ class _MapScreenState extends State<MapScreen> {
   Object? _err;
   Map<String, dynamic>? _sel; // selected marker
   Map<String, dynamic>? _placing; // router waiting for a tap on the map
-  gm.MapType _type = gm.MapType.normal;
-  gm.GoogleMapController? _gc;
   final _mc = fm.MapController();
   bool _osmReady = false;
 
@@ -81,15 +76,7 @@ class _MapScreenState extends State<MapScreen> {
       if (lo < minLo) minLo = lo;
       if (lo > maxLo) maxLo = lo;
     }
-    if (useGoogleMaps) {
-      final c = _gc;
-      if (c == null) return;
-      if (pts.length == 1 || (maxLa - minLa).abs() < .0005 && (maxLo - minLo).abs() < .0005) {
-        c.animateCamera(gm.CameraUpdate.newLatLngZoom(gm.LatLng(minLa, minLo), 16));
-      } else {
-        c.animateCamera(gm.CameraUpdate.newLatLngBounds(gm.LatLngBounds(southwest: gm.LatLng(minLa, minLo), northeast: gm.LatLng(maxLa, maxLo)), 70));
-      }
-    } else if (_osmReady) {
+    if (_osmReady) {
       if (pts.length == 1) {
         _mc.move(ll.LatLng(minLa, minLo), 16);
       } else {
@@ -102,9 +89,7 @@ class _MapScreenState extends State<MapScreen> {
     setState(() => _sel = p);
     if (p['lat'] == null) return;
     final la = toDouble(p['lat']), lo = toDouble(p['lng']);
-    if (useGoogleMaps) {
-      _gc?.animateCamera(gm.CameraUpdate.newLatLngZoom(gm.LatLng(la, lo), 17));
-    } else if (_osmReady) {
+    if (_osmReady) {
       _mc.move(ll.LatLng(la, lo), 17);
     }
   }
@@ -143,38 +128,6 @@ class _MapScreenState extends State<MapScreen> {
   String _directions(Map<String, dynamic> p) => 'https://www.google.com/maps/dir/?api=1&destination=${toStr(p['lat'])},${toStr(p['lng'])}';
 
   // ---------- maps ----------
-  Widget _google() {
-    final markers = <gm.Marker>{
-      for (final p in _onMap)
-        gm.Marker(
-          markerId: gm.MarkerId('r${p['id']}'),
-          position: gm.LatLng(toDouble(p['lat']), toDouble(p['lng'])),
-          icon: gm.BitmapDescriptor.defaultMarkerWithHue(p['on'] == true ? gm.BitmapDescriptor.hueGreen : gm.BitmapDescriptor.hueRed),
-          infoWindow: gm.InfoWindow(title: toStr(p['name']), snippet: '${toStr(p['ssid'])} • ${toInt(p['live'])} online • ${money(p['today'])} today'),
-          onTap: () => setState(() => _sel = p),
-        ),
-    };
-    final first = _onMap.isNotEmpty ? _onMap.first : null;
-    return gm.GoogleMap(
-      initialCameraPosition: gm.CameraPosition(target: first == null ? gm.LatLng(_dar.$1, _dar.$2) : gm.LatLng(toDouble(first['lat']), toDouble(first['lng'])), zoom: 13),
-      mapType: _type,
-      markers: markers,
-      myLocationButtonEnabled: false,
-      zoomControlsEnabled: false,
-      mapToolbarEnabled: true,
-      compassEnabled: true,
-      padding: EdgeInsets.only(bottom: _sel != null ? 200 : 90),
-      onMapCreated: (c) {
-        _gc = c;
-        Future<void>.delayed(const Duration(milliseconds: 400), _fit);
-      },
-      onTap: (p) => _tapMap(p.latitude, p.longitude),
-      onLongPress: (p) {
-        if (_placing == null) _pickRouterThen(p.latitude, p.longitude);
-      },
-    );
-  }
-
   Future<void> _pickRouterThen(double la, double lo) async {
     if (_pts.isEmpty) return;
     await actionSheet(context, 'Put which router here?', [
@@ -242,18 +195,6 @@ class _MapScreenState extends State<MapScreen> {
     final noPos = _pts.where((p) => p['lat'] == null).toList();
     return Scaffold(
       appBar: skyBar('Access Point Map', actions: [
-        if (useGoogleMaps)
-          PopupMenuButton<gm.MapType>(
-            tooltip: 'Map type',
-            icon: const FaIcon(FontAwesomeIcons.layerGroup, size: 18),
-            onSelected: (t) => setState(() => _type = t),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: gm.MapType.normal, child: Text('Map')),
-              PopupMenuItem(value: gm.MapType.satellite, child: Text('Satellite')),
-              PopupMenuItem(value: gm.MapType.hybrid, child: Text('Satellite + names')),
-              PopupMenuItem(value: gm.MapType.terrain, child: Text('Terrain')),
-            ],
-          ),
         IconButton(tooltip: 'Show all', icon: const FaIcon(FontAwesomeIcons.expand, size: 18), onPressed: _fit),
         IconButton(tooltip: 'Refresh', icon: const Icon(Icons.refresh), onPressed: _load),
       ]),
@@ -265,7 +206,7 @@ class _MapScreenState extends State<MapScreen> {
                   _load();
                 })
               : Stack(children: [
-                  Positioned.fill(child: useGoogleMaps ? _google() : _osm()),
+                  Positioned.fill(child: _osm()),
                   // summary chips
                   Positioned(
                     left: 12,

@@ -6,6 +6,10 @@
  *  v1.1 (index.php v9.7): routers/omada + routers/omada_sync (RADIUS server / profile / portal → Omada), sessions/speed (speed of one
  *        user), package fair usage (fup_mb, fup_down_mbps, fup_up_mbps), export/report_pdf (report as PDF), admin/sms_after_sale(+/save),
  *        admin/radius_servers.
+ *  v1.3.0 (index.php v9.11): native app pages — goals, sla, abuse, ssid_requests, voucher_manager, portal_theme, devkeys(+/create),
+ *        security(+/start, /enable, /disable), exports + export/data (CSV); admin/revenue, admin/expenses, admin/radius, admin/ruijie,
+ *        admin/controllers, admin/messaging. Seller actions added: goal_save, abuse_ban, ssid_req_cancel, vm_do, portal_theme_save,
+ *        netmon_run, devkey_revoke.
  *  v1.2.8 (index.php v9.11): commission → wallet (available mobile money balance, for commission/pay_balance); web/link {page, id?, tab?…} — one-time link (2 min) that signs the user in on the website and opens that page
  *        (page=admin_php opens admin.php for administrators); dashboard + bandwidth {today, week, trend, peak_hour, top, days[]} and
  *        netmon {score, findings[]} (the two dashboard cards of the website).
@@ -132,7 +136,8 @@ final class SkyApi
         'package_save', 'package_delete', 'vouchers_generate', 'voucher_status', 'voucher_delete', 'vouchers_delete', 'batch_delete', 'wifi_names_add',
         'chat_send', 'adjust', 'bulk_adjust', 'disconnect', 'block_mac', 'unblock_mac', 'order_cancel', 'pay_manage', 'pay_recheck_all',
         'profile', 'password', 'prefs', 'notif_read_all', 'portal_announce', 'privacy_accept', 'insights_goal',
-        'commission_pay', 'commission_pay_now', 'commission_pay_balance', 'sms_buy', 'sms_send', 'sms_auto_save', 'omada_sync', 'voucher_speed'];   // v1.1: + Omada sync, speed per user
+        'commission_pay', 'commission_pay_now', 'commission_pay_balance', 'sms_buy', 'sms_send', 'sms_auto_save', 'omada_sync', 'voucher_speed',
+        'goal_save', 'abuse_ban', 'ssid_req_cancel', 'vm_do', 'portal_theme_save', 'netmon_run', 'devkey_revoke'];   // v1.3.0 — native app pages   // v1.1: + Omada sync, speed per user
     /** Live data requests of the website (index.php ?ajax=…) the app may use. */
     const AJAX = ['live', 'live_badges', 'live_metrics', 'notif_read', 'sms_buy_status', 'commission_status', 'chat_count', 'chat_poll', 'chat_send',
         'chat_delete', 'chat_inbox', 'prov_step', 'visitors_live', 'simulate'];
@@ -253,7 +258,28 @@ final class SkyApi
             'commission/pay'         => ['POST', 'seller', $A('commission_pay'), true],
             'commission/pay_now'     => ['POST', 'seller', $A('commission_pay_now'), true],
             'commission/pay_balance' => ['POST', 'seller', $A('commission_pay_balance'), true],
-            'web/link'               => ['GET', 'seller', fn() => self::webLink(), true],   // v1.2.8 — open any website page signed in   // v1.2.6 — pay from the available mobile money balance {id?}
+            'web/link'               => ['GET', 'seller', fn() => self::webLink(), true],   // v1.2.8 — open any website page signed in
+            // v1.3.0 — data of the website pages, for native app screens (writes go through "action")
+            'goals'                  => ['GET', 'seller', fn() => self::goals(), false],
+            'sla'                    => ['GET', 'seller', fn() => self::sla(), false],
+            'abuse'                  => ['GET', 'seller', fn() => self::abuse(), false],
+            'ssid_requests'          => ['GET', 'seller', fn() => self::ssidRequests(), false],
+            'voucher_manager'        => ['GET', 'seller', fn() => self::voucherManager(), false],
+            'portal_theme'           => ['GET', 'seller', fn() => self::portalTheme(), false],
+            'devkeys'                => ['GET', 'seller', fn() => ['keys' => DevKeys::mine(self::uid()), 'base' => rtrim(appUrl(), '/') . '/api.php'], false],
+            'devkeys/create'         => ['POST', 'seller', fn() => self::devkeyCreate(), false],
+            'security'               => ['GET', 'user', fn() => ['enabled' => Totp::enabled(self::uid()), 'username' => (string)self::$user['username'], 'is_admin' => self::isAdm()], true],
+            'security/start'         => ['POST', 'user', fn() => self::tfStart(), true],
+            'security/enable'        => ['POST', 'user', fn() => self::tfEnable(), true],
+            'security/disable'       => ['POST', 'user', fn() => self::tfDisable(), true],
+            'exports'                => ['GET', 'seller', fn() => ['types' => DataExport::TYPES, 'sellers' => self::isAdm() ? rows("SELECT id, username FROM users WHERE user_type='seller' ORDER BY username") : []], false],
+            'export/data'            => ['GET', 'seller', fn() => self::exportData(), false],
+            'admin/revenue'          => ['GET', 'admin', fn() => self::adminRevenue(), true],
+            'admin/expenses'         => ['GET', 'admin', fn() => self::adminExpenses(), true],
+            'admin/radius'           => ['GET', 'admin', fn() => self::adminRadius(), true],
+            'admin/ruijie'           => ['GET', 'admin', fn() => self::adminRuijie(), true],
+            'admin/controllers'      => ['GET', 'admin', fn() => self::adminControllers(), true],
+            'admin/messaging'        => ['GET', 'admin', fn() => self::adminMessaging(), true],   // v1.2.6 — pay from the available mobile money balance {id?}
             'commission/status'      => ['GET', 'seller', $X('commission_status', false), true],
             'reports'                => ['GET', 'seller', fn() => self::reports(), false],
             // ----- seller: SMS & messages -----
@@ -811,6 +837,200 @@ final class SkyApi
             if ($payments) skyAfterResponse(function (): void { Payments::pollPending(5); PaymentOps::nudgeLate(3); });
         } catch (Throwable $e) { error_log('api sync: ' . $e->getMessage()); }
     }
+
+    // =====================================================================
+    // v1.3.0 — NATIVE APP PAGES (data; changes go through POST action {act: …})
+    // =====================================================================
+    static function goals(): array
+    {
+        $u = self::uid(); $st = Goals::stats($u);
+        try { Goals::milestones($u, $st); } catch (Throwable $e) {}
+        return $st + ['currency' => CURRENCY, 'badges' => [['pct' => 50, 'label' => t('goal_b50')], ['pct' => 100, 'label' => t('goal_b100')], ['pct' => 150, 'label' => t('goal_b150')]]];
+    }
+    static function sla(): array
+    {
+        $d = in_array(self::int('days', 30), [7, 30, 90], true) ? self::int('days', 30) : 30;
+        $r = RouterSla::report(self::isAdm() ? 0 : self::uid(), $d);
+        $avg = $r ? array_sum(array_column($r, 'uptime')) / count($r) : 100.0;
+        return ['days' => $d, 'average' => round($avg, 2), 'grade' => RouterSla::grade($avg), 'outages' => array_sum(array_column($r, 'outages')),
+                'down' => array_sum(array_column($r, 'down')), 'routers' => $r];
+    }
+    static function abuse(): array { return ['items' => AbuseGuard::flags(self::isAdm() ? 0 : self::uid())]; }
+    static function ssidRequests(): array
+    {
+        SsidApproval::ensure();
+        $st = self::str('status', 'pending', 12);
+        $st = in_array($st, ['pending', 'approved', 'rejected', 'cancelled', 'all'], true) ? $st : 'pending';
+        $rows = array_map(function ($r) { unset($r['psk']); return $r; }, SsidApproval::listFor(self::isAdm() ? 0 : self::uid(), $st === 'all' ? '' : $st));
+        return ['status' => $st, 'items' => $rows];
+    }
+    static function voucherManager(): array
+    {
+        $scope = self::isAdm() ? 0 : self::uid();
+        $id = self::int('id');
+        if ($id <= 0) {
+            $q = self::str('q', '', 80);
+            $res = $q !== '' ? VoucherManager::search($q, $scope) : [];
+            if (count($res) !== 1) return ['items' => self::clean($res)];
+            $id = (int)$res[0]['id'];
+        }
+        $v = VoucherManager::get($id, $scope);
+        if (!$v) self::fail('Voucher not found.', 404, 'not_found');
+        $end = !empty($v['expires_at']) ? (string)$v['expires_at'] : (!empty($v['first_used_at']) ? date('Y-m-d H:i:s', strtotime((string)$v['first_used_at']) + (int)$v['duration_minutes'] * 60) : '');
+        return ['voucher' => self::clean($v), 'remaining' => in_array($v['status'], ['active', 'available', 'sold'], true) ? Vouchers::remainingSeconds($v) : 0,
+                'ends_at' => $end, 'speed_label' => SpeedCtl::label($v),
+                'devices' => rows("SELECT mac, first_seen, last_seen FROM hs_voucher_macs WHERE voucher_id=? ORDER BY id DESC LIMIT 10", 'i', $id),
+                'sessions' => rows("SELECT started_at, mac, session_time, bytes_in, bytes_out, status FROM hs_sessions WHERE voucher_id=? ORDER BY id DESC LIMIT 8", 'i', $id)];
+    }
+    static function portalTheme(): array
+    {
+        $u = self::uid(); $saved = PortalTheme::saved($u); $cur = $saved ?? PortalTheme::get($u);
+        $pre = []; foreach (PortalTheme::PRESETS as $k => $pv) $pre[] = ['key' => $k, 'name' => (string)$pv[0], 'colors' => $pv[1], 'look' => $pv[2]];
+        $lab = []; foreach (PortalTheme::COLORS as $c) $lab[$c] = t('pt_' . $c); foreach (array_keys(PortalTheme::ENUMS) as $c) $lab[$c] = t('pt_' . $c);
+        return ['current' => $cur, 'custom' => $saved !== null, 'presets' => $pre, 'colors' => PortalTheme::COLORS, 'enums' => PortalTheme::ENUMS, 'labels' => $lab,
+                'portal_url' => portalUrl(), 'is_admin' => self::isAdm()];
+    }
+    static function devkeyCreate(): array
+    {
+        $r = DevKeys::create(self::uid(), self::str('name', '', 100));
+        if (!$r['ok']) self::fail($r['msg'], 422, 'devkey_failed');
+        logActivity(self::uid(), 'devkey_create', self::str('name', '', 100));
+        return ['token' => $r['token'], 'message' => $r['msg']];
+    }
+    static function tfStart(): array
+    {
+        if (Totp::enabled(self::uid())) self::fail(t('tf_on'), 409, 'already_on');
+        $sec = Totp::newSecret();
+        return ['secret' => $sec, 'uri' => 'otpauth://totp/' . rawurlencode(SITE_NAME . ':' . self::$user['username']) . '?secret=' . $sec . '&issuer=' . rawurlencode(SITE_NAME)];
+    }
+    static function tfEnable(): array
+    {
+        $sec = self::str('secret', '', 64);
+        if (!preg_match('/^[A-Z2-7]{16,64}$/', $sec) || !Totp::match($sec, self::str('code', '', 8))) self::fail(t('tf_bad_code'), 422, 'bad_code');
+        Totp::enable(self::uid(), $sec);
+        logActivity(self::uid(), 'totp_on', 'Two-step login turned on (app)');
+        return ['enabled' => true, 'message' => t('tf_enabled_msg')];
+    }
+    static function tfDisable(): array
+    {
+        $pw = (string)val("SELECT password FROM users WHERE id=?", 'i', self::uid());
+        if (!password_verify((string)(self::$in['password'] ?? ''), $pw) || !Totp::verify(self::uid(), self::str('code', '', 8))) self::fail(t('tf_need_pw'), 422, 'bad_code');
+        Totp::disable(self::uid());
+        logActivity(self::uid(), 'totp_off', 'Two-step login turned off (app)');
+        return ['enabled' => false, 'message' => t('tf_disabled_msg')];
+    }
+    static function exportData(): void
+    {
+        $t = self::str('type', 'orders', 20);
+        if (!in_array($t, DataExport::TYPES, true)) self::fail('Unknown export type.', 400, 'bad_type');
+        $f = preg_match('/^\d{4}-\d{2}-\d{2}$/', self::str('from')) ? self::str('from') : date('Y-m-01');
+        $to = preg_match('/^\d{4}-\d{2}-\d{2}$/', self::str('to')) ? self::str('to') : date('Y-m-d');
+        $sc = self::isAdm() ? max(0, self::int('seller')) : self::uid();
+        logActivity(self::uid(), 'export_csv', $t . ' ' . $f . '..' . $to . ' (app)');
+        if (DataExport::stream($t, $sc, $f, $to)) exit;
+        self::fail(t('exp_empty'), 404, 'empty');
+    }
+    /** Platform revenue from every source (same as admin.php): periods + overall + every month. */
+    static function adminRevenue(): array
+    {
+        $vc = (bool)db()->query("SHOW TABLES LIKE 'hs_commission_invoices'")->num_rows && (bool)db()->query("SHOW TABLES LIKE 'hs_voucher_commissions'")->num_rows;
+        $rng = function (string $col, ?string $f, ?string $t): array { $w = ''; $ty = ''; $a = []; if ($f !== null) { $w .= " AND $col >= ?"; $ty .= 's'; $a[] = $f; } if ($t !== null) { $w .= " AND $col < ?"; $ty .= 's'; $a[] = $t; } return [$w, $ty, $a]; };
+        $sum = function (string $sql, string $col, ?string $f, ?string $t) use ($rng): float { [$w, $ty, $a] = $rng($col, $f, $t); return (float)val($sql . $w, $ty, ...$a); };
+        $one = function (?string $f, ?string $t) use ($sum, $vc): array {
+            $mm = $sum("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE type='commission' AND status='completed' AND transaction_ref NOT LIKE 'VCH%'", 'completed_at', $f, $t);
+            $vcE = $vc ? $sum("SELECT COALESCE(SUM(amount),0) FROM hs_voucher_commissions WHERE status<>'waived'", 'COALESCE(used_at, accrued_at)', $f, $t) : 0.0;
+            $pv = fn(string $c) => $vc ? $sum("SELECT COALESCE(SUM(amount),0) FROM hs_commission_invoices WHERE status='paid' AND $c", 'paid_at', $f, $t) : 0.0;
+            $vcM = $pv("COALESCE(paid_via,'sonicpesa') IN ('sonicpesa','mobile','mobile_money')"); $vcB = $pv("paid_via='balance'");
+            $vcA = $pv("COALESCE(paid_via,'sonicpesa') NOT IN ('sonicpesa','mobile','mobile_money','balance')");
+            $wd = $sum("SELECT COALESCE(SUM(GREATEST(fee - COALESCE(sonic_pesa_fee,0), 0)),0) FROM withdrawals WHERE status IN ('processing','completed')", 'COALESCE(processed_at, created_at)', $f, $t);
+            $sm = 0.0; try { if (class_exists('Sms') && method_exists('Sms', 'profit')) $sm = (float)Sms::profit($f, $t)['profit']; } catch (Throwable $e) {}
+            $vcC = $vcM + $vcB + $vcA;
+            return ['mm' => $mm, 'vc_earned' => $vcE, 'vc_mobile' => $vcM, 'vc_balance' => $vcB, 'vc_other' => $vcA, 'vc_collected' => $vcC, 'wd' => $wd, 'sms' => $sm,
+                    'earned' => $mm + $vcE + $wd + $sm, 'cash' => $mm + $vcC + $wd + $sm];
+        };
+        $periods = ['today' => $one(date('Y-m-d 00:00:00'), null), 'this_month' => $one(date('Y-m-01 00:00:00'), null),
+                    'last_month' => $one(date('Y-m-01 00:00:00', strtotime('first day of last month')), date('Y-m-01 00:00:00')), 'all' => $one(null, null)];
+        // every month, newest first (grouped queries)
+        $grp = function (string $sql, string $col): array { $o = []; foreach (rows(str_replace('{M}', "DATE_FORMAT($col,'%Y-%m')", $sql)) as $r) if ($r['m'] !== null) $o[(string)$r['m']] = (float)$r['s']; return $o; };
+        $g = ['mm' => $grp("SELECT {M} m, COALESCE(SUM(amount),0) s FROM transactions WHERE type='commission' AND status='completed' AND transaction_ref NOT LIKE 'VCH%' GROUP BY m", 'completed_at'),
+              'vc_earned' => $vc ? $grp("SELECT {M} m, COALESCE(SUM(amount),0) s FROM hs_voucher_commissions WHERE status<>'waived' GROUP BY m", 'COALESCE(used_at, accrued_at)') : [],
+              'vc_collected' => $vc ? $grp("SELECT {M} m, COALESCE(SUM(amount),0) s FROM hs_commission_invoices WHERE status='paid' GROUP BY m", 'paid_at') : [],
+              'wd' => $grp("SELECT {M} m, COALESCE(SUM(GREATEST(fee - COALESCE(sonic_pesa_fee,0), 0)),0) s FROM withdrawals WHERE status IN ('processing','completed') GROUP BY m", 'COALESCE(processed_at, created_at)')];
+        try { if (class_exists('Sms') && method_exists('Sms', 'ready') && Sms::ready()) $g['sms'] = $grp("SELECT {M} m, COALESCE(SUM(amount),0) - COALESCE(SUM(sms*unit_cost),0) s FROM hs_sms_purchases WHERE status='paid' GROUP BY m", 'paid_at'); } catch (Throwable $e) {}
+        $keys = []; foreach ($g as $x) $keys = array_merge($keys, array_keys($x));
+        $keys = array_filter(array_unique($keys), fn($k) => preg_match('/^\d{4}-\d{2}$/', $k) && $k >= '2020-01');
+        $first = $keys ? min($keys) : date('Y-m'); $months = [];
+        for ($c = strtotime($first . '-01'); date('Y-m', $c) <= date('Y-m'); $c = strtotime('+1 month', $c)) {
+            $m = date('Y-m', $c); $r = ['month' => $m, 'label' => date('F Y', $c)];
+            foreach (['mm', 'vc_earned', 'vc_collected', 'wd', 'sms'] as $k) $r[$k] = (float)($g[$k][$m] ?? 0);
+            $r['earned'] = $r['mm'] + $r['vc_earned'] + $r['wd'] + $r['sms']; $r['cash'] = $r['mm'] + $r['vc_collected'] + $r['wd'] + $r['sms'];
+            $months[] = $r;
+        }
+        $months = array_reverse($months);
+        $bal = rows("SELECT user_type, COALESCE(SUM(balance),0) b, SUM(balance>0) n FROM users GROUP BY user_type");
+        return ['periods' => $periods, 'months' => $months, 'month_count' => count($months),
+                'average' => count($months) ? $periods['all']['earned'] / count($months) : 0,
+                'to_collect' => $vc ? (float)val("SELECT COALESCE(SUM(amount),0) FROM hs_voucher_commissions WHERE status IN ('open','invoiced')") : 0.0,
+                'balances' => ['total' => array_sum(array_map(fn($x) => (float)$x['b'], $bal)), 'by_type' => $bal]];
+    }
+    static function adminExpenses(): array
+    {
+        Expense::ensure();
+        $m = self::str('month', date('Y-m'), 7); $all = $m === 'all';
+        if (!$all && !preg_match('/^\d{4}-\d{2}$/', $m)) $m = date('Y-m');
+        $list = $all ? rows("SELECT e.*, u.username FROM hs_expenses e LEFT JOIN users u ON u.id=e.user_id ORDER BY e.spent_on DESC, e.id DESC LIMIT 300")
+                     : rows("SELECT e.*, u.username FROM hs_expenses e LEFT JOIN users u ON u.id=e.user_id WHERE DATE_FORMAT(e.spent_on,'%Y-%m')=? ORDER BY e.spent_on DESC, e.id DESC LIMIT 300", 's', $m);
+        $sum = 0.0; $cat = [];
+        foreach ($list as $r) { $sum += (float)$r['amount']; $cat[$r['category']] = ($cat[$r['category']] ?? 0) + (float)$r['amount']; }
+        $pl = Earnings::platform(); $er = Earnings::summary(self::uid());
+        $gross = (float)$er['mobile'] + (float)$er['vouchers'] + (float)$pl['mm'] + (float)$pl['vc'] + (float)$pl['wd'];
+        $cats = []; foreach (Expense::CATS as $c) $cats[] = ['key' => $c, 'label' => t('exc_' . $c)];
+        return ['month' => $all ? 'all' : $m, 'total' => $sum, 'balance' => $gross - Expense::total(), 'by_category' => $cat, 'categories' => $cats, 'items' => $list];
+    }
+    static function adminRadius(): array
+    {
+        $info = json_decode(getSetting('radius_server_info'), true) ?: [];
+        $seen = (int)getSetting('radius_server_seen', '0');
+        $iv = radiusInterim(); $on = (int)getSetting('perf_online', '0');
+        return ['server' => ['online' => $seen > time() - 180, 'seen_at' => $seen ? date('Y-m-d H:i:s', $seen) : null, 'version' => (string)($info['version'] ?? ''),
+                    'host' => (string)($info['host'] ?? ''), 'uptime' => (int)($info['uptime'] ?? 0), 'workers' => (int)($info['workers'] ?? 1), 'queue' => (int)($info['queue'] ?? 0),
+                    'latest_version' => RadiusServer::VERSION],
+                'settings' => ['radius_server_ip' => getSetting('radius_server_ip'), 'acct_server_ip' => getSetting('acct_server_ip'), 'radius_idle_timeout' => getSetting('radius_idle_timeout', '900'),
+                    'dae_enabled' => getSetting('dae_enabled', '1') === '1', 'site_url' => getSetting('site_url') ?: appUrl(), 'auth_port' => RADIUS_AUTH_PORT, 'acct_port' => RADIUS_ACCT_PORT],
+                'capacity' => ['online' => $on, 'peak' => (int)getSetting('perf_online_peak', '0'), 'interval' => $iv, 'mode' => getSetting('acct_interval', 'auto'),
+                    'rate' => $iv > 0 ? round($on / $iv, 1) : 0, 'tx' => getSetting('acct_tx', '1') === '1',
+                    'opcache' => function_exists('opcache_get_status') && !empty((@opcache_get_status(false) ?: [])['opcache_enabled']), 'php' => PHP_VERSION],
+                'dae' => rows("SELECT status, COUNT(*) n FROM hs_dae_queue GROUP BY status"),
+                'log' => rows("SELECT kind, username, mac, nas_id, src_ip, result, message, created_at FROM hs_radius_log ORDER BY id DESC LIMIT 40")];
+    }
+    static function adminRuijie(): array
+    {
+        $c = RuijieCloud::cfg();
+        $devs = rows("SELECT * FROM hs_ruijie_devices ORDER BY online DESC, group_name, name LIMIT 500");
+        return ['configured' => RuijieCloud::configured(), 'base' => (string)$c['base'], 'appid' => (string)$c['appid'], 'has_secret' => (string)($c['secret'] ?? '') !== '',
+                'conn' => getSetting('ruijie_conn', 'auto'), 'login_tpl' => getSetting('ruijie_login_tpl'), 'login_method' => getSetting('ruijie_login_method', 'POST'),
+                'add_auto' => getSetting('ruijie_add_auto', '0') === '1', 'synced_at' => getSetting('ruijie_synced_at', ''),
+                'devices' => self::clean($devs), 'online' => count(array_filter($devs, fn($d) => (int)$d['online'] === 1))];
+    }
+    static function adminControllers(): array
+    {
+        $list = rows("SELECT c.id, c.name, c.base_url, c.omadac_id, c.user_id, c.last_ok, c.last_error, c.last_sync, u.username,
+                      (SELECT COUNT(*) FROM hs_devices d WHERE d.controller_id=c.id) AS hotspots,
+                      (SELECT COUNT(*) FROM hs_devices d WHERE d.controller_id=c.id AND d.last_seen > NOW() - INTERVAL 10 MINUTE) AS online
+                      FROM hs_controllers c LEFT JOIN users u ON u.id=c.user_id ORDER BY c.id");
+        return ['items' => self::clean($list), 'relay_alive' => class_exists('OmadaRelay') ? OmadaRelay::alive() : false];
+    }
+    static function adminMessaging(): array
+    {
+        $o = ['sms_ready' => class_exists('NextSms') && NextSms::configured(), 'sms_test_mode' => class_exists('NextSms') && NextSms::testMode(),
+              'seller_credits' => (int)val("SELECT COALESCE(SUM(sms_balance),0) FROM users"),
+              'sellers' => rows("SELECT id, username, full_name, phone, sms_balance, sms_auto_voucher FROM users WHERE user_type='seller' ORDER BY sms_balance DESC LIMIT 200"),
+              'messages' => rows("SELECT m.id, m.kind, m.to_phone AS phone, m.text AS message, m.status, m.parts, m.created_at, u.username FROM hs_sms_messages m LEFT JOIN users u ON u.id=m.seller_id ORDER BY m.id DESC LIMIT 60"),
+              'purchases' => rows("SELECT p.id, p.sms, p.amount, p.status, p.created_at, p.paid_at, u.username FROM hs_sms_purchases p LEFT JOIN users u ON u.id=p.seller_id ORDER BY p.id DESC LIMIT 40")];
+        try { $o['profit'] = Sms::profit(date('Y-m-01 00:00:00'), null); } catch (Throwable $e) {}
+        return $o;
+    }
+
     /** v1.2.8 — one-time sign-in link to a website page (all website functions inside the app). */
     static function webLink(): array
     {
@@ -1503,8 +1723,17 @@ final class SkyApi
         if (!PortalVisitors::ready()) return ['ready' => false];
         $per = self::str('period', 'today', 10);
         $by = self::str('by', 'seller', 10);
+        $by = $by === 'router' ? 'router' : 'seller';
+        $g = PortalVisitors::grouped($by, $per);
+        $names = [];   // v1.3.0 — names for the app
+        if ($g) {
+            $ids = implode(',', array_map('intval', array_keys($g)));
+            foreach (rows($by === 'router' ? "SELECT d.id, CONCAT(d.device_name, ' • ', u.username) n FROM hs_devices d LEFT JOIN users u ON u.id=d.user_id WHERE d.id IN ($ids)"
+                                           : "SELECT id, COALESCE(NULLIF(full_name,''), username) n FROM users WHERE id IN ($ids)") as $r) $names[(int)$r['id']] = (string)$r['n'];
+        }
+        $list = []; foreach ($g as $k => $x) $list[] = ['id' => (int)$k, 'name' => $names[(int)$k] ?? ('#' . (int)$k), 'unique' => (int)$x['u'], 'visits' => (int)$x['v']];
         return ['ready' => true, 'stats' => PortalVisitors::stats(), 'chart' => PortalVisitors::chart(14),
-            'period' => $per, 'by' => $by === 'router' ? 'router' : 'seller', 'grouped' => PortalVisitors::grouped($by === 'router' ? 'router' : 'seller', $per)];
+            'period' => $per, 'by' => $by, 'grouped' => $g, 'list' => $list];
     }
 }
 

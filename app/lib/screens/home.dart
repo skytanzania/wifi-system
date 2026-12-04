@@ -19,6 +19,8 @@ import 'profile.dart';
 import 'routers.dart';
 import 'sms.dart';
 import 'vouchers.dart';
+import 'tools.dart';
+import 'admin_more.dart';
 import 'webview.dart';
 
 void push(BuildContext context, Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w));
@@ -45,9 +47,6 @@ class MenuItem {
   const MenuItem(this.icon, this.label, {this.tab, this.page});
 }
 
-/// App 1.6 — a website page inside the app, signed in (same functions as the website).
-MenuItem _web(IconData icon, String label, String page) => MenuItem(icon, label, page: () => WebAppPage(title: label, page: page));
-
 List<(String, List<MenuItem>)> sideMenu() => [
       ('Main', [
         const MenuItem(FontAwesomeIcons.house, 'Home', tab: 0),
@@ -55,9 +54,9 @@ List<(String, List<MenuItem>)> sideMenu() => [
         MenuItem(FontAwesomeIcons.trophy, 'Top Sellers', page: () => const TopSellersScreen()),
         MenuItem(FontAwesomeIcons.commentDots, 'Messages', page: () => const ChatScreen()),
         MenuItem(FontAwesomeIcons.chartColumn, 'Reports', page: () => const ReportsScreen()),
-        _web(FontAwesomeIcons.bullseye, 'Goals & Targets', 'goals'),
-        _web(FontAwesomeIcons.gaugeHigh, 'Bandwidth Intelligence', 'bandwidth'),
-        _web(FontAwesomeIcons.heartPulse, 'AI Network Monitoring', 'netmon'),
+        MenuItem(FontAwesomeIcons.bullseye, 'Goals & Targets', page: () => const GoalsScreen()),
+        MenuItem(FontAwesomeIcons.gaugeHigh, 'Bandwidth Intelligence', page: () => const BandwidthScreen()),
+        MenuItem(FontAwesomeIcons.heartPulse, 'AI Network Monitoring', page: () => const NetmonScreen()),
       ]),
       ('Network', [
         MenuItem(FontAwesomeIcons.towerBroadcast, 'Routers', page: () => const RoutersScreen()),
@@ -65,17 +64,17 @@ List<(String, List<MenuItem>)> sideMenu() => [
         MenuItem(FontAwesomeIcons.towerCell, 'WiFi Names', page: () => const WifiNamesScreen()),
         MenuItem(FontAwesomeIcons.image, 'WiFi Posters', page: () => const PostersScreen()),
         MenuItem(FontAwesomeIcons.mapLocationDot, 'Access Point Map', page: () => const MapScreen()),
-        _web(FontAwesomeIcons.chartLine, 'Uptime & SLA', 'sla'),
-        _web(FontAwesomeIcons.clipboardCheck, 'WiFi Name Approvals', 'ssid_requests'),
+        MenuItem(FontAwesomeIcons.chartLine, 'Uptime & SLA', page: () => const SlaScreen()),
+        MenuItem(FontAwesomeIcons.clipboardCheck, 'WiFi Name Approvals', page: () => const SsidRequestsScreen()),
       ]),
       ('WiFi sales', [
         MenuItem(FontAwesomeIcons.box, 'Packages', page: () => const PackagesScreen()),
         const MenuItem(FontAwesomeIcons.ticket, 'Vouchers', tab: 2),
         const MenuItem(FontAwesomeIcons.signal, 'Live Sessions', tab: 1),
         MenuItem(FontAwesomeIcons.commentSms, 'SMS to Clients', page: () => const SmsScreen()),
-        _web(FontAwesomeIcons.magnifyingGlass, 'Voucher Manager', 'voucher_manage'),
-        _web(FontAwesomeIcons.userSecret, 'Voucher Abuse Guard', 'abuse'),
-        _web(FontAwesomeIcons.palette, 'Portal Themes', 'portal_theme'),
+        MenuItem(FontAwesomeIcons.magnifyingGlass, 'Voucher Manager', page: () => const VoucherManagerScreen()),
+        MenuItem(FontAwesomeIcons.userSecret, 'Voucher Abuse Guard', page: () => const AbuseScreen()),
+        MenuItem(FontAwesomeIcons.palette, 'Portal Themes', page: () => const PortalThemeScreen()),
       ]),
       ('Money', [
         const MenuItem(FontAwesomeIcons.cartShopping, 'Orders', tab: 3),
@@ -84,30 +83,28 @@ List<(String, List<MenuItem>)> sideMenu() => [
         const MenuItem(FontAwesomeIcons.moneyBillWave, 'Withdraw', tab: 4),
         MenuItem(FontAwesomeIcons.percent, 'Commission', page: () => const CommissionScreen()),
         MenuItem(FontAwesomeIcons.clockRotateLeft, 'Time Adjustments', page: () => const AdjustmentsScreen()),
-        _web(FontAwesomeIcons.fileExport, 'Export & Backup', 'exports'),
+        MenuItem(FontAwesomeIcons.fileExport, 'Export & Backup', page: () => const ExportsScreen()),
       ]),
       ('Account', [
         MenuItem(FontAwesomeIcons.user, 'Profile', page: () => const ProfileScreen()),
         MenuItem(FontAwesomeIcons.gear, 'Settings', page: () => const SettingsScreen()),
         MenuItem(FontAwesomeIcons.bell, 'Notifications', page: () => const NotificationsScreen()),
         MenuItem(FontAwesomeIcons.userShield, 'Privacy Policy', page: () => const PrivacyScreen()),
-        _web(FontAwesomeIcons.shieldHalved, 'Two-step Login', 'security'),
-        _web(FontAwesomeIcons.code, 'Developer API', 'api_center'),
-        _web(FontAwesomeIcons.globe, 'Full website', 'dashboard'),
+        MenuItem(FontAwesomeIcons.shieldHalved, 'Two-step Login', page: () => const SecurityScreen()),
+        MenuItem(FontAwesomeIcons.code, 'Developer API', page: () => const DevKeysScreen()),
       ]),
       if (Session.isAdmin)
         ('Administrator', [
           MenuItem(FontAwesomeIcons.screwdriverWrench, 'Admin panel', page: () => const AdminScreen()),
-          _web(FontAwesomeIcons.chartPie, 'Admin dashboard (revenue)', 'admin_php'),
-          _web(FontAwesomeIcons.server, 'All Routers', 'all_routers'),
-          _web(FontAwesomeIcons.cloud, 'Omada Controller', 'controller'),
-          _web(FontAwesomeIcons.sitemap, 'Omada Manager', 'omada_manager'),
-          _web(FontAwesomeIcons.networkWired, 'RADIUS Setup & Capacity', 'radius'),
-          _web(FontAwesomeIcons.satelliteDish, 'Ruijie Cloud', 'ruijie'),
-          _web(FontAwesomeIcons.users, 'Portal Visitors', 'portal_visitors'),
-          _web(FontAwesomeIcons.fileInvoiceDollar, 'Commissions', 'commissions'),
-          _web(FontAwesomeIcons.receipt, 'Expenses', 'expenses'),
-          _web(FontAwesomeIcons.envelopeOpenText, 'SMS & Email', 'messaging'),
+          MenuItem(FontAwesomeIcons.chartPie, 'Platform revenue', page: () => const AdminRevenueScreen()),
+          MenuItem(FontAwesomeIcons.server, 'All Routers', page: () => const AdminScreen(tab: 2)),
+          MenuItem(FontAwesomeIcons.cloud, 'Omada Controllers', page: () => const AdminControllersScreen()),
+          MenuItem(FontAwesomeIcons.networkWired, 'RADIUS Setup & Capacity', page: () => const AdminRadiusScreen()),
+          MenuItem(FontAwesomeIcons.satelliteDish, 'Ruijie Cloud', page: () => const AdminRuijieScreen()),
+          MenuItem(FontAwesomeIcons.users, 'Portal Visitors', page: () => const PortalVisitorsScreen()),
+          MenuItem(FontAwesomeIcons.fileInvoiceDollar, 'Commissions', page: () => const AdminScreen(tab: 4)),
+          MenuItem(FontAwesomeIcons.receipt, 'Expenses', page: () => const AdminExpensesScreen()),
+          MenuItem(FontAwesomeIcons.envelopeOpenText, 'SMS & Email', page: () => const AdminMessagingScreen()),
         ]),
     ];
 
@@ -649,7 +646,7 @@ class DashboardTab extends StatelessWidget {
     return WebCard(
       title: 'Bandwidth Intelligence',
       icon: FontAwesomeIcons.gaugeHigh,
-      trailing: TextButton(onPressed: () => onOpen(const WebAppPage(title: 'Bandwidth Intelligence', page: 'bandwidth')), child: const Text('Open →')),
+      trailing: TextButton(onPressed: () => onOpen(const BandwidthScreen()), child: const Text('Open →')),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Wrap(children: [
           kv('Last 24 hours', fmtBytes(bw['today'])),
@@ -675,7 +672,7 @@ class DashboardTab extends StatelessWidget {
     return WebCard(
       title: 'AI Network Monitoring',
       icon: FontAwesomeIcons.heartPulse,
-      trailing: TextButton(onPressed: () => onOpen(const WebAppPage(title: 'AI Network Monitoring', page: 'netmon')), child: const Text('Open →')),
+      trailing: TextButton(onPressed: () => onOpen(const NetmonScreen()), child: const Text('Open →')),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Text('$score', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: col)),

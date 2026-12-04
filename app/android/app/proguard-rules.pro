@@ -8,7 +8,8 @@
 -keepattributes Signature
 -keepattributes *Annotation*
 
-# printing / pdf (voucher printing) and Google Maps
+# printing / pdf (voucher printing)
 -keep class net.nfet.flutter.printing.** { *; }
--keep class com.google.android.gms.maps.** { *; }
 -dontwarn com.google.android.gms.**
+# Flutter deferred components (not used) — R8 must not fail on the missing Play Core classes
+-dontwarn com.google.android.play.core.**

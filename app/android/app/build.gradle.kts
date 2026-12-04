@@ -42,9 +42,6 @@ android {
         // version code with --build-number so every Play upload is higher.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        // Google Maps key for the Access Point Map (GitHub secret GOOGLE_MAPS_API_KEY → env MAPS_API_KEY).
-        // Empty = the map uses OpenStreetMap instead.
-        manifestPlaceholders["MAPS_API_KEY"] = System.getenv("MAPS_API_KEY") ?: ""
     }
 
     signingConfigs {
@@ -69,6 +66,9 @@ android {
                 } else {
                     signingConfigs.getByName("debug")
                 }
+            // App 1.7 — smaller app: R8 removes unused code, then unused resources
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

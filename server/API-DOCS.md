@@ -230,6 +230,34 @@ Tokens last 90 days after their last use and are revoked when the password chang
 
 Admins can also use every seller route; many accept `seller=ID`.
 
+## 10b. App pages (api 1.3.0)
+
+Reads below; changes go through `POST action` with the website action (`act`) shown.
+
+| Route | Method | Query / body | Notes |
+|---|---|---|---|
+| `goals` | GET | – | target, earned, pct, left_amt, days_left, need_day, avg, proj, streak, badges · save: act `goal_save` {target} |
+| `sla` | GET | `days` = 7 / 30 / 90 | average, grade, outages, down, routers[] (uptime, outages, longest, mttr, grade) |
+| `abuse` | GET | – | items[] shared vouchers · ban: act `abuse_ban` {id} |
+| `ssid_requests` | GET | `status` = pending / approved / rejected / all | cancel: act `ssid_req_cancel` {id}; admin: act `ssid_req_decide` {id, decision = approve / reject, note} |
+| `voucher_manager` | GET | `q` (code / phone / MAC) or `id` | items[] or voucher + remaining, ends_at, speed_label, devices, sessions · act `vm_do` {id, op = ban / unban / disconnect / reset_lock / cancel / speed (down, up) / speed_reset / add_time (minutes, unit)} |
+| `portal_theme` | GET | – | current {preset, c, l}, presets, colors, enums · act `portal_theme_save` {preset, c{}, l{}, reset?, platform? (admin)} |
+| `exports` | GET | – | types, sellers (admin) |
+| `export/data` | GET | `type`, `from`, `to` (Y-m-d), `seller` (admin) | CSV file |
+| `security` 🔓 | GET | – | enabled (two-step login) |
+| `security/start` 🔓 | POST | – | {secret, uri} — show the QR, keep the secret |
+| `security/enable` 🔓 | POST | `secret`, `code` | turns two-step login on |
+| `security/disable` 🔓 | POST | `password`, `code` | |
+| `devkeys` | GET | – | keys[], base |
+| `devkeys/create` | POST | `name` | {token} — shown once · revoke: act `devkey_revoke` {id} |
+| `admin/revenue` | GET | – | periods (today, this_month, last_month, all: mm, vc_earned, vc_mobile, vc_balance, vc_other, vc_collected, wd, sms, earned, cash), months[] (every month, newest first), average, to_collect, balances |
+| `admin/expenses` | GET | `month` = Y-m / all | items, total, balance, by_category, categories · acts `expense_add` {spent_on, category, amount, note}, `expense_delete` {id} |
+| `admin/radius` | GET | – | server, settings, capacity, dae, log · acts `admin_settings` {form = radius, …}, `perf_save` {acct_interval, acct_tx}, `admin_run_hk` |
+| `admin/ruijie` | GET | – | configuration (no secret) + devices · acts `rj_cloud_save`, `rj_cloud_test`, `rj_cloud_sync` |
+| `admin/controllers` | GET | – | Omada controllers · acts `ctrl_test` / `ctrl_sync` {id} (own controllers) |
+| `admin/messaging` | GET | – | SMS status, sellers' credits, latest SMS, purchases |
+| `admin/visitors` | GET | `period`, `by` | + `list` [{id, name, unique, visits}] (api 1.3.0) |
+
 ## 11. Any other website action
 
 `POST action` with `act` = the website form action plus its fields, e.g.

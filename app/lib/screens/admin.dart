@@ -69,7 +69,7 @@ class _Overview extends StatelessWidget {
           final v = toMap(d['portal_visitors']);
           final cm = toMap(d['commission']);
           return [
-            GlowCard(
+            if (p.isNotEmpty) GlowCard(   // App 1.9 — overall platform earnings: super admin only (api sends null otherwise)
               gradient: const LinearGradient(colors: [Color(0xFF3B2A0C), Color(0xFF0C1320)], begin: Alignment.topLeft, end: Alignment.bottomRight),
               glow: C.amber,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

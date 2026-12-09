@@ -1,3 +1,4 @@
+import 'dart:async';
 // App 1.7 — native screens for the website's extra pages (API + Dart, no web view):
 // Goals, Bandwidth Intelligence, AI Network Monitoring, Uptime & SLA, WiFi Name Approvals,
 // Voucher Manager, Voucher Abuse Guard, Portal Themes, Export & Backup, Two-step Login, Developer API.
@@ -1262,5 +1263,1083 @@ class _DevKeysScreenState extends State<DevKeysScreen> {
             ];
           },
         ),
+      );
+}
+
+// =====================================================================
+// WIFI GUARD (App 1.8 — website v9.12): phones using the WiFi without paying → blocked until they pay
+// =====================================================================
+class GuardScreen extends StatefulWidget {
+  const GuardScreen({super.key});
+  @override
+  State<GuardScreen> createState() => _GuardScreenState();
+}
+
+class _GuardScreenState extends State<GuardScreen> {
+  int _n = 0;
+  Timer? _auto;   // App 1.9 — real-time WiFi Guard: refresh every few seconds while the screen is open
+
+  @override
+  void dispose() {
+    _auto?.cancel();
+    super.dispose();
+  }
+
+  void _setAuto(bool on, int every) {
+    _auto?.cancel();
+    _auto = on ? Timer.periodic(Duration(seconds: every < 10 ? 10 : (every > 60 ? 60 : every)), (_) { if (mounted) setState(() => _n++); }) : null;
+    setState(() {});
+  }
+
+  static String _ago(int s) => s < 0 ? 'no check yet' : (s < 90 ? '$s s ago' : (s < 5400 ? '${s ~/ 60} min ago' : '${s ~/ 3600} h ago'));
+  static const _kinds = {
+    'bypass': 'Using data without login',
+    'unpaid_auth': 'Online without paying',
+    'clone': 'Cloned MAC',
+    'voucher_share': 'Shared voucher',
+  };
+  static const _acts = {'blocked': 'Blocked', 'disconnected': 'Disconnected', 'flagged': 'Reported'};
+
+  Future<void> _blockByHand() async {
+    final mac = TextEditingController(), why = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Block a phone until it pays'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Field(mac, 'Phone MAC address', hint: 'AA-BB-CC-DD-EE-FF', icon: Icons.smartphone),
+          Field(why, 'Reason', hint: 'Optional'),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: C.red), onPressed: () => Navigator.pop(ctx, true), child: const Text('Block')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    if (await webAct(context, 'guard_block', {'mac': mac.text.trim(), 'reason': why.text.trim()})) setState(() => _n++);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: skyBar('WiFi Guard'),
+        floatingActionButton: FloatingActionButton.extended(
+          backgroundColor: C.red,
+          onPressed: _blockByHand,
+          icon: const Icon(Icons.block),
+          label: const Text('Block a phone'),
+        ),
+        body: AsyncPage<Map<String, dynamic>>(
+          key: ValueKey(_n),
+          skeleton: const SkeletonDetail(),
+          load: () => Api.I.getMap('guard'),
+          build: (ctx, d, reload) {
+            final c = toMap(d['counts']);
+            final cfg = toMap(d['cfg']);
+            final blocks = toList(d['blocks']).map(toMap).toList();
+            final events = toList(d['events']).map(toMap).toList();
+            final adm = d['is_admin'] == true;
+            final scanAt = toInt(d['scan_at']);
+            return [
+              _note('Catches phones that USE the internet without paying: a neighbour who copied (cloned) the MAC of a paying customer, or a phone online without any paid voucher. '
+                  'People on the captive portal are never touched. A caught phone is sent back to the portal with a message — it pays or types a valid voucher and is connected again.',
+                  icon: Icons.shield_outlined),
+              if (d['enabled'] != true) _note('WiFi Guard is switched off by the administrator.', icon: Icons.pause_circle_outline),
+              Builder(builder: (_) {
+                final every = toInt(d['interval']) > 0 ? toInt(d['interval']) : 15;
+                final ago = scanAt > 0 ? toInt(d['now'], DateTime.now().millisecondsSinceEpoch ~/ 1000) - scanAt : -1;
+                final rt = cfg['realtime'] == true;
+                final live = rt && ago >= 0 && ago <= (every * 4 < 120 ? 120 : every * 4);
+                const sens = {'instant': 'Instant (45 s)', 'balanced': 'Balanced (2 min)', 'relaxed': 'Relaxed (5 min+)'};
+                return GlowCard(
+                  glow: live ? C.green : C.amber,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Row(children: [
+                      Icon(Icons.shield, color: live ? C.green : C.muted),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(rt ? 'Real time — checks every $every s' : 'Interval mode — every ${toInt(cfg['every'])} min', style: TextStyle(color: C.text, fontWeight: FontWeight.w800))),
+                      Switch(value: _auto != null, onChanged: (v) => _setAuto(v, every)),
+                    ]),
+                    Text('Last check ${_ago(ago)} • ${sens[toStr(cfg['sens'])] ?? toStr(cfg['sens'])}${_auto != null ? ' • auto-refresh on' : ''}', style: TextStyle(color: C.muted, fontSize: 12.5)),
+                    Text('Only phones that USE the internet: cloned MAC of a paid customer, or online without paying (after ${toInt(cfg['grace'])} s). '
+                        'People on the captive portal are never touched. A caught phone goes back to the portal: it pays or types a valid voucher and is connected.',
+                        style: TextStyle(color: C.muted, fontSize: 12)),
+                  ]),
+                );
+              }),
+              Builder(builder: (_) {
+                final w = toList(d['watching']).map(toMap).toList();
+                if (w.isEmpty) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: GlowCard(
+                    glow: C.brand,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Text('Paid phones under watch (${w.length})', style: TextStyle(color: C.text, fontWeight: FontWeight.w800)),
+                      Text('Their device name, system and IP must not change during the paid session — else the MAC was copied.', style: TextStyle(color: C.muted, fontSize: 12)),
+                      const SizedBox(height: 6),
+                      for (final x in w.take(30))
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.fingerprint),
+                          title: Text(toStr(x['mac']).replaceAll(':', '-'), style: const TextStyle(fontFamily: kMono, fontWeight: FontWeight.w700)),
+                          subtitle: Text('${toStr(x['host']).isEmpty ? '—' : toStr(x['host'])}${toStr(x['os']).isEmpty ? '' : ' • ${toStr(x['os'])}'} • ${toStr(x['ip'])}'
+                              '${x['ip_warn'] == true ? ' (other IP than its session)' : ''}\n${toStr(x['router'])}${adm ? ' • ${toStr(x['seller'])}' : ''}'),
+                          isThreeLine: true,
+                        ),
+                    ]),
+                  ),
+                );
+              }),
+              const SizedBox(height: 10),
+              _grid2([
+                StatCard(variant: 's5', icon: FontAwesomeIcons.userSlash, label: 'Caught today', value: '${toInt(c['today'])}', sub: '${toInt(c['week'])} in 7 days'),
+                StatCard(variant: 's6', icon: FontAwesomeIcons.ban, label: 'Blocked until they pay', value: '${toInt(c['blocked'])}'),
+                StatCard(variant: 's3', icon: FontAwesomeIcons.sackDollar, label: 'Paid after block', value: '${toInt(c['paid'])}', sub: '30 days'),
+                StatCard(
+                  variant: 's2',
+                  icon: FontAwesomeIcons.satelliteDish,
+                  label: 'Last scan',
+                  value: scanAt > 0 ? fmtDate(DateTime.fromMillisecondsSinceEpoch(scanAt * 1000).toString()) : '—',
+                  sub: 'Tap to scan now',
+                  onTap: () async {
+                    if (await webAct(context, 'guard_scan')) setState(() => _n++);
+                  },
+                ),
+              ]),
+              const SizedBox(height: 6),
+              Text('Blocked until they pay', style: TextStyle(color: C.text, fontWeight: FontWeight.w800, fontSize: 16)),
+              const SizedBox(height: 8),
+              if (blocks.isEmpty)
+                GlowCard(glow: C.green, child: Row(children: [const Icon(Icons.check_circle, color: C.green), const SizedBox(width: 10), Expanded(child: Text('No phone is blocked.', style: TextStyle(color: C.text)))]))
+              else
+                for (final b in blocks)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: GlowCard(
+                      glow: C.red,
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Row(children: [
+                          Expanded(child: Text(toStr(b['mac']).replaceAll(':', '-'), style: const TextStyle(fontFamily: kMono, fontWeight: FontWeight.w900, fontSize: 15))),
+                          TextButton.icon(
+                            onPressed: () async {
+                              if (!await confirm(context, 'Unblock', 'Unblock this phone without payment?', ok: 'Unblock')) return;
+                              if (!context.mounted) return;
+                              if (await webAct(context, 'guard_unblock', {'id': b['id']})) setState(() => _n++);
+                            },
+                            icon: const Icon(Icons.lock_open, size: 18),
+                            label: const Text('Unblock'),
+                          ),
+                        ]),
+                        Text(toStr(b['reason']).replaceFirst('WiFi Guard: ', ''), style: TextStyle(color: C.text, fontSize: 13)),
+                        Text('${toStr(b['device_name']).isEmpty ? '—' : toStr(b['device_name'])}${adm ? ' • ${toStr(b['seller'])}' : ''} • since ${fmtDate(b['created_at'])}'
+                            '${toStr(b['expires_at']).isNotEmpty ? ' • blocked on the AP until ${fmtDate(b['expires_at'])}' : ''}',
+                            style: TextStyle(color: C.muted, fontSize: 12.5)),
+                      ]),
+                    ),
+                  ),
+              const SizedBox(height: 10),
+              Text('What WiFi Guard found', style: TextStyle(color: C.text, fontWeight: FontWeight.w800, fontSize: 16)),
+              const SizedBox(height: 8),
+              if (events.isEmpty)
+                GlowCard(glow: C.green, child: Row(children: [const Icon(Icons.check_circle, color: C.green), const SizedBox(width: 10), Expanded(child: Text('Nothing found — every phone online has paid.', style: TextStyle(color: C.text)))]))
+              else
+                for (final e in events)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: GlowCard(
+                      glow: toStr(e['kind']) == 'unpaid_auth' ? C.amber : C.red,
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Row(children: [
+                          Expanded(child: Text(_kinds[toStr(e['kind'])] ?? cap(toStr(e['kind'])), style: TextStyle(color: C.text, fontWeight: FontWeight.w800))),
+                          if (toStr(e['resolved_at']).isNotEmpty)
+                            StatusChip('paid', label: toStr(e['resolution']).length > 22 ? '${toStr(e['resolution']).substring(0, 22)}…' : toStr(e['resolution']))
+                          else
+                            StatusChip(toStr(e['action']) == 'blocked' ? 'failed' : 'pending', label: _acts[toStr(e['action'])] ?? toStr(e['action'])),
+                        ]),
+                        Text(toStr(e['mac']).replaceAll(':', '-'), style: const TextStyle(fontFamily: kMono, fontWeight: FontWeight.w700)),
+                        Text(toStr(e['detail']), style: TextStyle(color: C.text, fontSize: 12.5)),
+                        Text('${fmtDate(e['last_at'])}${toInt(e['hits']) > 1 ? ' • ×${toInt(e['hits'])}' : ''} • ${toStr(e['device_name']).isEmpty ? '—' : toStr(e['device_name'])}${adm ? ' • ${toStr(e['seller'])}' : ''}',
+                            style: TextStyle(color: C.muted, fontSize: 12)),
+                      ]),
+                    ),
+                  ),
+              const SizedBox(height: 10),
+              _GuardSettings(adm: adm, on: d['seller_on'] == true, enabled: d['enabled'] == true, cfg: cfg, saved: () => setState(() => _n++)),
+              _note('Omada needs the controller\'s Open API keys (client list); MikroTik needs its REST API. "Cloned MAC" by two sessions works on every router brand. '
+                  'A phone that shares its own paid internet (mobile hotspot) cannot be seen from the network.'),
+              const SizedBox(height: 70),
+            ];
+          },
+        ),
+      );
+}
+
+class _GuardSettings extends StatefulWidget {
+  final bool adm, on, enabled;
+  final Map<String, dynamic> cfg;
+  final VoidCallback saved;
+  const _GuardSettings({required this.adm, required this.on, required this.enabled, required this.cfg, required this.saved});
+  @override
+  State<_GuardSettings> createState() => _GuardSettingsState();
+}
+
+class _GuardSettingsState extends State<_GuardSettings> {
+  late bool _on = widget.adm ? widget.enabled : widget.on;
+  late bool _ua = widget.cfg['unpaid_auth'] == true;
+  late String _clone = toStr(widget.cfg['clone']).isEmpty ? 'disconnect' : toStr(widget.cfg['clone']);
+  late final _every = TextEditingController(text: '${toInt(widget.cfg['every'])}');
+  late bool _rt = widget.cfg['realtime'] != false;
+  late bool _mt = widget.cfg['mikrotik'] != false;
+  late bool _fp = widget.cfg['fingerprint'] != false;
+  late final _sec = TextEditingController(text: '${toInt(widget.cfg['every_sec']) > 0 ? toInt(widget.cfg['every_sec']) : 15}');
+  late String _sens = ['instant', 'balanced', 'relaxed'].contains(toStr(widget.cfg['sens'])) ? toStr(widget.cfg['sens']) : 'instant';
+
+  @override
+  Widget build(BuildContext context) => GlowCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Settings', style: TextStyle(color: C.text, fontWeight: FontWeight.w800, fontSize: 16)),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _on,
+            onChanged: (v) => setState(() => _on = v),
+            title: Text(widget.adm ? 'WiFi Guard on (all sellers)' : 'WiFi Guard on for my routers'),
+          ),
+          if (widget.adm) ...[
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _rt,
+              onChanged: (v) => setState(() => _rt = v),
+              title: const Text('Real time (check every few seconds)'),
+            ),
+            Row(children: [
+              Expanded(child: Field(_sec, 'Check every (seconds)', keyboard: TextInputType.number)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  initialValue: _sens,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Sensitivity'),
+                  items: const [
+                    DropdownMenuItem(value: 'instant', child: Text('Instant (45 s)')),
+                    DropdownMenuItem(value: 'balanced', child: Text('Balanced (2 min)')),
+                    DropdownMenuItem(value: 'relaxed', child: Text('Relaxed (5 min+)')),
+                  ],
+                  onChanged: (v) => setState(() => _sens = v ?? 'instant'),
+                ),
+              ),
+            ]),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _mt,
+              onChanged: (v) => setState(() => _mt = v),
+              title: const Text('MikroTik: log out users that are not vouchers (REST API)'),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _fp,
+              onChanged: (v) => setState(() => _fp = v),
+              title: const Text('Watch paid phones (device name / system / IP change = cloned MAC)'),
+            ),
+            Field(_every, 'Interval mode: scan every (min)', keyboard: TextInputType.number),
+            DropdownButtonFormField<String>(
+              initialValue: _clone,
+              decoration: const InputDecoration(labelText: 'Cloned MAC'),
+              items: const [
+                DropdownMenuItem(value: 'disconnect', child: Text('Back to the portal (owner types his code)')),
+                DropdownMenuItem(value: 'flag', child: Text('Only report')),
+              ],
+              onChanged: (v) => setState(() => _clone = v ?? 'disconnect'),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _ua,
+              onChanged: (v) => setState(() => _ua = v),
+              title: const Text('Catch phones online without paying'),
+            ),
+          ],
+          const SizedBox(height: 6),
+          FilledButton.icon(
+            onPressed: () async {
+              final body = widget.adm
+                  ? <String, dynamic>{
+                      if (_on) 'guard_enabled': '1',
+                      if (_ua) 'guard_unpaid_auth': '1',
+                      'guard_every_min': _every.text.trim(),
+                      'guard_clone': _clone,
+                      if (_rt) 'guard_realtime': '1',
+                      if (_mt) 'guard_mikrotik': '1',
+                      if (_fp) 'guard_fingerprint': '1',
+                      'guard_every_sec': _sec.text.trim(),
+                      'guard_sens': _sens,
+                    }
+                  : <String, dynamic>{if (_on) 'guard_mine': '1'};
+              if (await webAct(context, 'guard_settings', body)) widget.saved();
+            },
+            icon: const Icon(Icons.save_outlined, size: 18),
+            label: const Text('Save'),
+          ),
+        ]),
+      );
+}
+
+// =====================================================================
+// DAKIKA 2 ZA BURE (App 1.8 — website v9.13.1): free minutes ONCE A DAY on ONE WiFi name, then the customer buys a package
+// =====================================================================
+class FreeMinutesScreen extends StatefulWidget {
+  const FreeMinutesScreen({super.key});
+  @override
+  State<FreeMinutesScreen> createState() => _FreeMinutesScreenState();
+}
+
+class _FreeMinutesScreenState extends State<FreeMinutesScreen> {
+  int _n = 0;
+  void _reload() => setState(() => _n++);
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: skyBar('Dakika 2 za Bure'),
+        body: AsyncPage<Map<String, dynamic>>(
+          key: ValueKey(_n),
+          skeleton: const SkeletonDetail(),
+          load: () => Api.I.getMap('free2'),
+          build: (ctx, d, reload) {
+            final st = toMap(d['stats']);
+            final mins = toInt(d['minutes']);
+            final adm = d['is_admin'] == true;
+            final sellers = toList(d['sellers']).map(toMap).toList();
+            return [
+              if (d['enabled'] != true) _note('Free minutes are switched off for all sellers by the administrator.', icon: Icons.pause_circle_outline),
+              _Free2Mine(d: d, saved: _reload),
+              const SizedBox(height: 12),
+              _grid2([
+                StatCard(variant: 's2', icon: FontAwesomeIcons.mobileScreen, label: 'Given today', value: '${toInt(st['today'])}', sub: '${toInt(st['week'])} in 7 days'),
+                StatCard(variant: 's1', icon: FontAwesomeIcons.sackDollar, label: 'Paid after', value: '${toInt(st['paid_week'])}', sub: '7 days'),
+                StatCard(variant: 's6', icon: FontAwesomeIcons.chartLine, label: 'Bought a package', value: '${toDouble(st['conversion'])}%', sub: 'of phones that tried'),
+                StatCard(variant: 's3', icon: FontAwesomeIcons.wifi, label: 'Free on WiFi', value: toStr(d['ssid']).isEmpty ? '—' : toStr(d['ssid']), sub: 'once a day per phone'),
+              ]),
+              _note('The chosen WiFi name shows a green "DAKIKA $mins ZA BURE" card on the captive portal. After $mins minutes the internet stops and the phone '
+                  'must buy a package. A phone that used its free minutes today does not see the card again on any of your WiFi names until tomorrow.'),
+              if (adm) ...[
+                const SizedBox(height: 4),
+                _Free2Admin(d: d, saved: _reload),
+                const SizedBox(height: 14),
+                Text('Sellers', style: TextStyle(color: C.text, fontWeight: FontWeight.w800, fontSize: 16)),
+                const SizedBox(height: 8),
+                for (final s in sellers)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: GlowCard(
+                      glow: s['on'] == true ? C.green : C.muted,
+                      child: Row(children: [
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(toStr(s['username']), style: TextStyle(color: C.text, fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 2),
+                            Text('WiFi: ${toStr(s['ssid']).isEmpty ? '—' : toStr(s['ssid'])} • ${toInt(s['week'])} free in 7 days',
+                                style: TextStyle(color: C.muted, fontSize: 12.5), maxLines: 2, overflow: TextOverflow.ellipsis),
+                          ]),
+                        ),
+                        const SizedBox(width: 8),
+                        StatusChip(s['on'] == true ? 'active' : 'expired', label: s['on'] == true ? 'ON' : 'OFF'),
+                        Switch(
+                          value: s['on'] == true,
+                          onChanged: (v) async {
+                            if (await webAct(context, 'free2_save', {'seller': s['id'], if (v) 'on': '1'})) _reload();
+                          },
+                        ),
+                      ]),
+                    ),
+                  ),
+              ],
+              const SizedBox(height: 24),
+            ];
+          },
+        ),
+      );
+}
+
+/// The seller's own switch + the ONE WiFi name that shows the free minutes.
+class _Free2Mine extends StatefulWidget {
+  final Map<String, dynamic> d;
+  final VoidCallback saved;
+  const _Free2Mine({required this.d, required this.saved});
+  @override
+  State<_Free2Mine> createState() => _Free2MineState();
+}
+
+class _Free2MineState extends State<_Free2Mine> {
+  late bool _on = widget.d['my_on'] == true;
+  late final List<String> _opts = toList(widget.d['ssid_options']).map((e) => toStr(e)).where((e) => e.isNotEmpty).toList();
+  late String? _ssid = _opts.contains(toStr(widget.d['ssid'])) ? toStr(widget.d['ssid']) : (_opts.isEmpty ? null : _opts.first);
+  bool _busy = false;
+
+  Future<void> _save({bool? on}) async {
+    if (_busy) return;
+    final want = on ?? _on;
+    setState(() { _busy = true; _on = want; });
+    final ok = await webAct(context, 'free2_save', {if (want) 'on': '1', if (_ssid != null) 'ssid': _ssid});
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) widget.saved();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mins = toInt(widget.d['minutes']);
+    final live = widget.d['seller_on'] == true;
+    return GlowCard(
+      glow: live ? C.green : C.muted,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Text('🎁', style: TextStyle(fontSize: 34)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('DAKIKA $mins ZA BURE', style: TextStyle(color: C.text, fontWeight: FontWeight.w900, fontSize: 17)),
+              const SizedBox(height: 2),
+              Text(live ? 'ON — customers see it' : 'OFF — hidden from customers',
+                  style: TextStyle(color: live ? C.green : C.muted, fontWeight: FontWeight.w700, fontSize: 12.5)),
+            ]),
+          ),
+          _busy
+              ? const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 2.5))
+              : Transform.scale(scale: 1.15, child: Switch(value: _on, onChanged: (v) => _save(on: v))),
+        ]),
+        const SizedBox(height: 6),
+        Text('Every phone gets $mins free minutes of internet once a day, on ONE WiFi name. Then the internet stops and the phone must buy a package.',
+            style: TextStyle(color: C.muted, fontSize: 12.5, height: 1.35)),
+        const Divider(height: 22),
+        Text('Show free minutes only on this WiFi name', style: TextStyle(color: C.text, fontWeight: FontWeight.w700, fontSize: 13.5)),
+        const SizedBox(height: 8),
+        if (_opts.isEmpty)
+          Text('No WiFi name yet — add your router and its WiFi name first.', style: TextStyle(color: C.amber, fontSize: 12.5))
+        else
+          DropdownButtonFormField<String>(
+            initialValue: _ssid,
+            isExpanded: true,
+            decoration: const InputDecoration(prefixIcon: Icon(Icons.wifi, size: 19)),
+            items: [for (final o in _opts) DropdownMenuItem(value: o, child: Text(o, overflow: TextOverflow.ellipsis))],
+            onChanged: (v) => setState(() => _ssid = v),
+          ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: _busy ? null : () => _save(),
+          icon: const Icon(Icons.save_outlined, size: 18),
+          label: const Text('Save'),
+        ),
+      ]),
+    );
+  }
+}
+
+class _Free2Admin extends StatefulWidget {
+  final Map<String, dynamic> d;
+  final VoidCallback saved;
+  const _Free2Admin({required this.d, required this.saved});
+  @override
+  State<_Free2Admin> createState() => _Free2AdminState();
+}
+
+class _Free2AdminState extends State<_Free2Admin> {
+  late bool _on = widget.d['enabled'] == true;
+  late final _min = TextEditingController(text: '${toInt(widget.d['minutes'])}');
+  late final _dn = TextEditingController(text: '${toDouble(widget.d['down_mbps'])}');
+  late final _up = TextEditingController(text: '${toDouble(widget.d['up_mbps'])}');
+
+  @override
+  Widget build(BuildContext context) => GlowCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('All sellers (administrator)', style: TextStyle(color: C.text, fontWeight: FontWeight.w800, fontSize: 16)),
+          SwitchListTile(contentPadding: EdgeInsets.zero, value: _on, onChanged: (v) => setState(() => _on = v), title: const Text('Free minutes on for the platform')),
+          Field(_min, 'Free minutes', keyboard: TextInputType.number),
+          Row(children: [
+            Expanded(child: Field(_dn, 'Download (Mbps)', keyboard: const TextInputType.numberWithOptions(decimal: true))),
+            const SizedBox(width: 10),
+            Expanded(child: Field(_up, 'Upload (Mbps)', keyboard: const TextInputType.numberWithOptions(decimal: true))),
+          ]),
+          FilledButton.icon(
+            onPressed: () async {
+              final ok = await webAct(context, 'free2_save', {
+                'global': '1',
+                if (_on) 'free2_enabled': '1',
+                'free2_minutes': _min.text.trim(),
+                'free2_down': _dn.text.trim(),
+                'free2_up': _up.text.trim(),
+              });
+              if (ok) widget.saved();
+            },
+            icon: const Icon(Icons.save_outlined, size: 18),
+            label: const Text('Save for all sellers'),
+          ),
+        ]),
+      );
+}
+
+// =====================================================================
+// MIKROTIK GATEWAY (App 1.8 — website v9.14, API 1.6.0): a MikroTik runs the captive portal for any access point
+// =====================================================================
+// App 1.9 (api 1.8.0, website v9.16) — MikroTik: ONE MikroTik PER ACCESS POINT + live data through the MikroTik REST API.
+class MikroTikScreen extends StatefulWidget {
+  const MikroTikScreen({super.key});
+  @override
+  State<MikroTikScreen> createState() => _MikroTikScreenState();
+}
+
+String _mtAgo(int at) {
+  if (at <= 0) return 'never';
+  final s = DateTime.now().millisecondsSinceEpoch ~/ 1000 - at;
+  if (s < 90) return '${s < 0 ? 0 : s} s ago';
+  if (s < 5400) return '${s ~/ 60} min ago';
+  if (s < 172800) return '${s ~/ 3600} h ago';
+  return '${s ~/ 86400} days ago';
+}
+
+class _MikroTikScreenState extends State<MikroTikScreen> {
+  int _n = 0;
+  void _reload() => setState(() => _n++);
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: skyBar('MikroTik'),
+        body: AsyncPage<Map<String, dynamic>>(
+          key: ValueKey(_n),
+          skeleton: const SkeletonDetail(),
+          load: () => Api.I.getMap('mikrotik'),
+          build: (ctx, d, reload) {
+            final adm = d['is_admin'] == true;
+            final on = d['enabled'] == true;
+            final perAp = d['per_ap'] == true;
+            final gws = toList(d['gateways']).map(toMap).toList();
+            final rts = toList(d['routers']).map(toMap).toList();
+            final free = toList(d['free']).map(toMap).toList();
+            final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+            return [
+              _note('If you use MikroTik, EVERY access point gets its OWN MikroTik (Omada, Ruijie, Cudy or any brand). '
+                  'The access point plugs into its MikroTik only; the MikroTik runs the captive portal, voucher login, speed and accounting.', icon: FontAwesomeIcons.networkWired),
+              if (adm)
+                GlowCard(
+                  glow: on ? C.green : C.muted,
+                  child: SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: on,
+                    title: Text('MikroTik support on (all sellers)', style: TextStyle(color: C.text, fontWeight: FontWeight.w700)),
+                    onChanged: (v) async {
+                      if (await webAct(context, 'mt_settings', {if (v) 'mt_enabled': '1'})) _reload();
+                    },
+                  ),
+                )
+              else if (!on)
+                _note('MikroTik support is switched off by the administrator.', icon: Icons.pause_circle_outline),
+              if (!adm && on) ...[
+                const SizedBox(height: 4),
+                GlowCard(
+                  glow: perAp ? C.green : C.brand,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Row(children: [
+                      Expanded(child: Text('Use MikroTik — every access point its own', style: TextStyle(color: C.text, fontWeight: FontWeight.w800, fontSize: 15))),
+                      Switch(
+                        value: perAp,
+                        onChanged: (v) async {
+                          final q = v
+                              ? 'Give EVERY access point its own MikroTik? One is made here for each access point without one — then paste each script into that MikroTik.'
+                              : 'Stop using MikroTik? Every access point runs its own captive portal again.';
+                          if (!await confirm(context, 'MikroTik', q, ok: v ? 'Use MikroTik' : 'Stop')) return;
+                          if (!context.mounted) return;
+                          if (await webAct(context, 'mt_mode', {'on': v ? 1 : 0})) _reload();
+                        },
+                      ),
+                    ]),
+                    Text(perAp ? 'On: new access points get their own MikroTik automatically.' : 'Off: every access point runs its own captive portal.',
+                        style: TextStyle(color: C.muted, fontSize: 12.5)),
+                  ]),
+                ),
+              ],
+              const SizedBox(height: 14),
+              Text('Access points and their MikroTik (${rts.length})', style: TextStyle(color: C.text, fontWeight: FontWeight.w800, fontSize: 16)),
+              const SizedBox(height: 8),
+              if (rts.isEmpty) _note('No access point yet.'),
+              for (final r in rts)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: GlowCard(
+                    glow: toInt(r['gateway_id']) > 0 ? (r['shared'] == true ? C.amber : C.green) : C.muted,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Text('${toStr(r['name'])}  ·  ${toStr(r['brand'])}${adm ? '  ·  ${toStr(r['seller'])}' : ''}',
+                          style: TextStyle(color: C.text, fontWeight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
+                      if (r['shared'] == true) Text('Shares a MikroTik — it needs its own', style: TextStyle(color: C.amber, fontSize: 12.5)),
+                      const SizedBox(height: 6),
+                      if (on)
+                        DropdownButtonFormField<int>(
+                          initialValue: toInt(r['gateway_id']) > 0 ? toInt(r['gateway_id']) : (perAp ? -1 : 0),
+                          isExpanded: true,
+                          decoration: const InputDecoration(labelText: 'Its MikroTik', isDense: true),
+                          items: [
+                            if (toInt(r['gateway_id']) > 0) DropdownMenuItem(value: toInt(r['gateway_id']), child: Text('MikroTik: ${toStr(r['gateway_name'])}', overflow: TextOverflow.ellipsis)),
+                            if (!perAp) const DropdownMenuItem(value: 0, child: Text('None — the access point runs the portal')),
+                            const DropdownMenuItem(value: -1, child: Text('+ New MikroTik for this access point')),
+                            for (final f in free.where((f) => toInt(f['seller_id']) == toInt(r['seller_id'])))
+                              DropdownMenuItem(value: toInt(f['id']), child: Text('MikroTik: ${toStr(f['name'])} (free)', overflow: TextOverflow.ellipsis)),
+                          ],
+                          onChanged: (v) async {
+                            if (v == null || v == toInt(r['gateway_id'])) return;
+                            if (await webAct(context, 'mt_gateway', {'id': r['id'], 'gw': v})) _reload();
+                          },
+                        )
+                      else
+                        Text(toInt(r['gateway_id']) > 0 ? 'MikroTik: ${toStr(r['gateway_name'])}' : 'Own captive portal', style: TextStyle(color: C.muted, fontSize: 12.5)),
+                    ]),
+                  ),
+                ),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: Text('MikroTik routers (${gws.length})', style: TextStyle(color: C.text, fontWeight: FontWeight.w800, fontSize: 16))),
+                if (on)
+                  TextButton.icon(
+                    onPressed: () => showMessage(context, 'Turn on "Use MikroTik" (one is made for every access point), or choose "+ New MikroTik" for one access point, or add it under Routers → Add router → MikroTik.',
+                        type: 'info', title: 'Add MikroTik'),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add'),
+                  ),
+              ]),
+              const SizedBox(height: 6),
+              if (gws.isEmpty) _note('No MikroTik yet.'),
+              for (final g in gws)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MikroTikDetailScreen(id: toInt(g['id']), name: toStr(g['name'])))).then((_) => _reload()),
+                    child: GlowCard(
+                      glow: g['shared'] == true ? C.amber : (toInt(g['sync_at']) > now - 300 ? C.green : C.muted),
+                      child: Row(children: [
+                        const FaIcon(FontAwesomeIcons.networkWired, size: 22),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(toStr(g['name']), style: TextStyle(color: C.text, fontWeight: FontWeight.w800)),
+                            Text(toInt(g['aps']) == 0 ? 'Free — no access point yet' : 'Access point: ${toStr(g['ap_name'])}${g['shared'] == true ? ' (+${toInt(g['aps']) - 1} shared)' : ''}',
+                                style: TextStyle(color: toInt(g['aps']) == 1 ? C.text : C.amber, fontSize: 12.5)),
+                            Text('Sync ${_mtAgo(toInt(g['sync_at']))} • ${toInt(g['online_phones'])} phones${toStr(g['version']).isNotEmpty ? ' • RouterOS ${toStr(g['version'])}' : ''}',
+                                style: TextStyle(color: C.muted, fontSize: 12.5)),
+                            Text('API: ${toInt(g['api_at']) == 0 ? 'not tried' : (g['api_ok'] == true ? 'reachable' : 'not reachable')}${adm ? ' • ${toStr(g['seller'])}' : ''}',
+                                style: TextStyle(color: g['api_ok'] == true ? C.green : C.muted, fontSize: 12)),
+                          ]),
+                        ),
+                        const Icon(Icons.chevron_right),
+                      ]),
+                    ),
+                  ),
+                ),
+              _note('Phone → access point (open WiFi) → ITS MikroTik → this portal → voucher or payment → the MikroTik asks the RADIUS server. '
+                  'The website reaches each MikroTik through its REST API when it has a public address, and through the 1-minute sync always (even behind the ISP NAT).'),
+              const SizedBox(height: 24),
+            ];
+          },
+        ),
+      );
+}
+
+class MikroTikDetailScreen extends StatefulWidget {
+  final int id;
+  final String name;
+  const MikroTikDetailScreen({super.key, required this.id, required this.name});
+  @override
+  State<MikroTikDetailScreen> createState() => _MikroTikDetailScreenState();
+}
+
+class _MikroTikDetailScreenState extends State<MikroTikDetailScreen> {
+  int _n = 0;
+  static const _icons = {'ok': Icons.check_circle, 'warn': Icons.warning_amber_rounded, 'fail': Icons.cancel, 'skip': Icons.remove_circle_outline};
+
+  Color _col(String s) => s == 'ok' ? C.green : (s == 'fail' ? C.red : (s == 'warn' ? C.amber : C.muted));
+
+  Future<void> _act(String act, {String? confirmText, Map<String, dynamic>? more}) async {
+    if (confirmText != null && !await confirm(context, widget.name, confirmText, ok: 'Yes')) return;
+    if (!mounted) return;
+    if (await webAct(context, act, {'id': widget.id, ...?more})) setState(() => _n++);
+  }
+
+  Future<void> _apiSettings(Map<String, dynamic> a) async {
+    final host = TextEditingController(text: toStr(a['host']));
+    final port = TextEditingController(text: '${toInt(a['port']) > 0 ? toInt(a['port']) : 8443}');
+    final user = TextEditingController(text: a['auth'] == 'custom' ? toStr(a['user']) : '');
+    final pass = TextEditingController();
+    var https = a['https'] != false;
+    var verify = ['pin', 'ca', 'off'].contains(toStr(a['verify'])) ? toStr(a['verify']) : 'pin';
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: C.card,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Padding(
+          padding: EdgeInsets.fromLTRB(18, 16, 18, 18 + MediaQuery.of(c).viewInsets.bottom),
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('REST API settings', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 12),
+              Field(host, 'Address (public IP or name)', hint: toStr(a['cloud'], '41.59.10.20'), helper: 'Empty = automatic: MikroTik cloud name or the IP of its last sync.'),
+              Field(port, 'Port', keyboard: TextInputType.number),
+              SwitchListTile(contentPadding: EdgeInsets.zero, value: https, title: const Text('HTTPS (recommended)'), onChanged: (v) => set(() => https = v)),
+              DropdownButtonFormField<String>(
+                initialValue: verify,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Certificate check'),
+                items: const [
+                  DropdownMenuItem(value: 'pin', child: Text('Pinned (reported by the router) — recommended')),
+                  DropdownMenuItem(value: 'ca', child: Text('Public certificate (Let\'s Encrypt / CA)')),
+                  DropdownMenuItem(value: 'off', child: Text('No check (not safe)')),
+                ],
+                onChanged: (v) => set(() => verify = v ?? 'pin'),
+              ),
+              const SizedBox(height: 12),
+              Field(user, 'Own user (optional)', hint: 'sky-api', helper: 'Empty = the sky-api user made by the script.'),
+              Field(pass, 'Password of your own user', obscure: true),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Save + test')),
+            ]),
+          ),
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    if (await webAct(context, 'mt_api_save', {
+      'id': widget.id,
+      'api_host': host.text.trim(),
+      'api_port': port.text.trim(),
+      'api_https': https ? '1' : '0',
+      'api_verify': verify,
+      'api_user': user.text.trim(),
+      'api_pass': pass.text,
+      if (user.text.trim().isEmpty) 'api_clear': '1',
+      'test': '1',
+    })) {
+      setState(() => _n++);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: skyBar(widget.name),
+        body: AsyncPage<Map<String, dynamic>>(
+          key: ValueKey(_n),
+          skeleton: const SkeletonDetail(),
+          load: () => Api.I.getMap('mikrotik/script', {'id': widget.id}),
+          build: (ctx, d, reload) {
+            final script = toStr(d['script']);
+            final health = toList(d['health']).map(toMap).toList();
+            final aps = toList(d['access_points']).map(toMap).toList();
+            final freeAps = toList(d['free_aps']).map(toMap).toList();
+            final perAp = d['per_ap'] == true;
+            final a = toMap(d['api']);
+            final st = toMap(a['state']);
+            final info = toMap(st['info']);
+            final apiOk = st['ok'] == true;
+            return [
+              GlowCard(
+                glow: aps.length == 1 ? C.green : C.amber,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text('Its access point', style: TextStyle(color: C.text, fontWeight: FontWeight.w800, fontSize: 16)),
+                  const SizedBox(height: 4),
+                  if (aps.isEmpty) Text('None yet — one MikroTik serves ONE access point.', style: TextStyle(color: C.amber, fontSize: 12.5)),
+                  for (final ap in aps)
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.wifi),
+                      title: Text(toStr(ap['name'])),
+                      subtitle: Text(toStr(ap['mac']).replaceAll(':', '-'), style: const TextStyle(fontFamily: kMono)),
+                      trailing: perAp
+                          ? null
+                          : IconButton(
+                              tooltip: 'Own portal again',
+                              icon: const Icon(Icons.link_off),
+                              onPressed: () async {
+                                if (await webAct(context, 'mt_gateway', {'id': ap['id'], 'gw': 0})) setState(() => _n++);
+                              },
+                            ),
+                    ),
+                  if (aps.length > 1) ...[
+                    Text('Several access points share this MikroTik — each needs its own.', style: TextStyle(color: C.amber, fontSize: 12.5)),
+                    const SizedBox(height: 6),
+                    FilledButton.icon(
+                      onPressed: () => _act('mt_split', confirmText: 'Give every extra access point its own MikroTik (a free one or a new one)?'),
+                      icon: const Icon(Icons.call_split, size: 18),
+                      label: const Text('Give each access point its own MikroTik'),
+                    ),
+                  ],
+                  if (aps.isEmpty && freeAps.isNotEmpty)
+                    DropdownButtonFormField<int>(
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Choose its access point', isDense: true),
+                      items: [for (final f in freeAps) DropdownMenuItem(value: toInt(f['id']), child: Text(toStr(f['name']), overflow: TextOverflow.ellipsis))],
+                      onChanged: (v) async {
+                        if (v == null) return;
+                        if (await webAct(context, 'mt_gateway', {'id': v, 'gw': widget.id})) setState(() => _n++);
+                      },
+                    ),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              GlowCard(
+                glow: apiOk ? C.green : C.muted,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    Expanded(child: Text('REST API (RouterOS v7)', style: TextStyle(color: C.text, fontWeight: FontWeight.w800, fontSize: 16))),
+                    Text(toInt(st['at']) == 0 ? 'not tried' : (apiOk ? 'reachable' : 'not reachable'), style: TextStyle(color: apiOk ? C.green : C.amber, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                  ]),
+                  const SizedBox(height: 6),
+                  KV('Address', toStr(a['using_host']).isEmpty ? '— (after the first sync)' : '${toStr(a['using_host'])}:${toInt(a['port'])} (${toStr(a['host_from'])})'),
+                  KV('Login', '${toStr(a['user'])} • ${a['https'] == false ? 'HTTP' : 'HTTPS'} • ${toStr(a['verify'])}'),
+                  if (toStr(info['version']).isNotEmpty) KV('Router', '${toStr(info['model'], toStr(info['board']))} • RouterOS ${toStr(info['version'])}'),
+                  if (!apiOk && toStr(st['error']).isNotEmpty) Text(toStr(st['error']), style: TextStyle(color: C.amber, fontSize: 12.5)),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    FilledButton.icon(onPressed: () => _act('mt_api_test'), icon: const Icon(Icons.power, size: 18), label: const Text('Test')),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MikroTikLiveScreen(id: widget.id, name: widget.name))).then((_) => setState(() => _n++)),
+                      icon: const Icon(Icons.bolt, size: 18),
+                      label: const Text('Live'),
+                    ),
+                    OutlinedButton.icon(onPressed: () => _apiSettings(a), icon: const Icon(Icons.settings, size: 18), label: const Text('Settings')),
+                    OutlinedButton.icon(onPressed: () => _act('mt_sync_update'), icon: const Icon(Icons.sync, size: 18), label: const Text('Update sync')),
+                    if (apiOk)
+                      OutlinedButton.icon(
+                        onPressed: () => _act('mt_apply', confirmText: 'Send the whole setup script to this MikroTik now? Phones may be logged out for a moment.'),
+                        icon: const Icon(Icons.cloud_upload_outlined, size: 18),
+                        label: const Text('Apply script'),
+                      ),
+                    OutlinedButton.icon(
+                      onPressed: () => _act('mt_reboot', confirmText: 'Restart this MikroTik? Phones are offline for about one minute.'),
+                      icon: const Icon(Icons.restart_alt, size: 18, color: C.red),
+                      label: const Text('Reboot', style: TextStyle(color: C.red)),
+                    ),
+                  ]),
+                  const SizedBox(height: 8),
+                  Text('Needs RouterOS v7 and a public IP or a port forward of TCP 8443. Behind 4G / carrier NAT the 1-minute sync still logs phones out, reboots and updates.',
+                      style: TextStyle(color: C.muted, fontSize: 12)),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              GlowCard(
+                glow: C.brand,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text('RouterOS script', style: TextStyle(color: C.text, fontWeight: FontWeight.w800, fontSize: 16)),
+                  const SizedBox(height: 4),
+                  Text('Winbox → New Terminal → paste everything. Its access point: WiFi open, NO captive portal, plugged into this MikroTik.', style: TextStyle(color: C.muted, fontSize: 12.5)),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => copyText(context, script, what: 'Script copied'),
+                        icon: const Icon(Icons.copy, size: 18),
+                        label: const Text('Copy script'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => _act('mt_relogin'),
+                      icon: const Icon(Icons.file_download_outlined, size: 18),
+                      label: const Text('Login page'),
+                    ),
+                  ]),
+                  const SizedBox(height: 10),
+                  Container(
+                    constraints: const BoxConstraints(maxHeight: 260),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: C.bg, borderRadius: BorderRadius.circular(12), border: Border.all(color: C.line)),
+                    child: SingleChildScrollView(child: SelectableText(script, style: const TextStyle(fontFamily: kMono, fontSize: 11))),
+                  ),
+                  const SizedBox(height: 6),
+                  Text('The script contains the RADIUS secret and API password of this router — do not share it.', style: TextStyle(color: C.amber, fontSize: 12)),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              _MtOptions(id: widget.id, o: toMap(d['options']), saved: () => setState(() => _n++)),
+              const SizedBox(height: 12),
+              Text('Health', style: TextStyle(color: C.text, fontWeight: FontWeight.w800, fontSize: 16)),
+              const SizedBox(height: 8),
+              for (final h in health)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Icon(_icons[toStr(h['state'])] ?? Icons.circle_outlined, color: _col(toStr(h['state'])), size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(toStr(h['label']), style: TextStyle(color: C.text, fontWeight: FontWeight.w700, fontSize: 13)),
+                        Text(toStr(h['message']), style: TextStyle(color: C.muted, fontSize: 12.5)),
+                      ]),
+                    ),
+                  ]),
+                ),
+              const SizedBox(height: 24),
+            ];
+          },
+        ),
+      );
+}
+
+/// Live data straight from the MikroTik (REST API): phones logged in (log one out), hotspot hosts, interfaces.
+class MikroTikLiveScreen extends StatefulWidget {
+  final int id;
+  final String name;
+  const MikroTikLiveScreen({super.key, required this.id, required this.name});
+  @override
+  State<MikroTikLiveScreen> createState() => _MikroTikLiveScreenState();
+}
+
+class _MikroTikLiveScreenState extends State<MikroTikLiveScreen> {
+  int _n = 0;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: skyBar('Live • ${widget.name}'),
+        body: AsyncPage<Map<String, dynamic>>(
+          key: ValueKey(_n),
+          skeleton: const SkeletonDetail(),
+          load: () => Api.I.getMap('mikrotik/live', {'id': widget.id}),
+          build: (ctx, d, reload) {
+            if (d['ok'] != true) {
+              return [
+                _note('REST API: ${toStr(d['error'])}', icon: Icons.power_off),
+                _note('Needs RouterOS v7 and a public IP or a port forward of TCP 8443. Behind 4G / carrier NAT the 1-minute sync still does the work.'),
+              ];
+            }
+            final info = toMap(d['info']);
+            final active = toList(d['active']).map(toMap).toList();
+            final hosts = toMap(d['hosts']);
+            final ifs = toList(d['interfaces']).map(toMap).toList();
+            final memT = toInt(info['mem_total']);
+            return [
+              GlowCard(
+                glow: C.green,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text('${toStr(info['model'], toStr(info['board']))} • RouterOS ${toStr(info['version'])}', style: TextStyle(color: C.text, fontWeight: FontWeight.w800)),
+                  Text('Identity ${toStr(info['identity'])} • up ${toStr(info['uptime'])}', style: TextStyle(color: C.muted, fontSize: 12.5)),
+                  Text('CPU ${toInt(info['cpu'])}% • RAM ${memT > 0 ? (100 - 100 * toInt(info['mem_free']) ~/ memT) : 0}% • ${toInt(d['ms'])} ms', style: TextStyle(color: C.muted, fontSize: 12.5)),
+                  if (info['identity_ok'] == false) Text('Warning: this address answers as another router.', style: TextStyle(color: C.red, fontSize: 12.5)),
+                ]),
+              ),
+              const SizedBox(height: 10),
+              Text('Phones logged in (${active.length}) • hosts ${toInt(hosts['total'])}', style: TextStyle(color: C.text, fontWeight: FontWeight.w800, fontSize: 16)),
+              if (toInt(d['unknown']) > 0) _note('${toInt(d['unknown'])} logged in with a user that is not a voucher of this system — log them out if you do not know them.', icon: Icons.warning_amber_rounded),
+              const SizedBox(height: 6),
+              if (active.isEmpty) _note('Nobody is logged in.'),
+              for (final a in active)
+                Card(
+                  child: ListTile(
+                    title: Text('${toStr(a['user'])}${a['known'] == true ? '' : '  (not from this system)'}', style: TextStyle(fontFamily: kMono, color: a['known'] == true ? C.text : C.amber)),
+                    subtitle: Text('${toStr(a['mac']).replaceAll(':', '-')} • ${toStr(a['ip'])}\n${toStr(a['uptime'])} • ${fmtBytes(toInt(a['bytes_in']) + toInt(a['bytes_out']))}'),
+                    isThreeLine: true,
+                    trailing: IconButton(
+                      icon: const Icon(Icons.person_remove, color: C.red),
+                      onPressed: () async {
+                        if (!await confirm(context, 'Log out', 'Log this phone out of the MikroTik?', ok: 'Log out', danger: true)) return;
+                        if (!context.mounted) return;
+                        if (await webAct(context, 'mt_kick', {'id': widget.id, 'aid': a['id'], 'mac': a['mac']})) setState(() => _n++);
+                      },
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 10),
+              Text('Interfaces', style: TextStyle(color: C.text, fontWeight: FontWeight.w800, fontSize: 16)),
+              for (final f in ifs)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.circle, size: 10, color: f['running'] == true ? C.green : C.muted),
+                  title: Text('${toStr(f['name'])}  ·  ${toStr(f['type'])}', style: const TextStyle(fontFamily: kMono)),
+                  trailing: Text('↓ ${fmtBytes(f['rx'])}  ↑ ${fmtBytes(f['tx'])}', style: TextStyle(color: C.muted, fontSize: 12)),
+                ),
+              const SizedBox(height: 24),
+            ];
+          },
+        ),
+      );
+}
+
+class _MtOptions extends StatefulWidget {
+  final int id;
+  final Map<String, dynamic> o;
+  final VoidCallback saved;
+  const _MtOptions({required this.id, required this.o, required this.saved});
+  @override
+  State<_MtOptions> createState() => _MtOptionsState();
+}
+
+class _MtOptionsState extends State<_MtOptions> {
+  late String _wan = toStr(widget.o['wan']).isEmpty ? 'dhcp' : toStr(widget.o['wan']);
+  late final _wanIf = TextEditingController(text: toStr(widget.o['wan_if']));
+  late final _user = TextEditingController(text: toStr(widget.o['pppoe_user']));
+  final _pass = TextEditingController();
+  late final _sip = TextEditingController(text: toStr(widget.o['static_ip']));
+  late final _sgw = TextEditingController(text: toStr(widget.o['static_gw']));
+  late final _lan = TextEditingController(text: toStr(widget.o['lan']));
+  late final _hsIf = TextEditingController(text: toStr(widget.o['hs_if']));
+  late final _net = TextEditingController(text: toStr(widget.o['net']));
+  late final _dns = TextEditingController(text: toStr(widget.o['dns']));
+  late bool _rest = toStr(widget.o['rest'], '1') == '1';
+
+  @override
+  Widget build(BuildContext context) => GlowCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Internet and ports', style: TextStyle(color: C.text, fontWeight: FontWeight.w800, fontSize: 16)),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            initialValue: _wan,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Internet (WAN)'),
+            items: const [
+              DropdownMenuItem(value: 'dhcp', child: Text('DHCP (ISP router / fibre box)')),
+              DropdownMenuItem(value: 'pppoe', child: Text('PPPoE (user + password)')),
+              DropdownMenuItem(value: 'static', child: Text('Static IP')),
+              DropdownMenuItem(value: 'keep', child: Text('Keep my WAN as it is')),
+            ],
+            onChanged: (v) => setState(() => _wan = v ?? 'dhcp'),
+          ),
+          Field(_wanIf, 'WAN port', hint: 'ether1'),
+          if (_wan == 'pppoe') ...[
+            Field(_user, 'PPPoE user'),
+            Field(_pass, 'PPPoE password', hint: widget.o['pppoe_pass_set'] == true ? 'unchanged' : ''),
+          ],
+          if (_wan == 'static') ...[
+            Field(_sip, 'WAN address', hint: '41.59.10.20/29'),
+            Field(_sgw, 'WAN gateway', hint: '41.59.10.17'),
+          ],
+          Field(_lan, 'LAN ports for the access points', hint: 'ether2,ether3,ether4'),
+          Field(_hsIf, 'OR an existing interface', hint: 'bridge'),
+          Field(_net, 'Hotspot network', hint: '10.5.50.1/24'),
+          Field(_dns, 'DNS servers', hint: '8.8.8.8,1.1.1.1'),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _rest,
+            title: const Text('REST API for the website (RouterOS v7)'),
+            subtitle: const Text('User sky-api, HTTPS port 8443, MikroTik cloud name — live view and instant actions'),
+            onChanged: (v) => setState(() => _rest = v),
+          ),
+          const SizedBox(height: 4),
+          FilledButton.icon(
+            onPressed: () async {
+              final ok = await webAct(context, 'mt_opts_save', {
+                'id': widget.id,
+                'wan': _wan,
+                'wan_if': _wanIf.text.trim(),
+                'pppoe_user': _user.text.trim(),
+                'pppoe_pass': _pass.text.trim(),
+                'static_ip': _sip.text.trim(),
+                'static_gw': _sgw.text.trim(),
+                'lan': _lan.text.trim(),
+                'hs_if': _hsIf.text.trim(),
+                'net': _net.text.trim(),
+                'dns': _dns.text.trim(),
+                'rest': _rest ? '1' : '0',
+              });
+              if (ok) widget.saved();
+            },
+            icon: const Icon(Icons.refresh, size: 18),
+            label: const Text('Make the script'),
+          ),
+        ]),
       );
 }

@@ -6,6 +6,35 @@
  *  v1.1 (index.php v9.7): routers/omada + routers/omada_sync (RADIUS server / profile / portal → Omada), sessions/speed (speed of one
  *        user), package fair usage (fup_mb, fup_down_mbps, fup_up_mbps), export/report_pdf (report as PDF), admin/sms_after_sale(+/save),
  *        admin/radius_servers.
+ *  v1.6.0 (index.php v9.14): MikroTik gateway — mikrotik (gateways + routers with their portal choice), mikrotik/script?id= (RouterOS
+ *        script, options, health), POST mikrotik/gateway {id, gw}, mikrotik/bulk {gw, seller}, mikrotik/default {gw, seller},
+ *        mikrotik/options {id, wan, wan_if, pppoe_user, pppoe_pass, static_ip, static_gw, lan, hs_if, net, dns}, mikrotik/relogin {id},
+ *        mikrotik/settings {mt_enabled} (admin); info features.mikrotik.
+ *  v1.8.0 (index.php v9.16): ONE MikroTik PER ACCESS POINT + MikroTik REST API — mikrotik → per_ap, free, routers[].gateway_name/shared,
+ *        gateways[].ap_id/ap_name/shared/api_ok/api_host/cloud; POST mikrotik/mode {on, seller} (every AP its own MikroTik / none);
+ *        mikrotik/gateway {id, gw: MikroTik id | -1 new | 0 own portal}; mikrotik/split {id}; GET mikrotik/api?id= (REST API settings + state,
+ *        never the password); POST mikrotik/api/save {id, api_host, api_port, api_https, api_verify, api_user, api_pass, api_clear, test};
+ *        POST mikrotik/test {id}; GET mikrotik/live?id= (identity, phones logged in, hosts, interfaces — straight from the router);
+ *        POST mikrotik/kick {id, aid | mac}; mikrotik/reboot {id}; mikrotik/apply {id}; mikrotik/sync_update {id}; mikrotik/allow {mt_api_allow} (admin).
+ *  v1.8.1 (index.php v9.17): REAL-TIME WiFi Guard — guard → interval (seconds between checks), now, tick_at, watching[] (phones NOT logged in right now:
+ *        mac, router, ssid, ip, bytes, portal, limit_kb, pct), cfg.realtime/every_sec/sens/portal_kb/noportal_kb/rate_kb/grace/first_block/mikrotik;
+ *        POST action guard_settings + {guard_realtime, guard_every_sec, guard_sens: instant|balanced|relaxed, guard_mikrotik} (admin).
+ *  v1.8.2 (index.php v9.18): WiFi Guard only for phones that USE the internet (cloned MAC of a paid customer / online without paying),
+ *        never people on the captive portal; caught phones go back to the portal (Omada unauth) and get in again by paying or a valid voucher.
+ *        guard → watching[] = paid phones under watch {mac, host, os, ip, ip_warn, router, ssid, seller, since, seen}; cfg.grace, cfg.fingerprint;
+ *        guard_settings + guard_fingerprint. Blocks: reason "WiFi Guard [clone]: …" or "WiFi Guard [unpaid]: …".
+ *  v1.9.0 (index.php v9.20): MONETIZATION — me.plan {plan, name, until, trial, days_left, routers_max, routers_used, ad_share, features{}, addons{}};
+ *        GET billing (plan + catalog + payments + ad money + logo); POST billing/buy {kind: plan|addon, item, months, method: mobile|balance, phone}
+ *        → params.ref for mobile money; GET billing/status?ref=; POST billing/ads {on}; POST billing/logo {logo_b64 | remove};
+ *        admin: GET admin/monetize; POST admin/monetize/settings (plans_enforce, ads_enabled, plans_trial_days, plans_trial_plan, plans_discounts,
+ *        plan{key:{name,price,routers,ad_share,features[]}}, addon{key:{on,price}}); POST admin/monetize/grant {seller, item: "plan:pro", months, via, amount};
+ *        POST admin/ads/save {id, title, advertiser, phone, text, link_url, video_url, image_b64, cpm, cpw, budget, paid, reward_minutes, watch_seconds,
+ *        sellers "1,2", starts_at, ends_at, status}; POST admin/ads/delete {id}.
+ *  v1.5.1 (index.php v9.13.1): free2 → once a day on ONE WiFi name: + ssid, ssid_options[]; free2_save {on, ssid} (hours removed).
+ *  v1.5.0 (index.php v9.13): free2 (DAKIKA 2 ZA BURE: free minutes per phone) + action free2_save {on} (admin: {seller, on} or
+ *        {global, free2_enabled, free2_minutes, free2_hours, free2_down, free2_up}); info features.free_minutes.
+ *  v1.4.0 (index.php v9.12): guard (WiFi Guard: phones using the WiFi without paying, blocks until they pay) + actions guard_scan,
+ *        guard_block {mac, reason}, guard_unblock {id}, guard_settings; info features.wifi_guard.
  *  v1.3.0 (index.php v9.11): native app pages — goals, sla, abuse, ssid_requests, voucher_manager, portal_theme, devkeys(+/create),
  *        security(+/start, /enable, /disable), exports + export/data (CSV); admin/revenue, admin/expenses, admin/radius, admin/ruijie,
  *        admin/controllers, admin/messaging. Seller actions added: goal_save, abuse_ban, ssid_req_cancel, vm_do, portal_theme_save,
@@ -48,7 +77,7 @@
  *  Optional in config.local.php:  define('SKY_API_TOKEN_DAYS', '90');   define('SKY_API_CORS', '*');
  * ============================================================================
  */
-define('SKY_API', '1.2.2');
+define('SKY_API', '1.9.0');   // 1.7.0 — staff roles: super admin · admin · moderator · agent (index.php v9.15)
 
 // ---------- CORS (a web build of the app may call the API from another origin; tokens are never cookies) ----------
 $__apiOrigin = defined('SKY_API_CORS') ? (string)SKY_API_CORS : '*';
@@ -135,9 +164,10 @@ final class SkyApi
         'router_geo_save', 'link_check', 'link_fix', 'device_omada_cmd', 'routers_sync_all', 'omada_vouchers', 'cd_portal_save', 'rj_portal_save', 'rj_sync',
         'package_save', 'package_delete', 'vouchers_generate', 'voucher_status', 'voucher_delete', 'vouchers_delete', 'batch_delete', 'wifi_names_add',
         'chat_send', 'adjust', 'bulk_adjust', 'disconnect', 'block_mac', 'unblock_mac', 'order_cancel', 'pay_manage', 'pay_recheck_all',
-        'profile', 'password', 'prefs', 'notif_read_all', 'portal_announce', 'privacy_accept', 'insights_goal',
+        'profile', 'password', 'prefs', 'notif_read_all', 'portal_announce', 'privacy_accept', 'insights_goal', 'bill_buy', 'bill_ads', 'brand_save',
         'commission_pay', 'commission_pay_now', 'commission_pay_balance', 'sms_buy', 'sms_send', 'sms_auto_save', 'omada_sync', 'voucher_speed',
-        'goal_save', 'abuse_ban', 'ssid_req_cancel', 'vm_do', 'portal_theme_save', 'netmon_run', 'devkey_revoke'];   // v1.3.0 — native app pages   // v1.1: + Omada sync, speed per user
+        'goal_save', 'abuse_ban', 'ssid_req_cancel', 'vm_do', 'portal_theme_save', 'netmon_run', 'devkey_revoke',
+        'guard_scan', 'guard_block', 'guard_unblock', 'guard_settings', 'free2_save', 'mt_gateway', 'mt_bulk', 'mt_default', 'mt_opts_save', 'mt_relogin', 'mt_mode', 'mt_split', 'mt_api_save', 'mt_api_test', 'mt_kick', 'mt_reboot', 'mt_apply', 'mt_sync_update'];   // v1.6.0 — MikroTik   // v1.4.0 — WiFi Guard   // v1.3.0 — native app pages   // v1.1: + Omada sync, speed per user
     /** Live data requests of the website (index.php ?ajax=…) the app may use. */
     const AJAX = ['live', 'live_badges', 'live_metrics', 'notif_read', 'sms_buy_status', 'commission_status', 'chat_count', 'chat_poll', 'chat_send',
         'chat_delete', 'chat_inbox', 'prov_step', 'visitors_live', 'simulate'];
@@ -263,6 +293,43 @@ final class SkyApi
             'goals'                  => ['GET', 'seller', fn() => self::goals(), false],
             'sla'                    => ['GET', 'seller', fn() => self::sla(), false],
             'abuse'                  => ['GET', 'seller', fn() => self::abuse(), false],
+            'guard'                  => ['GET', 'seller', fn() => self::guard(), false],   // v1.4.0 — WiFi Guard
+            'free2'                  => ['GET', 'seller', fn() => self::free2(), false],   // v1.5.0 — DAKIKA 2 ZA BURE
+            // ----- v1.6.0 — MikroTik gateway for any access point -----
+            'mikrotik'               => ['GET', 'seller', fn() => self::mikrotik(), false],
+            'mikrotik/script'        => ['GET', 'seller', fn() => self::mikrotikScript(), false],
+            'mikrotik/gateway'       => ['POST', 'seller', $A('mt_gateway'), false],
+            'mikrotik/bulk'          => ['POST', 'seller', $A('mt_bulk'), false],
+            'mikrotik/default'       => ['POST', 'seller', $A('mt_default'), false],
+            'mikrotik/options'       => ['POST', 'seller', $A('mt_opts_save'), false],
+            'mikrotik/relogin'       => ['POST', 'seller', $A('mt_relogin'), false],
+            'mikrotik/settings'      => ['POST', 'admin', $A('mt_settings'), false],
+            'mikrotik/mode'          => ['POST', 'seller', $A('mt_mode'), false],                          // 1.8.0 — every access point its own MikroTik
+            'mikrotik/split'         => ['POST', 'seller', $A('mt_split'), false],
+            'mikrotik/api'           => ['GET', 'seller', fn() => self::mikrotikApi(), false],
+            'mikrotik/api/save'      => ['POST', 'seller', $A('mt_api_save'), false],
+            'mikrotik/test'          => ['POST', 'seller', $A('mt_api_test'), false],
+            'mikrotik/live'          => ['GET', 'seller', fn() => self::mikrotikLive(), false],
+            'mikrotik/kick'          => ['POST', 'seller', $A('mt_kick'), false],
+            'mikrotik/reboot'        => ['POST', 'seller', $A('mt_reboot'), false],
+            'mikrotik/apply'         => ['POST', 'seller', $A('mt_apply'), false],
+            'mikrotik/sync_update'   => ['POST', 'seller', $A('mt_sync_update'), false],
+            'mikrotik/allow'         => ['POST', 'admin', $A('mt_settings', fn($p) => $p + ['only_allow' => '1']), false],
+            'admin/staff'            => ['GET', 'admin', fn() => self::adminStaff(), true],
+            // 1.9.0 — monetization: plans, add-ons, portal ads
+            'billing'                => ['GET', 'seller', fn() => self::billing(), true],
+            'billing/buy'            => ['POST', 'seller', $A('bill_buy'), true],
+            'billing/status'         => ['GET', 'seller', fn() => self::billingStatus(), true],
+            'billing/ads'            => ['POST', 'seller', $A('bill_ads'), false],
+            'billing/logo'           => ['POST', 'seller', $A('brand_save'), false],
+            'admin/monetize'         => ['GET', 'admin', fn() => self::adminMonetize(), true],
+            'admin/monetize/settings'=> ['POST', 'admin', $A('mon_settings'), true],
+            'admin/monetize/grant'   => ['POST', 'admin', $A('mon_grant'), true],
+            'admin/ads/save'         => ['POST', 'admin', $A('ad_save'), true],
+            'admin/ads/delete'       => ['POST', 'admin', $A('ad_delete'), true],                 // 1.7.0 — staff roles (super admin)
+            'admin/staff/save'       => ['POST', 'admin', $A('staff_save'), true],
+            'admin/staff/password'   => ['POST', 'admin', $A('staff_password'), true],
+            'admin/staff/remove'     => ['POST', 'admin', $A('staff_delete'), true],
             'ssid_requests'          => ['GET', 'seller', fn() => self::ssidRequests(), false],
             'voucher_manager'        => ['GET', 'seller', fn() => self::voucherManager(), false],
             'portal_theme'           => ['GET', 'seller', fn() => self::portalTheme(), false],
@@ -345,6 +412,9 @@ final class SkyApi
         if ($who === 'ticket') self::authTicket($route);
         elseif ($who !== 'public') self::auth($who, (bool)$lockedOk);
         else self::authOptional();
+        if (self::isAdm() && class_exists('Roles') && Roles::ready() && !Roles::isSuper()
+            && ($rpNeed = Roles::routePerm($route)) !== null && !Roles::can($rpNeed))   // 1.7.0 — staff roles
+            self::fail(sprintf(t('role_no_perm_x'), Roles::label(Roles::myRole())), 403, 'no_permission', ['role' => Roles::myRole(), 'needs' => $rpNeed]);
         $res = $fn();
         if ($res === self::DISPATCH) return true;   // index.php continues with the website action / ajax / export / page
         self::out($res);
@@ -425,6 +495,8 @@ final class SkyApi
     }
     static function uid(): int { return (int)(self::$user['id'] ?? 0); }
     static function isAdm(): bool { return (self::$user['user_type'] ?? '') === 'admin'; }
+    /** 1.7.0 — the overall platform earnings: super admin only. */
+    static function platOk(): bool { return self::isAdm() && (!class_exists('Roles') || Roles::seesPlatformEarnings()); }
     static function like(string $s): string { return '%' . addcslashes($s, '%_\\') . '%'; }
 
     // =====================================================================
@@ -653,7 +725,10 @@ final class SkyApi
             'features' => ['sms' => $f(fn() => Sms::ready() && Sms::enabled()), 'commission' => $f(fn() => VoucherCommission::ready() && VoucherCommission::enabled()),
                 'chat' => $f(fn() => Chat::ready()), 'map' => $f(fn() => Geo::ready()), 'top_sellers' => getSetting('top_sellers_public', '1') === '1',
                 'router_brands' => array_keys((array)RouterModels::BRANDS),
-                'web_pages' => class_exists('WebSso', false)]];   // v1.2.8 — true when index.php v9.11+ is on the server (app menu → website pages)
+                'web_pages' => class_exists('WebSso', false),
+                'wifi_guard' => class_exists('WifiGuard', false) && (int)getSetting('schema_version', '0') >= 49,
+                'free_minutes' => class_exists('FreeMinutes', false),
+                'mikrotik' => class_exists('MikroTik', false) && MikroTik::ready() && MikroTik::on()]];   // v1.6.0   // v1.4.0   // v1.2.8 — true when index.php v9.11+ is on the server (app menu → website pages)
     }
     static function privacy(): array
     {
@@ -766,7 +841,9 @@ final class SkyApi
         return [
             'id' => $uid, 'username' => $u['username'], 'full_name' => $u['full_name'], 'email' => $u['email'], 'phone' => $u['phone'],
             'user_type' => $u['user_type'], 'is_admin' => $u['user_type'] === 'admin', 'status' => $u['status'],
-            'balance' => (float)$u['balance'], 'referral_code' => $u['referral_code'], 'created_at' => $u['created_at'], 'last_login' => $u['last_login'],
+            'staff' => $u['user_type'] === 'admin' && class_exists('Roles') ? Roles::info() : null,
+            'plan' => class_exists('Plans') && Plans::ready() ? Plans::info($uid) : null,   // 1.9.0 — plan, limits and features   // 1.7.0 — {role, role_label, is_super, permissions[], platform_earnings}
+            'balance' => (float)$u['balance'], 'referral_code' => $u['referral_code'] ?? null, 'created_at' => $u['created_at'], 'last_login' => $u['last_login'],
             'sms_enabled' => (int)($u['sms_enabled'] ?? 0) === 1, 'email_enabled' => (int)($u['email_enabled'] ?? 0) === 1,
             'sms_balance' => $smsOk && $isSeller ? Sms::balance($uid) : 0, 'sms_free' => $smsOk && $isSeller ? Sms::isFree($uid) : false,
             'commission_percent' => $isSeller && VoucherCommission::ready() ? VoucherCommission::percent($uid) : null,
@@ -856,6 +933,63 @@ final class SkyApi
                 'down' => array_sum(array_column($r, 'down')), 'routers' => $r];
     }
     static function abuse(): array { return ['items' => AbuseGuard::flags(self::isAdm() ? 0 : self::uid())]; }
+    /** v1.6.0 — MikroTik: gateways + who runs the captive portal of every router (admin: ?seller=ID, 0 = everybody). */
+    static function mikrotik(): array
+    {
+        if (!class_exists('MikroTik') || !MikroTik::ready()) self::fail('Update the website (index.php v9.14) to use MikroTik.', 409, 'update_website');
+        $sid = self::isAdm() ? max(0, self::int('seller')) : self::uid();
+        return MikroTik::overview($sid, self::isAdm()) + ['is_admin' => self::isAdm(), 'add_model' => MikroTik::MODEL, 'one_per_ap' => true,
+            'api_allow' => self::isAdm() ? getSetting('mt_api_allow', '') : null];
+    }
+    /** v1.8.0 — REST API settings + last state of one MikroTik (never the password). */
+    static function mikrotikApi(): array
+    {
+        if (!class_exists('MikroTikApi')) self::fail('Update the website (index.php v9.16) to use the MikroTik REST API.', 409, 'update_website');
+        $d = self::myDevice(self::int('id'));
+        if (!RouterModels::isMikrotik($d)) self::fail('This router is not a MikroTik.', 400, 'not_mikrotik');
+        return ['id' => (int)$d['id'], 'name' => (string)$d['device_name']] + MikroTikApi::view($d);
+    }
+    /** v1.8.0 — live data straight from the MikroTik through its REST API (RouterOS v7, reachable address). */
+    static function mikrotikLive(): array
+    {
+        if (!class_exists('MikroTikApi')) self::fail('Update the website (index.php v9.16) to use the MikroTik REST API.', 409, 'update_website');
+        $d = self::myDevice(self::int('id'));
+        if (!RouterModels::isMikrotik($d)) self::fail('This router is not a MikroTik.', 400, 'not_mikrotik');
+        $l = MikroTikApi::live($d);
+        return ['id' => (int)$d['id'], 'name' => (string)$d['device_name']] + $l + ['api' => MikroTikApi::view(Device::get((int)$d['id']) ?: $d)];
+    }
+    /** v1.6.0 — one MikroTik: RouterOS script (contains the RADIUS secret — owner / admin only), options, health, access points. */
+    static function mikrotikScript(): array
+    {
+        if (!class_exists('MikroTik') || !MikroTik::ready()) self::fail('Update the website (index.php v9.14) to use MikroTik.', 409, 'update_website');
+        $d = self::myDevice(self::int('id'));
+        if (!RouterModels::isMikrotik($d)) self::fail('This router is not a MikroTik.', 400, 'not_mikrotik');
+        $srvInfo = json_decode(getSetting('radius_server_info'), true) ?: [];
+        $o = MikroTik::opts($d);
+        $o['pppoe_pass_set'] = (string)($o['pppoe_pass'] ?? '') !== '';
+        unset($o['pppoe_pass']);
+        return ['id' => (int)$d['id'], 'name' => (string)$d['device_name'], 'nas_id' => MikroTik::key($d), 'script' => MikroTik::script($d), 'options' => $o,
+            'sync' => MikroTik::syncInfo($d), 'login_page' => MikroTik::loginPageUrl($d),
+            'access_points' => array_map(fn($a) => ['id' => (int)$a['id'], 'name' => (string)$a['device_name'], 'mac' => (string)$a['ap_mac']], MikroTik::apsBehind($d)),
+            'per_ap' => method_exists('MikroTik', 'perAp') && MikroTik::perAp((int)$d['user_id']),   // 1.8.0 — one MikroTik per access point
+            'free_aps' => method_exists('MikroTik', 'apsOf') ? array_values(array_map(fn($a) => ['id' => (int)$a['id'], 'name' => (string)$a['device_name']],
+                array_filter(MikroTik::apsOf((int)$d['user_id']), fn($a) => !MikroTik::gatewayOf($a)))) : [],
+            'api' => class_exists('MikroTikApi') ? MikroTikApi::view($d) : null,
+            'health' => array_map(fn($h) => ['key' => $h[0], 'label' => t($h[0]), 'state' => $h[1], 'message' => $h[2]],
+                MikroTik::health($d, $srvInfo, (int)getSetting('radius_server_seen', '0') > time() - 180))];
+    }
+    /** v1.5.0 — DAKIKA 2 ZA BURE: free minutes on/off + numbers (admin: every seller). Change with action free2_save. */
+    static function free2(): array
+    {
+        if (!class_exists('FreeMinutes')) self::fail('Update the website (index.php v9.13) to use free minutes.', 409, 'update_website');
+        return FreeMinutes::data(self::uid(), self::isAdm()) + ['is_admin' => self::isAdm()];   // v1.5.1: + ssid, ssid_options, once_a_day
+    }
+    /** v1.4.0 — WiFi Guard: phones caught using the WiFi without paying + blocks "until they pay". Actions: guard_scan, guard_block, guard_unblock, guard_settings. */
+    static function guard(): array
+    {
+        if (!class_exists('WifiGuard') || (int)getSetting('schema_version', '0') < 49) self::fail('Update the website (index.php v9.12) to use WiFi Guard.', 409, 'update_website');
+        return WifiGuard::data(self::isAdm() ? 0 : self::uid()) + ['is_admin' => self::isAdm()];
+    }
     static function ssidRequests(): array
     {
         SsidApproval::ensure();
@@ -982,10 +1116,10 @@ final class SkyApi
                      : rows("SELECT e.*, u.username FROM hs_expenses e LEFT JOIN users u ON u.id=e.user_id WHERE DATE_FORMAT(e.spent_on,'%Y-%m')=? ORDER BY e.spent_on DESC, e.id DESC LIMIT 300", 's', $m);
         $sum = 0.0; $cat = [];
         foreach ($list as $r) { $sum += (float)$r['amount']; $cat[$r['category']] = ($cat[$r['category']] ?? 0) + (float)$r['amount']; }
-        $pl = Earnings::platform(); $er = Earnings::summary(self::uid());
+        $pl = self::platOk() ? Earnings::platform() : ['mm' => 0, 'vc' => 0, 'wd' => 0]; $er = Earnings::summary(self::uid());
         $gross = (float)$er['mobile'] + (float)$er['vouchers'] + (float)$pl['mm'] + (float)$pl['vc'] + (float)$pl['wd'];
         $cats = []; foreach (Expense::CATS as $c) $cats[] = ['key' => $c, 'label' => t('exc_' . $c)];
-        return ['month' => $all ? 'all' : $m, 'total' => $sum, 'balance' => $gross - Expense::total(), 'by_category' => $cat, 'categories' => $cats, 'items' => $list];
+        return ['month' => $all ? 'all' : $m, 'total' => $sum, 'balance' => self::platOk() ? $gross - Expense::total() : null, 'by_category' => $cat, 'categories' => $cats, 'items' => $list];
     }
     static function adminRadius(): array
     {
@@ -1055,7 +1189,7 @@ final class SkyApi
             'packages' => (int)val("SELECT COUNT(*) FROM hs_packages WHERE seller_id=?", 'i', $uid),
             'unread_notifications' => Notify::unread($uid), 'unread_messages' => Chat::ready() ? Chat::unread($uid, self::isAdm()) : 0,
             'radius_server_online' => (int)getSetting('radius_server_seen', '0') > time() - 180];
-        if (self::isAdm()) $out['platform'] = Earnings::platform();
+        if (self::platOk()) $out['platform'] = Earnings::platform();
         // the same blocks as the website's Home page: 14-day chart, quick start, monthly goal, periods, top sellers
         $days = [];
         for ($ci = 13; $ci >= 0; $ci--) $days[date('Y-m-d', strtotime("-$ci day"))] = ['day' => date('Y-m-d', strtotime("-$ci day")), 'mm' => 0.0, 'vc' => 0.0];
@@ -1073,7 +1207,7 @@ final class SkyApi
             ['key' => 'vouchers', 'label' => t('qs_vouchers'), 'done' => (int)val("SELECT COUNT(*) FROM hs_vouchers WHERE seller_id=?", 'i', $uid) > 0],
             ['key' => 'live', 'label' => t('qs_live'), 'done' => $qsLive]];
         try {   // index.php v9.8.32 — the dashboard cards EXACTLY as the website shows them (earnings WITHOUT commission deducted)
-            $pl = self::isAdm() ? Earnings::platform() : null; $exp = $pl ? (float)Expense::total() : 0.0;
+            $pl = self::platOk() ? Earnings::platform() : null; $exp = $pl ? (float)Expense::total() : 0.0;
             $out['web'] = [
                 'is_admin' => (bool)$pl,
                 'mobile' => round((float)$ern['mobile'] + (float)($pl['mm'] ?? 0), 2), 'mobile_today' => round((float)$ern['mobile_today'] + (float)($pl['mm_today'] ?? 0), 2),
@@ -1088,7 +1222,7 @@ final class SkyApi
         try { $out['goal'] = Insights::monthProgress($uid); } catch (Throwable $e) {}
         try { $out['periods'] = Earnings::periods($uid); } catch (Throwable $e) {}
         try {   // index.php v9.8.32 — "This month" card: earnings of the current month, no fees deducted (admin: + platform commission / withdrawal fees)
-            $tm = Earnings::periods($uid)['this']; $tmPl = self::isAdm() ? (float)Earnings::platform()['month'] : 0.0;
+            $tm = Earnings::periods($uid)['this']; $tmPl = self::platOk() ? (float)Earnings::platform()['month'] : 0.0;
             $out['this_month'] = ['label' => date('F Y'), 'earnings' => round((float)$tm['gross'] + $tmPl, 2), 'mobile' => round((float)$tm['mobile'], 2), 'vouchers' => round((float)$tm['vouchers'], 2), 'platform' => round($tmPl, 2)];
         } catch (Throwable $e) {}
         try {
@@ -1644,10 +1778,68 @@ final class SkyApi
     // =====================================================================
     // ADMINISTRATOR
     // =====================================================================
+    /** 1.9.0 — the seller's plan, the plans / add-ons he can buy, his payments, his ad money and his logo. */
+    static function billing(): array
+    {
+        if (!class_exists('Plans') || !Plans::ready()) self::fail('Update the website (index.php v9.20) to use plans.', 409, 'update_website');
+        $uid = self::uid();
+        $months = []; foreach (Plans::MONTHS as $m) $months[] = ['months' => $m, 'discount' => Billing::discount($m)];
+        $addons = []; foreach (Plans::addons() as $k => $a) $addons[] = $a + ['label' => t('addon_' . $k)];
+        $plans = []; foreach (Plans::all() as $k => $p) $plans[] = $p + ['feature_labels' => array_map(fn($f) => t('feat_' . $f), $p['features'])];
+        $feats = []; foreach (Plans::FEATURES as $k => $l) $feats[] = ['key' => $k, 'label' => t('feat_' . $k)];
+        $hist = array_map(fn($b) => ['ref' => $b['ref'], 'kind' => $b['kind'], 'item' => $b['item'], 'label' => Billing::label($b), 'amount' => (float)$b['amount'], 'status' => $b['status'],
+                                     'paid_via' => (string)$b['paid_via'], 'created_at' => $b['created_at'], 'starts_at' => $b['starts_at'], 'ends_at' => $b['ends_at']], Billing::history($uid, 40));
+        $logo = (bool)val("SELECT 1 FROM hs_brand WHERE seller_id=? AND logo_mime IS NOT NULL", 'i', $uid);
+        return ['info' => Plans::info($uid), 'plans' => $plans, 'addons' => $addons, 'features' => $feats, 'months' => $months, 'history' => $hist, 'ads' => Ads::sellerStats($uid),
+                'balance' => (float)val("SELECT balance FROM users WHERE id=?", 'i', $uid), 'mobile_money' => Payments::sonicConfigured(), 'currency' => CURRENCY,
+                'logo_url' => $logo ? rtrim(appUrl(), '/') . '/index.php?brand_logo=' . $uid . '&v=' . time() : null, 'branding' => Plans::has($uid, 'branding')];
+    }
+    static function billingStatus(): array
+    {
+        if (!class_exists('Billing') || !Billing::ready()) self::fail('Update the website (index.php v9.20).', 409, 'update_website');
+        $ref = (string)preg_replace('/[^A-Z0-9]/', '', strtoupper(self::str('ref', '', 40)));
+        $p = row("SELECT * FROM hs_billing WHERE ref=? AND seller_id=?", 'si', $ref, self::uid());
+        if (!$p) self::fail('Payment not found.', 404, 'not_found');
+        if ($p['status'] === 'pending') { try { Billing::checkPurchase($p); } catch (Throwable $e) {} $p = row("SELECT * FROM hs_billing WHERE id=?", 'i', (int)$p['id']) ?: $p; }
+        return ['ref' => $ref, 'status' => (string)$p['status'], 'label' => Billing::label($p), 'amount' => (float)$p['amount'],
+                'message' => $p['status'] === 'paid' ? sprintf(t('bill_paid_msg'), Billing::label($p), money($p['amount'])) : ($p['status'] === 'pending' ? t('bill_waiting') : t('bill_failed'))];
+    }
+    /** 1.9.0 — administrator: plans, add-ons, purchases, ad campaigns (the money only for the super admin). */
+    static function adminMonetize(): array
+    {
+        if (!class_exists('Monetize') || !Plans::ready()) self::fail('Update the website (index.php v9.20) to use plans.', 409, 'update_website');
+        $d = Monetize::data();
+        if (!self::platOk()) $d['revenue'] = null;
+        $d['feature_labels'] = []; foreach (Plans::FEATURES as $k => $l) $d['feature_labels'][$k] = t('feat_' . $k);
+        $d['addon_labels'] = []; foreach (Plans::ADDONS as $k => $a) $d['addon_labels'][$k] = t('addon_' . $k);
+        $d['sellers'] = rows("SELECT id, username, full_name FROM users WHERE user_type<>'admin' ORDER BY username LIMIT 2000");
+        $base = rtrim(appUrl(), '/') . '/index.php?ad_img=';
+        foreach ($d['ads'] as &$a) $a['image_url'] = $a['has_image'] ? $base . $a['id'] : null;
+        unset($a);
+        $d['purchases'] = array_map(fn($b) => ['ref' => $b['ref'], 'seller' => (string)$b['username'], 'label' => Billing::label($b), 'amount' => (float)$b['amount'], 'status' => $b['status'],
+                                               'paid_via' => (string)$b['paid_via'], 'created_at' => $b['created_at'], 'starts_at' => $b['starts_at'], 'ends_at' => $b['ends_at']], $d['purchases']);
+        return $d;
+    }
+    /** 1.7.0 — staff list, roles and permissions (super admin only). */
+    static function adminStaff(): array
+    {
+        if (!class_exists('Roles') || !Roles::ready()) self::fail(t('staff_wait_db'), 503, 'not_ready');
+        if (!Roles::isSuper()) self::fail(t('role_no_perm'), 403, 'no_permission');
+        $list = [];
+        foreach (Roles::staffList() as $st) {
+            $u = $st + ['user_type' => 'admin']; $r = Roles::roleOf($u);
+            $list[] = ['id' => (int)$st['id'], 'username' => $st['username'], 'full_name' => $st['full_name'], 'email' => $st['email'], 'phone' => $st['phone'],
+                'status' => $st['status'], 'last_login' => $st['last_login'], 'role' => $r, 'role_label' => Roles::label($r),
+                'permissions' => Roles::permsOf($u), 'me' => (int)$st['id'] === self::uid()];
+        }
+        $perms = []; foreach (Roles::PERMS as $k => $d) $perms[] = ['key' => $k, 'label' => t('perm_' . $k), 'about' => $d];
+        $roles = []; foreach (Roles::ROLES as $r) $roles[] = ['key' => $r, 'label' => Roles::label($r), 'defaults' => $r === 'super_admin' ? array_keys(Roles::PERMS) : (Roles::DEFAULTS[$r] ?? [])];
+        return ['staff' => $list, 'roles' => $roles, 'permissions' => $perms, 'super_only' => Roles::SUPER_ONLY];
+    }
     static function adminStats(): array
     {
         $c = fn(string $sql) => (int)val($sql);
-        $o = ['platform' => Earnings::platform(),
+        $o = ['platform' => self::platOk() ? Earnings::platform() : null,
             'sellers' => $c("SELECT COUNT(*) FROM users WHERE user_type='seller'"), 'sellers_active' => $c("SELECT COUNT(*) FROM users WHERE user_type='seller' AND status='active'"),
             'sellers_locked' => AdminLock::ready() ? $c("SELECT COUNT(*) FROM users WHERE user_type='seller' AND admin_locked=1") : 0,
             'routers' => $c("SELECT COUNT(*) FROM hs_devices"),

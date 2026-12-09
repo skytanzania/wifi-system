@@ -1,4 +1,4 @@
-# SKY WIFI TANZANIA — Mobile App API (api.php v1.0)
+# SKY WIFI TANZANIA — Mobile App API (api.php v1.9.0)
 
 `api.php` sits next to `index.php` (v9.6+) and `config.local.php`. It uses `index.php` as its engine, so every
 action runs exactly the same code as the website (same checks, Omada / Ruijie / Cudy, RADIUS, Sonic Pesa, SMS).
@@ -230,6 +230,95 @@ Tokens last 90 days after their last use and are revoked when the password chang
 
 Admins can also use every seller route; many accept `seller=ID`.
 
+## 10a. Staff roles (api 1.7.0, index.php v9.15)
+
+Administrator accounts now have a **role**: `super_admin`, `admin`, `moderator` or `agent`.
+
+- `GET me` → `staff`: `{role, role_label, is_super, permissions[], platform_earnings}` (null for sellers).
+  The app shows only the menus whose permission is in `permissions`.
+- Permissions: `sellers`, `chat`, `routers`, `vouchers`, `payments`, `commissions`, `messaging`, `reports`, `settings`, `expenses`.
+  `staff` and `platform_earnings` belong to the super admin only and can never be given to anyone else.
+- Defaults: admin = every permission · moderator = sellers, chat, routers, vouchers, payments, reports · agent = sellers, chat, routers, vouchers.
+  The super admin can tick / untick each permission per person.
+- A route or action outside the caller's permissions answers **403** `no_permission` with `{role, needs}`.
+- Overall platform earnings (`platform` in `dashboard` and `admin/stats`, `admin/revenue`, expense balance) are only sent to the super admin;
+  others get `null` / no key.
+
+| Route | Method | Who | Body |
+|---|---|---|---|
+| `admin/staff` | GET | super admin | — → `{staff[], roles[], permissions[], super_only}` |
+| `admin/staff/save` | POST | super admin | `id` (0 = new), `username`*, `password`* (new only, 8+), `full_name`, `email`, `phone`, `staff_role`, `perms` (array or `"chat,routers"`), `status` (`active`/`suspended`) |
+| `admin/staff/password` | POST | super admin | `id`, `password` |
+| `admin/staff/remove` | POST | super admin | `id` → the account becomes a suspended seller account |
+
+There must always be one active super admin; nobody can suspend or remove their own account.
+
+## 10c. MikroTik — one per access point + REST API (api 1.8.0, index.php v9.16)
+
+If a seller uses MikroTik, **every access point has its own MikroTik** (never shared).
+
+| Route | Method | Body / query | What it does |
+|---|---|---|---|
+| `mikrotik` | GET | `seller` (admin) | `per_ap`, `free[]`, `routers[]` (access points: `gateway_id`, `gateway_name`, `shared`), `gateways[]` (`ap_id`, `ap_name`, `shared`, `api_ok`, `api_host`, `cloud`) |
+| `mikrotik/mode` | POST | `on` (1/0), `seller` (admin) | 1 = every access point gets its own MikroTik (made automatically) · 0 = every access point runs its own portal |
+| `mikrotik/gateway` | POST | `id` (access point), `gw` | `gw` = a free MikroTik id · `-1` = a NEW MikroTik for this access point · `0` = own portal (refused while `per_ap`) |
+| `mikrotik/split` | POST | `id` (MikroTik) | a MikroTik shared by several access points: every extra one gets its own |
+| `mikrotik/script` | GET | `id` | + `per_ap`, `free_aps[]`, `api` (settings + state, never the password) |
+| `mikrotik/api` | GET | `id` | REST API settings + last state: `using_host`, `host_from` (typed / cloud / sync), `fingerprint`, `state{ok, error, info}` |
+| `mikrotik/api/save` | POST | `id, api_host, api_port, api_https, api_verify (pin/ca/off), api_user, api_pass, api_clear, test` | saves (password sealed) and optionally tests |
+| `mikrotik/test` | POST | `id` | connects: identity, RouterOS, board, serial, cloud name |
+| `mikrotik/live` | GET | `id` | live from the router: `info`, `active[]` (id, user, mac, ip, uptime, bytes, `known`), `hosts`, `interfaces[]`, `unknown` |
+| `mikrotik/kick` | POST | `id, aid` and/or `mac` | logs a phone out (REST API now; else the router's next sync) |
+| `mikrotik/reboot` | POST | `id` | REST API now, else at the next sync |
+| `mikrotik/apply` | POST | `id` | sends the whole setup script through `/rest/execute` |
+| `mikrotik/sync_update` | POST | `id` | newest 1-minute sync script (REST API now, else the router fetches it itself) |
+| `mikrotik/allow` | POST | `mt_api_allow` (admin) | IPs / networks allowed to reach the REST API of every MikroTik |
+
+The REST API needs RouterOS v7 and an address the internet can reach (public IP or a port forward of TCP 8443). Behind carrier NAT
+the router's own 1-minute sync does the same jobs.
+
+## 10d. Real-time WiFi Guard (api 1.8.1, index.php v9.17)
+
+`GET guard` now also returns `interval` (seconds between checks), `now`, `tick_at` (last cron run) and `watching[]` — phones on the seller's
+WiFi that are NOT logged in right now: `mac, router, ssid, ip, bytes, portal (opened the captive portal), limit_kb, pct`.
+`cfg` adds `realtime, every_sec, sens (instant | balanced | relaxed), portal_kb, noportal_kb, rate_kb, grace, first_block, mikrotik`.
+Admin: `POST action` `guard_settings` with `guard_realtime`, `guard_every_sec` (10–300), `guard_sens`, `guard_mikrotik`.
+Cron (optional, keeps checking every few seconds): `* * * * * php /path/index.php guard` or `curl "https://site/index.php?cron=guard&secret=CRON_SECRET"`.
+
+## 10e. WiFi Guard: only phones using the internet (api 1.8.2, index.php v9.18)
+
+The guard never touches phones on the captive portal. It catches **cloned MACs** of paid customers (two sessions, two access points,
+or the paid phone's device name / system / IP changing) and **phones online without paying**. A caught phone is cut off and sent back
+to the portal (Omada `unauth`, MikroTik logout, RADIUS Disconnect); paying or a valid voucher connects it again.
+`guard.watching[]` now lists **paid phones under watch**: `mac, host, os, ip, ip_warn, router, ssid, seller, since, seen`.
+`cfg`: `grace` (seconds online without paying before it is caught), `fingerprint` (watch paid phones). Admin setting `guard_fingerprint`.
+
+## 10f. Monetization — plans, add-ons, portal ads (api 1.9.0, index.php v9.20)
+
+Sellers pay a monthly **plan** (Free / Pro / Business — names, prices, access-point limit, ad share and features are set by the
+administrator) and can buy **add-ons** (+5 access points, WiFi Guard, MikroTik, own logo on the portal, portal without ads,
+Developer API). Advertisers pay for **ads on every captive portal**; the seller of each portal gets his plan's share, credited
+daily into his available balance. A plan never stops a running hotspot: limits only apply when adding new things.
+
+`GET me` → `plan` = `{plan, name, until, trial, platform, enforced, days_left, routers_max (0 = ∞), routers_used, ad_share, features{guard,mikrotik,branding,no_ads,api}, addons{key:{until,qty}}}`.
+
+| Route | Who | Body / query | Answer |
+|---|---|---|---|
+| `GET billing` | seller | — | `info` (as me.plan), `plans[]` {key,name,price,routers,ad_share,features[],feature_labels[]}, `addons[]` {key,name,price,label}, `features[]`, `months[]` {months,discount}, `history[]`, `ads` {earned, earned_month, views_month, pending, share, can_off, off}, `balance`, `mobile_money`, `logo_url`, `branding` |
+| `POST billing/buy` | seller | `kind` plan\|addon, `item`, `months` 1/3/6/12, `method` mobile\|balance, `phone` | action answer; mobile money → `params.ref` to poll |
+| `GET billing/status?ref=` | seller | — | `{ref, status: pending\|paid\|failed, label, amount, message}` |
+| `POST billing/ads` | seller | `on` (1 = show ads) — needs "Portal without ads" | action answer |
+| `POST billing/logo` | seller | `logo_b64` (PNG/JPG/WebP ≤ 700 KB) or `remove`=1 — needs "Own logo" | action answer |
+| `GET admin/monetize` | admin (settings) | — | `enforced, ads_on, trial_days, trial_plan, discounts, plans{key:{…,sellers}}, addons, addons_all, addon_cfg, features, feature_labels, addon_labels, revenue` (null unless super admin) `{all,month,today:{plans,addons,ads,total}}`, `purchases[]`, `ads[]` (campaigns with views/clicks/watches/spent/image_url), `sellers[]` |
+| `POST admin/monetize/settings` | admin | `plans_enforce`, `ads_enabled`, `plans_trial_days`, `plans_trial_plan`, `plans_discounts` "3=5,6=10,12=15", `plan{key:{name,price,routers,ad_share,features[]}}`, `addon{key:{on,price}}` | action answer |
+| `POST admin/monetize/grant` | admin | `seller`, `item` "plan:pro" / "addon:guard", `months`, `via` cash\|gift, `amount` | action answer |
+| `POST admin/ads/save` | admin | `id` (0 = new), `title`, `advertiser`, `phone`, `text`, `link_url`, `video_url`, `image_b64`, `cpm`, `cpw`, `budget`, `paid`, `reward_minutes`, `watch_seconds`, `sellers` "3,7" (empty = all), `starts_at`, `ends_at`, `status` active\|paused\|ended | action answer |
+| `POST admin/ads/delete` | admin | `id` | action answer |
+
+Public (index.php): `?ad_img=ID` (banner), `?ad_go=ID` (click, counted then redirected), `?brand_logo=SELLER_ID`.
+Captive portal ajax: `portal_ad_view`, `portal_ad_start`, `portal_ad_reward` (free minutes after watching — one per phone per day).
+Payments: Sonic Pesa refs start with `BL` (webhook + polling); balance payments `BLB…`.
+
 ## 10b. App pages (api 1.3.0)
 
 Reads below; changes go through `POST action` with the website action (`act`) shown.
@@ -239,6 +328,16 @@ Reads below; changes go through `POST action` with the website action (`act`) sh
 | `goals` | GET | – | target, earned, pct, left_amt, days_left, need_day, avg, proj, streak, badges · save: act `goal_save` {target} |
 | `sla` | GET | `days` = 7 / 30 / 90 | average, grade, outages, down, routers[] (uptime, outages, longest, mttr, grade) |
 | `abuse` | GET | – | items[] shared vouchers · ban: act `abuse_ban` {id} |
+| `guard` | GET | – | (api 1.4.0, website v9.12) WiFi Guard: {enabled, seller_on, is_admin, cfg{bypass_mb, block_hours, repeat, clone, unpaid_auth, every}, counts{today, week, blocked, paid}, events[], blocks[], scan_at} · acts `guard_scan`, `guard_block` {mac, reason}, `guard_unblock` {id}, `guard_settings` (seller: guard_mine · admin: guard_enabled, guard_bypass_mb, guard_block_hours, guard_repeat, guard_every_min, guard_clone, guard_unpaid_auth) |
+| `free2` | GET | – | (api 1.5.1, website v9.13.1) DAKIKA 2 ZA BURE — once a day per phone, on ONE WiFi name: {enabled, seller_on, my_on, is_admin, minutes, once_a_day, ssid, ssid_options[], down_mbps, up_mbps, name, stats{today, week, month, paid_week, conversion}, sellers[] (admin: id, username, full_name, week, on, ssid)} · act `free2_save` (seller: {on, ssid} · admin: {seller, on} or {global:1, free2_enabled, free2_minutes, free2_down, free2_up}) |
+| `mikrotik` | GET | seller=ID (admin, 0 = all) | (api 1.6.0, website v9.14) MikroTik gateways: {enabled, ready, is_admin, add_model, default, gateways[] {id, name, seller, seller_id, nas_id, active, sync_at, version, online_phones, last_auth, aps}, routers[] {id, name, brand, seller, seller_id, gateway_id, active}} |
+| `mikrotik/script` | GET | id | One MikroTik (owner / admin): {id, name, nas_id, script (RouterOS — contains the RADIUS secret), options, sync, login_page, access_points[], health[] {key, label, state, message}} |
+| `mikrotik/gateway` | POST | id, gw | Captive portal of one router: gw = MikroTik id, 0 = the router itself |
+| `mikrotik/bulk` | POST | gw, seller (admin) | ALL routers of a seller behind MikroTik gw (0 = every router its own portal) |
+| `mikrotik/default` | POST | gw, seller (admin) | New routers start behind MikroTik gw (0 = no) |
+| `mikrotik/options` | POST | id, wan (dhcp/pppoe/static/keep), wan_if, pppoe_user, pppoe_pass, static_ip, static_gw, lan, hs_if, net, dns | Options of the RouterOS script |
+| `mikrotik/relogin` | POST | id | The router downloads login.html again at its next sync |
+| `mikrotik/settings` | POST | mt_enabled | Admin: MikroTik support on / off |
 | `ssid_requests` | GET | `status` = pending / approved / rejected / all | cancel: act `ssid_req_cancel` {id}; admin: act `ssid_req_decide` {id, decision = approve / reject, note} |
 | `voucher_manager` | GET | `q` (code / phone / MAC) or `id` | items[] or voucher + remaining, ends_at, speed_label, devices, sessions · act `vm_do` {id, op = ban / unban / disconnect / reset_lock / cancel / speed (down, up) / speed_reset / add_time (minutes, unit)} |
 | `portal_theme` | GET | – | current {preset, c, l}, presets, colors, enums · act `portal_theme_save` {preset, c{}, l{}, reset?, platform? (admin)} |

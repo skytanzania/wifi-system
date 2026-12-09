@@ -1,7 +1,7 @@
 name: sky_wifi
 description: "SKY WIFI TANZANIA — seller app: routers, packages, vouchers, clients, payments, withdrawals, SMS and chat."
 publish_to: "none"
-version: 1.7.0+10
+version: 1.10.0+13
 
 environment:
   sdk: ">=3.0.0 <4.0.0"
@@ -20,6 +20,7 @@ dependencies:
   printing: ^5.14.2
   flutter_map: ^7.0.2
   latlong2: ^0.9.1
+  image_picker: ^1.1.2
 
 dev_dependencies:
   flutter_test:

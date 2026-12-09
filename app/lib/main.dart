@@ -14,6 +14,16 @@ final navKey = GlobalKey<NavigatorState>();
 class Session {
   static Map<String, dynamic> me = {};
   static bool get isAdmin => me['is_admin'] == true;
+  // App 1.9 — staff roles (api 1.7.0): super admin · admin · moderator · agent with their own permissions
+  static Map<String, dynamic> get staff => toMap(me['staff']);
+  static bool get isSuper => isAdmin && (staff.isEmpty || staff['is_super'] == true);
+  static String get roleLabel => toStr(staff['role_label'], isAdmin ? 'Admin' : 'Seller');
+  static bool get seesEarnings => isAdmin && (staff.isEmpty || staff['platform_earnings'] == true);
+  /// May this administrator use [perm]? (sellers: their own pages only, so always true)
+  static bool can(String perm) {
+    if (!isAdmin || isSuper) return true;
+    return toList(staff['permissions']).map(toStr).contains(perm);
+  }
   static String get name => toStr(me['full_name'], toStr(me['username']));
   static Future<Map<String, dynamic>> refresh() async {
     me = await Api.I.getMap('me');

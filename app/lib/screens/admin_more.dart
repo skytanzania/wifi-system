@@ -211,7 +211,7 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
               const SizedBox(height: 12),
               _g2([
                 StatCard(variant: 's5', icon: FontAwesomeIcons.receipt, label: _m == 'all' ? 'All expenses' : _m, value: '−${money(d['total'])}'),
-                StatCard(variant: 's6', icon: FontAwesomeIcons.wallet, label: 'Balance after expenses', value: money(d['balance'])),
+                if (d['balance'] != null) StatCard(variant: 's6', icon: FontAwesomeIcons.wallet, label: 'Balance after expenses', value: money(d['balance'])),
               ]),
               if (byCat.isNotEmpty)
                 Wrap(spacing: 8, runSpacing: 8, children: [for (final e in byCat.entries) Chip(label: Text('${lab[e.key] ?? cap(e.key)}: ${money(e.value)}'))]),
@@ -724,6 +724,196 @@ class _PortalVisitorsScreenState extends State<PortalVisitorsScreen> {
                   child: Column(children: [
                     for (final x in list) _line(toStr(x['name']), '${toInt(x['unique'])} phones • ${toInt(x['visits'])} visits'),
                   ]),
+                ),
+            ];
+          },
+        ),
+      );
+}
+
+// =====================================================================
+// STAFF & ROLES (App 1.9, api 1.7.0) — super admin only: admins, moderators and agents with their permissions
+// =====================================================================
+class StaffScreen extends StatefulWidget {
+  const StaffScreen({super.key});
+  @override
+  State<StaffScreen> createState() => _StaffScreenState();
+}
+
+class _StaffScreenState extends State<StaffScreen> {
+  int _n = 0;
+  static Color _roleColor(String r) => switch (r) { 'super_admin' => C.red, 'admin' => C.brand, 'moderator' => C.amber, _ => C.green };
+
+  Future<void> _edit(Map<String, dynamic> d, [Map<String, dynamic>? st]) async {
+    final roles = toList(d['roles']).map(toMap).toList();
+    final perms = toList(d['permissions']).map(toMap).toList();
+    final isNew = st == null;
+    final user = TextEditingController();
+    final pw = TextEditingController();
+    final name = TextEditingController(text: toStr(st?['full_name']));
+    final email = TextEditingController(text: toStr(st?['email']));
+    final phone = TextEditingController(text: toStr(st?['phone']));
+    var role = toStr(st?['role'], 'moderator');
+    var status = toStr(st?['status'], 'active') == 'active' ? 'active' : 'suspended';
+    List<String> defs(String r) => toList(roles.firstWhere((x) => x['key'] == r, orElse: () => <String, dynamic>{})['defaults']).map(toStr).toList();
+    final sel = <String>{...(isNew ? defs(role) : toList(st!['permissions']).map(toStr))};
+    final me = st?['me'] == true;
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: C.card,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Padding(
+          padding: EdgeInsets.fromLTRB(18, 16, 18, 18 + MediaQuery.of(c).viewInsets.bottom),
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(isNew ? 'Add a staff member' : 'Edit ${toStr(st!['username'])}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 12),
+              if (isNew) Field(user, 'Username *'),
+              Field(name, 'Full name *'),
+              Field(email, 'Email *', keyboard: TextInputType.emailAddress),
+              Field(phone, 'Phone *', keyboard: TextInputType.phone, hint: '07XXXXXXXX'),
+              if (isNew) Field(pw, 'Password * (8+)', obscure: true),
+              labeled(
+                'Role',
+                DropdownButtonFormField<String>(
+                  initialValue: roles.any((x) => x['key'] == role) ? role : (roles.isNotEmpty ? toStr(roles.first['key']) : null),
+                  items: [for (final r in roles) DropdownMenuItem(value: toStr(r['key']), child: Text(toStr(r['label'])))],
+                  onChanged: (v) => set(() {
+                    role = v ?? role;
+                    sel
+                      ..clear()
+                      ..addAll(defs(role));
+                  }),
+                ),
+              ),
+              if (!me)
+                labeled(
+                  'Status',
+                  DropdownButtonFormField<String>(
+                    initialValue: status,
+                    items: const [DropdownMenuItem(value: 'active', child: Text('Active')), DropdownMenuItem(value: 'suspended', child: Text('Suspended'))],
+                    onChanged: (v) => set(() => status = v ?? status),
+                  ),
+                ),
+              const Text('Permissions', style: TextStyle(fontWeight: FontWeight.w700)),
+              if (role == 'super_admin')
+                Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('A super admin has every permission, manages staff and sees the platform earnings.', style: TextStyle(color: C.muted)))
+              else
+                for (final p in perms)
+                  CheckboxListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    value: sel.contains(toStr(p['key'])),
+                    title: Text(toStr(p['label'])),
+                    subtitle: Text(toStr(p['about']), style: TextStyle(color: C.muted, fontSize: 12)),
+                    onChanged: (v) => set(() => v == true ? sel.add(toStr(p['key'])) : sel.remove(toStr(p['key']))),
+                  ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text('Managing staff and the overall platform earnings stay with the super admin.', style: TextStyle(color: C.muted, fontSize: 12)),
+              ),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(isNew ? 'Create staff account' : 'Save')),
+            ]),
+          ),
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    if (await webAct(context, 'staff_save', {
+      'id': isNew ? 0 : st!['id'],
+      if (isNew) 'username': user.text.trim(),
+      if (isNew) 'password': pw.text,
+      'full_name': name.text.trim(),
+      'email': email.text.trim(),
+      'phone': phone.text.trim(),
+      'staff_role': role,
+      'status': me ? 'active' : status,
+      'perms': sel.join(','),
+    })) {
+      setState(() => _n++);
+    }
+  }
+
+  Future<void> _password(Map<String, dynamic> st) async {
+    final pw = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('New password — ${toStr(st['username'])}'),
+        content: Field(pw, 'Password (8+)', obscure: true),
+        actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Set'))],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await webAct(context, 'staff_password', {'id': st['id'], 'password': pw.text});
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: skyBar('Staff & roles'),
+        body: AsyncPage<Map<String, dynamic>>(
+          key: ValueKey(_n),
+          skeleton: const SkeletonDetail(),
+          load: () => Api.I.getMap('admin/staff'),
+          build: (ctx, d, reload) {
+            final staff = toList(d['staff']).map(toMap).toList();
+            final roles = toList(d['roles']).map(toMap).toList();
+            final perms = {for (final p in toList(d['permissions']).map(toMap)) toStr(p['key']): toStr(p['label'])};
+            return [
+              Text('Only the super admin creates staff. Admins, moderators and agents see only what their permissions allow — never the overall platform earnings.', style: TextStyle(color: C.muted)),
+              const SizedBox(height: 10),
+              _g2([
+                for (final r in roles)
+                  StatCard(
+                    variant: statFor(_roleColor(toStr(r['key']))),
+                    icon: FontAwesomeIcons.userShield,
+                    label: toStr(r['label']),
+                    value: '${staff.where((s) => s['role'] == r['key']).length}',
+                  ),
+              ]),
+              FilledButton.icon(onPressed: () => _edit(d), icon: const Icon(Icons.person_add_alt_1), label: const Text('Add staff member')),
+              const SizedBox(height: 12),
+              for (final st in staff)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(color: _roleColor(toStr(st['role'])).withValues(alpha: .18), borderRadius: BorderRadius.circular(20)),
+                          child: Text(toStr(st['role_label']), style: TextStyle(color: _roleColor(toStr(st['role'])), fontWeight: FontWeight.w800, fontSize: 12)),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text('${toStr(st['username'])}${st['me'] == true ? ' (you)' : ''}', style: const TextStyle(fontWeight: FontWeight.w800))),
+                        if (st['status'] != 'active') const Text('Suspended', style: TextStyle(color: C.amber, fontWeight: FontWeight.w700, fontSize: 12)),
+                      ]),
+                      const SizedBox(height: 4),
+                      Text('${toStr(st['full_name'])} • ${toStr(st['phone'])}', style: TextStyle(color: C.muted, fontSize: 12.5)),
+                      const SizedBox(height: 4),
+                      Text(
+                        st['role'] == 'super_admin'
+                            ? 'All permissions + staff + platform earnings'
+                            : (toList(st['permissions']).isEmpty ? 'No permissions' : toList(st['permissions']).map((p) => perms[toStr(p)] ?? toStr(p)).join(' • ')),
+                        style: const TextStyle(fontSize: 12.5),
+                      ),
+                      Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                        TextButton.icon(onPressed: () => _edit(d, st), icon: const Icon(Icons.edit, size: 18), label: const Text('Edit')),
+                        TextButton.icon(onPressed: () => _password(st), icon: const Icon(Icons.key, size: 18), label: const Text('Password')),
+                        if (st['me'] != true)
+                          TextButton.icon(
+                            onPressed: () async {
+                              if (!await confirm(context, 'Remove staff', 'Remove ${toStr(st['username'])} from the staff? The account becomes a suspended seller account.', ok: 'Remove', danger: true)) return;
+                              if (!context.mounted) return;
+                              if (await webAct(context, 'staff_delete', {'id': st['id']})) setState(() => _n++);
+                            },
+                            icon: const Icon(Icons.person_remove, size: 18, color: C.red),
+                            label: const Text('Remove', style: TextStyle(color: C.red)),
+                          ),
+                      ]),
+                    ]),
+                  ),
                 ),
             ];
           },

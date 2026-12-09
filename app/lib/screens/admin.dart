@@ -220,7 +220,7 @@ class _UsersState extends State<_Users> with AutomaticKeepAliveClientMixin {
               child: Row(children: [
                 CircleAvatar(
                   backgroundColor: C.brand.withValues(alpha: .2),
-                  child: Icon(toStr(u['user_type']) == 'admin' ? Icons.admin_panel_settings : Icons.person, color: C.brand),
+                  child: anyIcon(toStr(u['user_type']) == 'admin' ? Icons.admin_panel_settings : Icons.person, color: C.brand),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

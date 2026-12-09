@@ -588,7 +588,7 @@ class GlowCard extends StatelessWidget {
 /// A website card with a header line ("card-header": brand icon + title, optional right side).
 class WebCard extends StatelessWidget {
   final String title;
-  final IconData? icon;
+  final Object? icon;
   final Widget? trailing;
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -607,7 +607,7 @@ class WebCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
             decoration: BoxDecoration(border: Border(bottom: BorderSide(color: C.line))),
             child: Row(children: [
-              if (icon != null) ...[FaIcon(icon, size: 15, color: C.brand), const SizedBox(width: 10)],
+              if (icon != null) ...[anyIcon(icon, size: 15, color: C.brand), const SizedBox(width: 10)],
               Expanded(child: Text(title, style: TextStyle(fontWeight: FontWeight.w700, color: C.text, fontSize: 15))),
               if (trailing != null) trailing!,
             ]),
@@ -620,7 +620,7 @@ class WebCard extends StatelessWidget {
 /// A website stat card (gradient, two light circles, uppercase label with icon, big amount).
 class StatCard extends StatelessWidget {
   final String variant; // s1 … s6
-  final IconData icon;
+  final Object icon;
   final String label;
   final String value;
   final String? sub;
@@ -651,7 +651,7 @@ class StatCard extends StatelessWidget {
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  FaIcon(icon, size: 10.5, color: Colors.white.withValues(alpha: .9)),
+                  anyIcon(icon, size: 10.5, color: Colors.white.withValues(alpha: .9)),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(label.toUpperCase(),
@@ -683,7 +683,7 @@ class StatCard extends StatelessWidget {
 
 /// Old name kept: a gradient stat card whose colour follows [color].
 class StatTile extends StatelessWidget {
-  final IconData icon;
+  final Object icon;
   final String label;
   final String value;
   final Color color;
@@ -764,13 +764,13 @@ class KV extends StatelessWidget {
 
 class EmptyView extends StatelessWidget {
   final String text;
-  final IconData icon;
+  final Object icon;
   const EmptyView(this.text, {super.key, this.icon = Icons.inbox_outlined});
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 24),
         child: Column(children: [
-          Icon(icon, size: 42, color: C.muted.withValues(alpha: .6)),
+          anyIcon(icon, size: 42, color: C.muted.withValues(alpha: .6)),
           const SizedBox(height: 10),
           Text(text, textAlign: TextAlign.center, style: TextStyle(color: C.muted)),
         ]),
@@ -803,7 +803,7 @@ const loader = SkeletonList(count: 5);
 class GradButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final String label;
-  final IconData? icon;
+  final Object? icon;
   final bool green;
   final bool busy;
   final bool expand;
@@ -833,7 +833,7 @@ class GradButton extends StatelessWidget {
                 if (busy)
                   const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
                 else ...[
-                  if (icon != null) ...[Icon(icon, color: Colors.white, size: 18), const SizedBox(width: 8)],
+                  if (icon != null) ...[anyIcon(icon, color: Colors.white, size: 18), const SizedBox(width: 8)],
                   Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15))),
                 ],
               ]),
@@ -848,7 +848,7 @@ class GradButton extends StatelessWidget {
 
 /// Small square button with an icon (the website's .icon-btn).
 class IconBtn extends StatelessWidget {
-  final IconData icon;
+  final Object icon;
   final VoidCallback? onTap;
   final Color? color;
   final String? tooltip;
@@ -864,7 +864,7 @@ class IconBtn extends StatelessWidget {
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(onTap: onTap, child: Center(child: FaIcon(icon, size: 16, color: color ?? C.text))),
+        child: InkWell(onTap: onTap, child: Center(child: anyIcon(icon, size: 16, color: color ?? C.text))),
       ),
     );
     final w = badge > 0
@@ -1086,7 +1086,7 @@ Future<void> showMessage(BuildContext context, String message, {String type = 's
         width: 64,
         height: 64,
         decoration: BoxDecoration(color: c.withValues(alpha: .14), shape: BoxShape.circle),
-        child: Center(child: FaIcon(icon, color: c, size: 30)),
+        child: Center(child: anyIcon(icon, color: c, size: 30)),
       ),
       title: title == null ? null : Text(title, textAlign: TextAlign.center, style: TextStyle(color: C.text, fontWeight: FontWeight.w800)),
       content: SingleChildScrollView(child: Text(message, textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 1.45, color: C.body))),
@@ -1177,7 +1177,7 @@ Future<void> openUrl(BuildContext context, String url) async {
 }
 
 /// Bottom sheet with a list of actions.
-Future<void> actionSheet(BuildContext context, String title, List<(IconData, String, Color, VoidCallback)> items) {
+Future<void> actionSheet(BuildContext context, String title, List<(Object, String, Color, VoidCallback)> items) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -1188,7 +1188,7 @@ Future<void> actionSheet(BuildContext context, String title, List<(IconData, Str
           Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: C.text))),
           for (final it in items)
             ListTile(
-              leading: Icon(it.$1, color: it.$3),
+              leading: anyIcon(it.$1, color: it.$3),
               title: Text(it.$2, style: TextStyle(color: C.text, fontWeight: FontWeight.w600)),
               onTap: () {
                 Navigator.pop(ctx);
@@ -1259,7 +1259,7 @@ class Field extends StatelessWidget {
   final bool obscure;
   final String? hint;
   final int maxLines;
-  final IconData? icon;
+  final Object? icon;
   final String? helper;
   final ValueChanged<String>? onChanged;
   const Field(this.c, this.label, {super.key, this.keyboard = TextInputType.text, this.obscure = false, this.hint, this.maxLines = 1, this.icon, this.helper, this.onChanged});
@@ -1275,7 +1275,7 @@ class Field extends StatelessWidget {
             maxLines: obscure ? 1 : maxLines,
             onChanged: onChanged,
             style: TextStyle(color: C.text),
-            decoration: InputDecoration(hintText: hint, helperText: helper, helperMaxLines: 3, prefixIcon: icon == null ? null : Icon(icon, size: 19, color: C.muted)),
+            decoration: InputDecoration(hintText: hint, helperText: helper, helperMaxLines: 3, prefixIcon: icon == null ? null : anyIcon(icon, size: 19, color: C.muted)),
           ),
         ]),
       );
@@ -1289,3 +1289,10 @@ Widget labeled(String label, Widget field) => Padding(
         field,
       ]),
     );
+
+/// App 1.12 — one icon widget for Material icons ([IconData]) and Font Awesome icons ([FaIconData], font_awesome_flutter 11).
+Widget anyIcon(Object? icon, {double? size, Color? color}) {
+  if (icon is FaIconData) return FaIcon(icon, size: size, color: color);
+  if (icon is IconData) return Icon(icon, size: size, color: color);
+  return SizedBox(width: size, height: size);
+}

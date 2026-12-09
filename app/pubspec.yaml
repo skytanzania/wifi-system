@@ -16,7 +16,7 @@ dependencies:
   url_launcher: ^6.3.0
   webview_flutter: ^4.10.0
   qr_flutter: ^4.1.0
-  font_awesome_flutter: ^10.8.0
+  font_awesome_flutter: ^11.0.0
   pdf: ^3.11.3
   printing: ^5.14.2
   flutter_map: ^7.0.2

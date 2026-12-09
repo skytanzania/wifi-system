@@ -134,7 +134,7 @@ class _LoginScreenState extends State<LoginScreen> {
             obscureText: !_show,
             style: TextStyle(color: C.text),
             onSubmitted: (_) => _login(),
-            decoration: InputDecoration(suffixIcon: IconButton(icon: Icon(_show ? Icons.visibility_off : Icons.visibility, color: C.muted), onPressed: () => setState(() => _show = !_show))),
+            decoration: InputDecoration(suffixIcon: IconButton(icon: anyIcon(_show ? Icons.visibility_off : Icons.visibility, color: C.muted), onPressed: () => setState(() => _show = !_show))),
           ),
           const SizedBox(height: 8),
           InkWell(

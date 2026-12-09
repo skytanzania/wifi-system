@@ -179,7 +179,7 @@ class _LabelScanScreenState extends State<LabelScanScreen> {
   Widget _row(String label, String value) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(children: [
-          Icon(value.isEmpty ? Icons.radio_button_unchecked : Icons.check_circle, size: 18, color: value.isEmpty ? C.muted : C.green),
+          anyIcon(value.isEmpty ? Icons.radio_button_unchecked : Icons.check_circle, size: 18, color: value.isEmpty ? C.muted : C.green),
           const SizedBox(width: 8),
           SizedBox(width: 92, child: Text(label, style: TextStyle(color: C.muted))),
           Expanded(child: Text(value.isEmpty ? '—' : value, style: TextStyle(color: C.text, fontFamily: kMono, fontWeight: FontWeight.w700))),

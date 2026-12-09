@@ -219,7 +219,7 @@ class _ChatThreadState extends State<ChatThread> {
                                           Text(toStr(m['time']), style: const TextStyle(fontSize: 10.5, color: Color(0xCCFFFFFF))),
                                           if (mine) ...[
                                             const SizedBox(width: 4),
-                                            Icon(m['read'] == true ? Icons.done_all : Icons.done, size: 14, color: m['read'] == true ? C.cyan : const Color(0xCCFFFFFF)),
+                                            anyIcon(m['read'] == true ? Icons.done_all : Icons.done, size: 14, color: m['read'] == true ? C.cyan : const Color(0xCCFFFFFF)),
                                           ],
                                         ]),
                                       ]),
@@ -297,7 +297,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 reload();
               },
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(unread ? Icons.notifications_active : Icons.notifications_none, color: unread ? C.amber : C.muted),
+                anyIcon(unread ? Icons.notifications_active : Icons.notifications_none, color: unread ? C.amber : C.muted),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

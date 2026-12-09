@@ -368,7 +368,7 @@ class AdjustmentsScreen extends StatelessWidget {
             return GlowCard(
               padding: const EdgeInsets.all(14),
               child: Row(children: [
-                Icon(m >= 0 ? Icons.add_circle_outline : Icons.remove_circle_outline, color: m >= 0 ? C.green : C.red),
+                anyIcon(m >= 0 ? Icons.add_circle_outline : Icons.remove_circle_outline, color: m >= 0 ? C.green : C.red),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

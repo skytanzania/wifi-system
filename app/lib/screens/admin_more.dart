@@ -385,7 +385,7 @@ class _AdminRadiusScreenState extends State<AdminRadiusScreen> {
                       ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        leading: Icon(l['result'] == 'accept' || l['result'] == 'ok' ? Icons.check_circle : Icons.cancel,
+                        leading: anyIcon(l['result'] == 'accept' || l['result'] == 'ok' ? Icons.check_circle : Icons.cancel,
                             size: 18, color: l['result'] == 'accept' || l['result'] == 'ok' ? C.green : C.red),
                         title: Text('${toStr(l['kind']).toUpperCase()} ${toStr(l['username'])} • ${toStr(l['nas_id'])}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                         subtitle: Text('${fmtDate(l['created_at'])} • ${toStr(l['message'])}', style: const TextStyle(fontSize: 11.5)),

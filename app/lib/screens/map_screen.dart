@@ -246,11 +246,11 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  Widget _chip(IconData i, String t, {Color? color}) => Container(
+  Widget _chip(Object i, String t, {Color? color}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(20), border: Border.all(color: C.line), boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 10)]),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          FaIcon(i, size: 11, color: color ?? C.brand),
+          anyIcon(i, size: 11, color: color ?? C.brand),
           const SizedBox(width: 6),
           Text(t, style: TextStyle(color: C.text, fontWeight: FontWeight.w700, fontSize: 12)),
         ]),

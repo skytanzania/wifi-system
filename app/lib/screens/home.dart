@@ -41,7 +41,7 @@ AppBar skyBar(String title, {List<Widget>? actions, PreferredSizeWidget? bottom}
 
 /// One entry of the side menu (same names, icons and order as the website).
 class MenuItem {
-  final IconData icon;
+  final Object icon;
   final String label;
   final int? tab; // bottom-menu tab, or null for a page
   final Widget Function()? page;
@@ -257,7 +257,7 @@ class BottomMenu extends StatelessWidget {
                           border: current == i ? Border.all(color: C.brand.withValues(alpha: .35)) : null,
                         ),
                         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          FaIcon(_tabs[i].$1, size: 17, color: current == i ? C.brand : C.muted),
+                          anyIcon(_tabs[i].$1, size: 17, color: current == i ? C.brand : C.muted),
                           const SizedBox(height: 5),
                           Text(_tabs[i].$2,
                               maxLines: 1,
@@ -378,7 +378,7 @@ class SideMenu extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         decoration: BoxDecoration(color: active ? C.soft : Colors.transparent, borderRadius: BorderRadius.circular(12)),
         child: Row(children: [
-          SizedBox(width: 22, child: Center(child: FaIcon(it.icon, size: 15, color: active ? C.brand : C.muted))),
+          SizedBox(width: 22, child: Center(child: anyIcon(it.icon, size: 15, color: active ? C.brand : C.muted))),
           const SizedBox(width: 12),
           Expanded(child: Text(it.label, style: TextStyle(fontWeight: active ? FontWeight.w700 : FontWeight.w500, color: active ? C.brand : C.body, fontSize: 14))),
         ]),
@@ -731,7 +731,7 @@ class DashboardTab extends StatelessWidget {
         Text(t, style: TextStyle(color: C.body, fontSize: 12.5)),
       ]);
 
-  Widget _note(BuildContext ctx, IconData icon, String text, {(String, VoidCallback)? action, bool warn = false}) => Container(
+  Widget _note(BuildContext ctx, Object icon, String text, {(String, VoidCallback)? action, bool warn = false}) => Container(
         margin: const EdgeInsets.only(bottom: 14),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -741,7 +741,7 @@ class DashboardTab extends StatelessWidget {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(padding: const EdgeInsets.only(top: 3), child: FaIcon(icon, size: 15, color: warn ? C.amber : C.text)),
+            Padding(padding: const EdgeInsets.only(top: 3), child: anyIcon(icon, size: 15, color: warn ? C.amber : C.text)),
             const SizedBox(width: 10),
             Expanded(child: Text(text, style: TextStyle(color: C.text, fontSize: 14.5, height: 1.45))),
           ]),
@@ -815,7 +815,7 @@ class DashboardTab extends StatelessWidget {
 
   Widget _periods(BuildContext ctx, Map<String, dynamic> p) {
     final ch = p['change'];
-    Widget card(String variant, IconData icon, String title, String sub, Map<String, dynamic> v) => Padding(
+    Widget card(String variant, Object icon, String title, String sub, Map<String, dynamic> v) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: StatCard(
             variant: variant,

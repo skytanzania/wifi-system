@@ -8,7 +8,7 @@ import '../ui.dart';
 import 'home.dart';
 import 'label_scan.dart';
 
-IconData brandIcon(String b) => b == 'ruijie'
+Object brandIcon(String b) => b == 'ruijie'
     ? Icons.cell_tower
     : b == 'cudy'
         ? Icons.satellite_alt_outlined
@@ -35,7 +35,7 @@ class RouterTile extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(color: C.brand.withValues(alpha: .15), borderRadius: BorderRadius.circular(14)),
-          child: Icon(brandIcon(toStr(r['brand'])), color: C.brand),
+          child: anyIcon(brandIcon(toStr(r['brand'])), color: C.brand),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -278,7 +278,7 @@ class _RouterFormScreenState extends State<RouterFormScreen> {
                     Wrap(spacing: 10, runSpacing: 10, children: [
                       for (final b in _brands.entries)
                         ChoiceChip(
-                          avatar: Icon(brandIcon(b.key), size: 18),
+                          avatar: anyIcon(brandIcon(b.key), size: 18),
                           label: Text(toStr(toMap(b.value)['name'], b.key)),
                           selected: _brand == b.key,
                           onSelected: _models.any((m) => m['brand'] == b.key)
@@ -299,7 +299,7 @@ class _RouterFormScreenState extends State<RouterFormScreen> {
                             padding: const EdgeInsets.all(12),
                             onTap: () => setState(() => _model = toStr(m['code'])),
                             child: Row(children: [
-                              Icon(_model == m['code'] ? Icons.radio_button_checked : Icons.radio_button_off, color: _model == m['code'] ? C.brand : C.muted),
+                              anyIcon(_model == m['code'] ? Icons.radio_button_checked : Icons.radio_button_off, color: _model == m['code'] ? C.brand : C.muted),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -528,7 +528,7 @@ class _RouterDetailScreenState extends State<RouterDetailScreen> {
                 glow: on ? C.green : C.red,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    Icon(brandIcon(brand), color: C.brand, size: 30),
+                    anyIcon(brandIcon(brand), color: C.brand, size: 30),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -552,7 +552,7 @@ class _RouterDetailScreenState extends State<RouterDetailScreen> {
                   child: FilledButton.icon(
                     onPressed: () => _act('routers/toggle'),
                     style: FilledButton.styleFrom(backgroundColor: d['is_active'] != false ? C.amber : C.green),
-                    icon: Icon(d['is_active'] != false ? Icons.stop_circle_outlined : Icons.play_arrow),
+                    icon: anyIcon(d['is_active'] != false ? Icons.stop_circle_outlined : Icons.play_arrow),
                     label: Text(d['is_active'] != false ? 'Stop' : 'Start'),
                   ),
                 ),
@@ -603,7 +603,7 @@ class _RouterDetailScreenState extends State<RouterDetailScreen> {
                     for (final h in health.map(toMap))
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: Icon(toStr(h['status']) == 'ok' ? Icons.check_circle : Icons.error_outline, color: toStr(h['status']) == 'ok' ? C.green : C.amber),
+                        leading: anyIcon(toStr(h['status']) == 'ok' ? Icons.check_circle : Icons.error_outline, color: toStr(h['status']) == 'ok' ? C.green : C.amber),
                         title: Text(toStr(h['msg'], toStr(h['key']))),
                         subtitle: toStr(h['fix']).isEmpty ? null : Text(toStr(h['fix']), style: TextStyle(color: C.muted)),
                       ),
@@ -744,7 +744,7 @@ class _ProvisionDialogState extends State<ProvisionDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
         title: Row(children: [
-          if (!_done) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4)) else Icon(_ok ? Icons.check_circle : Icons.info, color: _ok ? C.green : C.amber),
+          if (!_done) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4)) else anyIcon(_ok ? Icons.check_circle : Icons.info, color: _ok ? C.green : C.amber),
           const SizedBox(width: 12),
           Expanded(child: Text(_done ? (_ok ? 'Access point connected' : 'Provisioning stopped') : 'Provisioning…')),
         ]),

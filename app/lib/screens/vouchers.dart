@@ -416,7 +416,7 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
                 const SectionTitle('Time changes'),
                 for (final a in toList(v['adjustments']).map(toMap))
                   ListTile(
-                    leading: Icon(toInt(a['minutes']) >= 0 ? Icons.add_circle_outline : Icons.remove_circle_outline, color: toInt(a['minutes']) >= 0 ? C.green : C.red),
+                    leading: anyIcon(toInt(a['minutes']) >= 0 ? Icons.add_circle_outline : Icons.remove_circle_outline, color: toInt(a['minutes']) >= 0 ? C.green : C.red),
                     title: Text('${toInt(a['minutes']) >= 0 ? '+' : ''}${toInt(a['minutes'])} min'),
                     subtitle: Text('${toStr(a['reason'])} • ${fmtDate(a['created_at'])}'),
                   ),

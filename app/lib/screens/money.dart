@@ -288,7 +288,7 @@ class _LedgerViewState extends State<LedgerView> with AutomaticKeepAliveClientMi
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               glow: neg ? C.amber : C.green,
               child: Row(children: [
-                Icon(neg ? Icons.arrow_upward : Icons.arrow_downward, color: neg ? C.amber : C.green),
+                anyIcon(neg ? Icons.arrow_upward : Icons.arrow_downward, color: neg ? C.amber : C.green),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -778,7 +778,7 @@ class _CommissionPaySheetState extends State<CommissionPaySheet> {
   @override
   Widget build(BuildContext context) {
     final canBal = widget.wallet > 0 && widget.wallet + 0.001 >= widget.amount;
-    Widget method(String k, IconData ic, String t, String sub, {bool enabled = true}) => Expanded(
+    Widget method(String k, Object ic, String t, String sub, {bool enabled = true}) => Expanded(
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
             onTap: enabled ? () => setState(() => _method = k) : null,
@@ -792,7 +792,7 @@ class _CommissionPaySheetState extends State<CommissionPaySheet> {
                   color: _method == k ? C.brand.withValues(alpha: .08) : C.card2,
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(ic, color: _method == k ? C.brand : C.muted),
+                  anyIcon(ic, color: _method == k ? C.brand : C.muted),
                   const SizedBox(height: 6),
                   Text(t, style: TextStyle(fontWeight: FontWeight.w800, color: C.text)),
                   Text(sub, style: TextStyle(fontSize: 11.5, color: C.muted)),
@@ -884,7 +884,7 @@ class _CommissionPaySheetState extends State<CommissionPaySheet> {
                 Navigator.pop(context, ('mobile', p));
               }
             },
-            icon: Icon(_method == 'balance' ? Icons.check : Icons.send_to_mobile),
+            icon: anyIcon(_method == 'balance' ? Icons.check : Icons.send_to_mobile),
             label: Text(_method == 'balance' ? 'Pay ${money(widget.amount)} from balance' : 'Send payment request'),
           ),
         ]),

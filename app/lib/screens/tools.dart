@@ -37,10 +37,10 @@ Widget _grid2(List<Widget> c) => Column(children: [
         ),
     ]);
 
-Widget _note(String t, {IconData icon = Icons.info_outline}) => Padding(
+Widget _note(String t, {Object icon = Icons.info_outline}) => Padding(
       padding: const EdgeInsets.fromLTRB(2, 4, 2, 12),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, size: 16, color: C.muted),
+        anyIcon(icon, size: 16, color: C.muted),
         const SizedBox(width: 8),
         Expanded(child: Text(t, style: TextStyle(color: C.muted, fontSize: 12.5))),
       ]),
@@ -193,7 +193,7 @@ class BandwidthScreen extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Icon(i['level'] == 'warn' ? Icons.warning_amber_rounded : Icons.info_outline, size: 18, color: i['level'] == 'warn' ? C.amber : C.cyan),
+                          anyIcon(i['level'] == 'warn' ? Icons.warning_amber_rounded : Icons.info_outline, size: 18, color: i['level'] == 'warn' ? C.amber : C.cyan),
                           const SizedBox(width: 8),
                           Expanded(child: Text(toStr(i['text']), style: const TextStyle(fontSize: 13))),
                         ]),
@@ -2163,7 +2163,7 @@ class _MikroTikDetailScreenState extends State<MikroTikDetailScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Icon(_icons[toStr(h['state'])] ?? Icons.circle_outlined, color: _col(toStr(h['state'])), size: 20),
+                    anyIcon(_icons[toStr(h['state'])] ?? Icons.circle_outlined, color: _col(toStr(h['state'])), size: 20),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

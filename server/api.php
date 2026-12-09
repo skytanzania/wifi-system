@@ -19,6 +19,8 @@
  *  v1.8.1 (index.php v9.17): REAL-TIME WiFi Guard — guard → interval (seconds between checks), now, tick_at, watching[] (phones NOT logged in right now:
  *        mac, router, ssid, ip, bytes, portal, limit_kb, pct), cfg.realtime/every_sec/sens/portal_kb/noportal_kb/rate_kb/grace/first_block/mikrotik;
  *        POST action guard_settings + {guard_realtime, guard_every_sec, guard_sens: instant|balanced|relaxed, guard_mikrotik} (admin).
+ *  v1.9.0 (index.php v9.22): push notifications with Firebase — GET push/config (public Firebase values for the app), POST push/register {token,platform,device},
+ *        POST push/unregister {token}. Every notification is also sent to the user's phones (FCM HTTP v1); sign-out removes the phone.
  *  v1.8.4 (index.php v9.21): withdraw rules follow the administrator's withdrawal fees (default: Sonic Pesa 6 % only, platform fee 0 %).
  *        Texts say "access point" instead of "router" (route names are unchanged: routers/…).
  *  v1.8.3 (index.php v9.20): POST routers/label {image: base64 photo of the device sticker} → {ai, mac, sn, key, model, brand} read by
@@ -75,7 +77,7 @@
  *  Optional in config.local.php:  define('SKY_API_TOKEN_DAYS', '90');   define('SKY_API_CORS', '*');
  * ============================================================================
  */
-define('SKY_API', '1.8.4');   // 1.7.0 — staff roles: super admin · admin · moderator · agent (index.php v9.15)
+define('SKY_API', '1.9.0');   // 1.7.0 — staff roles: super admin · admin · moderator · agent (index.php v9.15)
 
 // ---------- CORS (a web build of the app may call the API from another origin; tokens are never cookies) ----------
 $__apiOrigin = defined('SKY_API_CORS') ? (string)SKY_API_CORS : '*';
@@ -209,6 +211,9 @@ final class SkyApi
             'settings/prefs'         => ['POST', 'user', $A('prefs', fn($p) => self::prefsPrep($p)), false],
             'settings/announce'      => ['POST', 'seller', $A('portal_announce'), false],
             'notifications'          => ['GET', 'user', fn() => self::notifications(), true],
+            'push/config'            => ['GET', 'user', fn() => self::pushConfig(), true],        // 1.9 — Firebase values for the app
+            'push/register'          => ['POST', 'user', fn() => self::pushRegister(), true],
+            'push/unregister'        => ['POST', 'user', fn() => self::pushUnregister(), true],
             'notifications/read'     => ['POST', 'user', $X('notif_read', true), false],
             'notifications/read_all' => ['POST', 'user', $A('notif_read_all'), false],
             'badges'                 => ['GET', 'seller', $X('live_badges', false), false],
@@ -798,13 +803,14 @@ final class SkyApi
     // =====================================================================
     static function logout(): array
     {
-        if (self::$token) run("UPDATE hs_api_tokens SET revoked_at=NOW() WHERE id=?", 'i', (int)self::$token['id']);
+        if (self::$token) { run("UPDATE hs_api_tokens SET revoked_at=NOW() WHERE id=?", 'i', (int)self::$token['id']); try { Push::forApiToken((int)self::$token['id']); } catch (Throwable $e) {} }
         logActivity(self::uid(), 'logout', 'Mobile app sign-out');
         return ['signed_out' => true];
     }
     static function logoutAll(): array
     {
         $n = run("UPDATE hs_api_tokens SET revoked_at=NOW() WHERE user_id=? AND revoked_at IS NULL", 'i', self::uid());
+        try { Push::forUser(self::uid()); } catch (Throwable $e) {}
         return ['signed_out' => $n];
     }
     static function tokenList(): array
@@ -877,6 +883,26 @@ final class SkyApi
         $u = row("SELECT sms_enabled, email_enabled FROM users WHERE id=?", 'i', $uid) ?: [];
         return ['sms_enabled' => (int)($u['sms_enabled'] ?? 0) === 1, 'email_enabled' => (int)($u['email_enabled'] ?? 0) === 1,
             'portal_announce' => getSetting('portal_msg_' . $uid, ''), 'portal_url' => portalUrl(), 'monthly_goal' => (float)Insights::goal($uid)];
+    }
+    /** 1.9 — the public Firebase client values; the app starts Firebase with them (nothing secret, nothing in the repository). */
+    static function pushConfig(): array
+    {
+        $c = Push::config();
+        return ['enabled' => Push::clientReady(), 'project_id' => $c['project_id'], 'app_id' => $c['app_id'], 'api_key' => $c['api_key'], 'sender_id' => $c['sender_id']];
+    }
+    /** 1.9 — the phone gives its Firebase token; every notification of this user is pushed to it. */
+    static function pushRegister(): array
+    {
+        $tok = self::str('token', '', 4096);
+        if ($tok === '') self::fail('token is required', 422, 'validation');
+        Push::register(self::uid(), $tok, self::str('platform', 'android', 20), self::str('device', '', 100), (int)(self::$token['id'] ?? 0));
+        return ['registered' => true];
+    }
+    static function pushUnregister(): array
+    {
+        $tok = self::str('token', '', 4096);
+        if ($tok !== '') Push::unregister($tok);
+        return ['unregistered' => true];
     }
     static function notifications(): array
     {

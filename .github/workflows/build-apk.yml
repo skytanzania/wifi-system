@@ -30,13 +30,27 @@ jobs:
           java-version: '17'
           cache: 'gradle'
 
-      # Pinned on purpose: app/android is made for Flutter 3.38.x (Gradle 8.14, AGP 8.11.1, Kotlin 2.2.20).
+      # Pinned on purpose: app/android is made for Flutter 3.44.x (Gradle 9.1.0, AGP 9.0.1, Kotlin 2.3.20).
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-          flutter-version: '3.38.10'
+          flutter-version: '3.44.x'
           cache: true
+
+      # Optional — Firebase push even when the app was closed: repository secret FIREBASE_GOOGLE_SERVICES_JSON = the whole
+      # google-services.json of the Firebase Android app (package tz.co.skytanzania.wifi). Without it the app still gets push
+      # while it runs (values come from the website); the file is never committed.
+      - name: Firebase client file (optional)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            echo "### 🔔 Firebase: google-services.json found — push works even when the app is closed" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::notice title=Firebase::Secret FIREBASE_GOOGLE_SERVICES_JSON is not set. The app reads the Firebase values from the website; for push when the app is fully closed add the secret."
+          fi
 
       - name: Flutter packages
         run: flutter pub get
@@ -136,4 +150,4 @@ jobs:
 
       - name: Remove signing files
         if: always()
-        run: rm -f android/key.properties "$RUNNER_TEMP/upload-keystore.jks"
+        run: rm -f android/key.properties android/app/google-services.json "$RUNNER_TEMP/upload-keystore.jks"

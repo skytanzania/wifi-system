@@ -25,8 +25,20 @@ flutter run                  # phone connected / emulator
 flutter build apk --release  # build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Flutter 3.38.x (same as `.github/workflows/build-apk.yml`). Code: `lib/api.dart` (API client), `lib/ui.dart` (theme + shared widgets),
+Flutter 3.44.x (same as `.github/workflows/build-apk.yml`). Code: `lib/api.dart` (API client), `lib/ui.dart` (theme + shared widgets),
 `lib/main.dart` (start, sign-in state), `lib/screens/*.dart` (screens).
+
+## Push notifications (Firebase)
+
+The website sends every notification to the phone with Firebase Cloud Messaging; the app shows it as a pop-up at once (also when closed). One-time setup:
+
+1. Firebase console → *Add project* → *Add app* → Android, package name `tz.co.skytanzania.wifi`.
+2. Project settings → **Service accounts** → *Generate new private key*. Open the website → **Settings → RADIUS → Push notifications (Firebase)** (or admin.php → Settings) and paste the JSON.
+3. Project settings → **General** → the Android app: copy the **App ID**, the **Web API key** and the **Sender ID** (project number) into the same card. Tick *Send a test pop-up* and save.
+4. Open the app once after signing in (allow notifications) — the phone registers itself.
+5. Best (push also when the app was swiped away): GitHub → Settings → Secrets → Actions → new secret `FIREBASE_GOOGLE_SERVICES_JSON` = the whole `google-services.json` of that Android app (Project settings → General → *google-services.json*). The next build includes it. The file is never committed.
+
+Without step 5 the app starts Firebase with the values it reads from the website; push works while the app runs or sits in the background, and the 15-minute backup check covers a fully closed app.
 
 ## Permanent signing key
 

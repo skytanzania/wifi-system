@@ -312,6 +312,23 @@ default **0**) and `sonic_fee_percent` (default **6** — what Sonic Pesa charge
 Every text says **access point** instead of router (route names such as `routers/…` stay the same).
 The app shows unread `notifications` as phone pop-ups: every minute while it runs, about every 15 minutes when closed.
 
+## 10h. Push notifications with Firebase (api 1.9.0, index.php v9.22)
+
+Every website notification (`Notify::add`: payments, withdrawals, access point offline, messages, WiFi Guard …) is also sent to the phones of that user with
+Firebase Cloud Messaging (HTTP v1), so the pop-up arrives at once, also when the app is closed. The Firebase service-account JSON is kept **sealed in the
+database** (Settings → RADIUS → *Push notifications (Firebase)*, or admin.php → Settings); nothing secret is in the app or in this repository.
+
+| Route | Method | Answer |
+|---|---|---|
+| `push/config` | GET | `{enabled, project_id, app_id, api_key, sender_id}` — the public Firebase client values; `enabled` is true only when the JSON and all three values are saved |
+| `push/register` | POST `{token, platform?, device?}` | the phone gives its Firebase token (idempotent; the same token moves to the signed-in user) |
+| `push/unregister` | POST `{token}` | forget this token |
+
+* Messages are **data-only**, high priority: `{nid, title, body, link, type}`. `nid` is the id of the row in `notifications`, so the app shows each notification once
+  (push and the 1-minute / 15-minute backup check never double up).
+* Sign-out (`auth/logout`, `auth/logout_all`) removes the push tokens of that sign-in. Tokens Google reports as `UNREGISTERED` are deleted automatically.
+* Table `hs_push_tokens` is created on first use. Optional constants for tests: `SKY_FCM_OAUTH`, `SKY_FCM_BASE` (config.local.php).
+
 ## 10b. App pages (api 1.3.0)
 
 Reads below; changes go through `POST action` with the website action (`act`) shown.

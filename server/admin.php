@@ -81,7 +81,7 @@
  *  • v1.13 — the same modern page loader as the dashboard (index.php v9.4+), shown while a page opens or a form is sent.
  * ============================================================================
  */
-define('SKY_ADMIN_PANEL', '1.18');   // v1.18 — withdrawal fees set by the administrator (index.php v9.21) · v1.16 — staff roles (index.php v9.15)
+define('SKY_ADMIN_PANEL', '1.19');   // v1.19 — Firebase push settings (index.php v9.22) · v1.18 — withdrawal fees set by the administrator (index.php v9.21) · v1.16 — staff roles (index.php v9.15)
 
 $__idx = __DIR__ . '/index.php';
 if (!is_file($__idx) || strpos((string)file_get_contents($__idx), "defined('SKY_ADMIN_PANEL')") === false) {
@@ -999,6 +999,23 @@ if ($isPostA && $isAdm) {
         a_back('success', $n . ' old read notification(s) deleted.');
 
     // ---------------- SETTINGS ----------------
+    case 'settings_push':   // v1.19 — Firebase push (index.php v9.22)
+        if (!class_exists('Push')) a_back('danger', 'Push needs index.php v9.22 or newer.');
+        Push::schema();
+        if (!empty($P['fcm_clear'])) {
+            foreach (['fcm_service_account', 'fcm_app_id', 'fcm_api_key', 'fcm_sender_id', 'fcm_at'] as $fk) setSetting($fk, '');
+            a_back('success', 'Firebase settings removed — push is off.');
+        }
+        if (trim((string)($P['fcm_json'] ?? '')) !== '') { $fe = Push::saveAccount((string)$P['fcm_json']); if ($fe !== '') a_back('danger', $fe); }
+        setSetting('fcm_app_id', substr(a_in('fcm_appid', 120), 0, 120));
+        setSetting('fcm_api_key', substr(a_in('fcm_apikey', 120), 0, 120));
+        setSetting('fcm_sender_id', preg_replace('/\D/', '', a_in('fcm_sender', 30)));
+        a_log('settings_push', 'Firebase settings saved');
+        if (!empty($P['fcm_test'])) {
+            [$fs, , $fe] = Push::send((int)($_SESSION['user_id'] ?? 0), 0, 'Test notification', 'Push works: this pop-up came from the website.', '?page=dashboard', 'success');
+            a_back($fs > 0 ? 'success' : 'danger', $fs > 0 ? 'Test sent to ' . $fs . ' phone(s).' : 'Test failed: ' . ($fe ?: '?'));
+        }
+        a_back('success', 'Firebase settings saved.');
     case 'settings_platform':
         $cp = (float)($P['platform_commission_percent'] ?? 0);
         if ($cp < 0 || $cp > 100) a_back('danger', 'Commission must be between 0 and 100.');
@@ -3375,6 +3392,20 @@ case 'settings':
     $all = a_rows("SELECT * FROM settings" . ($q !== '' ? " WHERE setting_key LIKE ? OR setting_group LIKE ?" : '') . " ORDER BY setting_group, setting_key", $q !== '' ? 'ss' : '', ...($q !== '' ? [a_like($q), a_like($q)] : []));
     ?>
     <div class="row g-3">
+      <?php if (class_exists('Push')): $fc = Push::config(); ?>
+      <div class="col-12" id="push"><div class="card mb-3"><div class="card-header"><i class="fa-solid fa-bell me-2"></i>Push notifications (Firebase) <?= Push::clientReady() ? '<span class="badge text-bg-success">on</span>' : '<span class="badge text-bg-secondary">off</span>' ?></div><div class="card-body">
+        <div class="small text-secondary mb-2">Pop-ups reach the phones at once, also when the app is closed. Firebase console → Project settings → Service accounts → Generate new private key (paste the JSON); Project settings → General → your Android app (package <span class="mono">tz.co.skytanzania.wifi</span>) gives the App ID, the Web API key and the Sender ID. The app reads the public values from this website — nothing is kept on GitHub.</div>
+        <?php if ($fc['enabled']): ?><div class="small text-success mb-2">Project <b><?= h($fc['project_id']) ?></b> • phones registered: <?= (int)Push::deviceCount() ?><?= Push::clientReady() ? '' : ' • <span class="text-danger">App ID, API key and Sender ID are still missing</span>' ?></div><?php endif; ?>
+        <?= a_form('settings_push', [], '', 'row g-2') ?>
+          <div class="col-12"><label class="form-label small">Service-account JSON (private key)</label><textarea name="fcm_json" rows="3" class="form-control form-control-sm mono" autocomplete="off" spellcheck="false" placeholder="<?= $fc['enabled'] ? 'saved — leave empty to keep' : '{ &quot;type&quot;: &quot;service_account&quot;, … }' ?>"></textarea></div>
+          <div class="col-md-5"><label class="form-label small">App ID (1:123…:android:abc…)</label><input name="fcm_appid" class="form-control form-control-sm mono" value="<?= h($fc['app_id']) ?>"></div>
+          <div class="col-md-4"><label class="form-label small">API key (AIza…)</label><input name="fcm_apikey" class="form-control form-control-sm mono" value="<?= h($fc['api_key']) ?>"></div>
+          <div class="col-md-3"><label class="form-label small">Sender ID (project number)</label><input name="fcm_sender" class="form-control form-control-sm mono" value="<?= h($fc['sender_id']) ?>"></div>
+          <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="fcm_test" value="1" id="fcmT"><label class="form-check-label small" for="fcmT">Send a test pop-up to my phone now</label></div>
+            <?php if ($fc['enabled']): ?><div class="form-check"><input class="form-check-input" type="checkbox" name="fcm_clear" value="1" id="fcmC"><label class="form-check-label small" for="fcmC">Remove the Firebase settings</label></div><?php endif; ?></div>
+          <div class="col-12"><button class="btn btn-primary btn-sm">Save push settings</button></div>
+        </form></div></div></div>
+      <?php endif; ?>
       <div class="col-xl-7"><div class="card mb-3"><div class="card-header"><i class="fa-solid fa-sliders me-2"></i>Platform settings</div><div class="card-body">
         <?= a_form('settings_platform', [], '', 'row g-3') ?>
           <div class="col-md-6"><label class="form-label small">Site name</label><input name="site_name" class="form-control form-control-sm" value="<?= h(getSetting('site_name', SITE_NAME)) ?>"></div>

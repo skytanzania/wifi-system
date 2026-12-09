@@ -100,7 +100,9 @@ class Api {
     token = t;
     if (t == null) {   // App 1.11 — signed out: the next account starts its pop-ups from its own newest notification
       try {
-        (await SharedPreferences.getInstance()).remove('notif_last_id');
+        final sp = await SharedPreferences.getInstance();
+        await sp.remove('notif_last_id');
+        await sp.remove('notif_shown_ids');
       } catch (_) {}
     }
     try {

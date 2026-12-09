@@ -42,6 +42,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- App 1.12 — Firebase push: the channel used for push pop-ups made by Firebase itself -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="sky_alerts" />
     </application>
 
     <queries>

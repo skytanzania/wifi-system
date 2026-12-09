@@ -20,3 +20,7 @@
 -keep class * extends com.google.gson.TypeAdapter
 -keep class androidx.work.** { *; }
 -dontwarn com.dexterous.**
+
+# App 1.12 — Firebase Cloud Messaging (the libraries ship their own consumer rules; these only silence warnings)
+-dontwarn com.google.firebase.**
+-keep class com.google.firebase.messaging.FirebaseMessagingService { *; }

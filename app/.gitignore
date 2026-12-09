@@ -14,3 +14,6 @@ android/key.properties
 android/local.properties
 *.jks
 *.keystore
+
+# Firebase client file of the owner (written by GitHub Actions from a secret) — never committed
+android/app/google-services.json

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'api.dart';
+import 'notify_bg.dart';
 import 'screens/auth.dart';
 import 'screens/home.dart';
 import 'screens/money.dart';
@@ -36,6 +37,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await ThemeCtl.load();
   await Api.I.init();
+  await BgNotify.init();   // App 1.11 — notifications as pop-ups, also when the app is closed
   Api.I.onUnauthorized = () => goTo(const LoginScreen());
   Api.I.onLocked = (home) {
     if (!LockedScreen.open) goTo(const LockedScreen());

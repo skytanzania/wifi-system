@@ -81,7 +81,7 @@
  *  • v1.13 — the same modern page loader as the dashboard (index.php v9.4+), shown while a page opens or a form is sent.
  * ============================================================================
  */
-define('SKY_ADMIN_PANEL', '1.16');   // v1.16 — staff roles (index.php v9.15)
+define('SKY_ADMIN_PANEL', '1.18');   // v1.18 — withdrawal fees set by the administrator (index.php v9.21) · v1.16 — staff roles (index.php v9.15)
 
 $__idx = __DIR__ . '/index.php';
 if (!is_file($__idx) || strpos((string)file_get_contents($__idx), "defined('SKY_ADMIN_PANEL')") === false) {
@@ -100,7 +100,7 @@ if (!function_exists('ssidLockOn') || !function_exists('pageInit') || !class_exi
     header('Content-Type: text/html; charset=utf-8');
     echo '<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin panel</title>'
        . '<div style="font-family:system-ui,Arial,sans-serif;max-width:620px;margin:40px auto;padding:24px;border:1px solid #ccc;border-radius:14px;line-height:1.5">'
-       . '<h2 style="margin-top:0">Admin panel needs the new index.php</h2><p>This admin.php (v1.4) works with <b>index.php v7.3.0</b> or newer (Ruijie routers, captive portal visitors). Upload the new index.php into the same folder, then reload this page.</p></div>';
+       . '<h2 style="margin-top:0">Admin panel needs the new index.php</h2><p>This admin.php (v1.4) works with <b>index.php v7.3.0</b> or newer (Ruijie access points, captive portal visitors). Upload the new index.php into the same folder, then reload this page.</p></div>';
     exit;
 }
 
@@ -502,7 +502,7 @@ if ($isPostA && $isAdm) {
             'sssssssiiiis', $f['username'], $f['email'], $f['phone'], password_hash($pw, PASSWORD_DEFAULT), $f['full_name'], $type, $status,
             $flags['email_verified'], $flags['phone_verified'], $flags['sms_enabled'], $flags['email_enabled'], strtoupper(bin2hex(random_bytes(4))));
         $nid = (int)db()->insert_id;
-        if ($type === 'seller') Notify::add($nid, 'Welcome', 'Step 1: Routers → Add router (choose TP-Link Omada or Ruijie, then the model). Step 2: Hotspot → Provision & connect / copy the Ruijie settings. Step 3: create packages and vouchers.', 'success', '?page=routers&add=1', 'wifi');
+        if ($type === 'seller') Notify::add($nid, 'Welcome', 'Step 1: Access Points → Add access point (choose TP-Link Omada or Ruijie, then the model). Step 2: Hotspot → Provision & connect / copy the Ruijie settings. Step 3: create packages and vouchers.', 'success', '?page=routers&add=1', 'wifi');
         a_log('user_create', '#' . $nid . ' ' . $f['username'] . ' (' . $type . ')');
         a_go('?p=user&id=' . $nid, 'success', 'User "' . h($f['username']) . '" created.');
 
@@ -565,7 +565,7 @@ if ($isPostA && $isAdm) {
         try { run("DELETE FROM notifications WHERE user_id=?", 'i', $id); } catch (Throwable $e) {}
         run("DELETE FROM users WHERE id=?", 'i', $id);   // routers, packages, vouchers, controllers go with the user (ON DELETE CASCADE)
         a_log('user_delete', '#' . $id . ' ' . $u['username'] . ' (' . $u['user_type'] . ')');
-        a_go('?p=users', 'success', 'User "' . h($u['username']) . '" and the routers, packages and vouchers they owned were deleted.');
+        a_go('?p=users', 'success', 'User "' . h($u['username']) . '" and the access points, packages and vouchers they owned were deleted.');
 
     case 'user_login_as':
         $id = (int)($P['id'] ?? 0);
@@ -592,9 +592,9 @@ if ($isPostA && $isAdm) {
     case 'router_save':
         $id = (int)($P['id'] ?? 0);
         $d = a_row("SELECT * FROM hs_devices WHERE id=?", 'i', $id);
-        if (!$d) a_back('danger', 'Router not found.');
+        if (!$d) a_back('danger', 'Access point not found.');
         $name = a_in('device_name', 100); $owner = (int)($P['user_id'] ?? $d['user_id']);
-        if ($name === '') a_back('danger', 'Router name is required.');
+        if ($name === '') a_back('danger', 'Access point name is required.');
         if (!a_row("SELECT id FROM users WHERE id=? AND user_type IN ('seller','admin')", 'i', $owner)) a_back('danger', 'Choose a valid owner.');
         run("UPDATE hs_devices SET device_name=?, location=?, ssid=?, lipa_info=?, user_id=? WHERE id=?", 'ssssii', $name, a_in('location', 255), a_in('ssid', 64), a_in('lipa_info', 255), $owner, $id);
         if (array_key_exists('omada_sn', $P))   // v1.4: serial number (Omada S/N or Ruijie Cloud SN)
@@ -604,11 +604,11 @@ if ($isPostA && $isAdm) {
             try { ProvisionLog::add($id, $owner, 'updated', 'owner', 'Moved by admin from seller #' . $d['user_id']); } catch (Throwable $e) {}
         }
         a_log('router_edit', $name . ' ' . $d['ap_mac'] . ($owner !== (int)$d['user_id'] ? ' → owner #' . $owner : ''));
-        a_back('success', 'Router saved.');
+        a_back('success', 'Access point saved.');
 
     case 'router_toggle':
         $d = a_row("SELECT * FROM hs_devices WHERE id=?", 'i', (int)($P['id'] ?? 0));
-        if (!$d) a_back('danger', 'Router not found.');
+        if (!$d) a_back('danger', 'Access point not found.');
         $on = (int)$d['is_active'] ? 0 : 1;
         run("UPDATE hs_devices SET is_active=? WHERE id=?", 'ii', $on, $d['id']);
         if (!$on) foreach (a_rows("SELECT * FROM hs_sessions WHERE device_id=? AND status='active'", 'i', $d['id']) as $s) Radius::queueSessionDisconnect($s, 'Hotspot stopped');
@@ -619,12 +619,12 @@ if ($isPostA && $isAdm) {
     case 'router_delete':
         $d = a_row("SELECT * FROM hs_devices WHERE id=?", 'i', (int)($P['id'] ?? 0));
         if ($d) { run("DELETE FROM hs_devices WHERE id=?", 'i', $d['id']); a_log('router_delete', $d['device_name'] . ' ' . $d['ap_mac'] . ' (seller #' . $d['user_id'] . ')'); }
-        a_back('success', 'Router deleted.');
+        a_back('success', 'Access point deleted.');
 
     case 'router_check':
     case 'router_setup':
         $d = Device::get((int)($P['id'] ?? 0));
-        if (!$d) a_back('danger', 'Router not found.');
+        if (!$d) a_back('danger', 'Access point not found.');
         $owner = (int)$d['user_id'];
         if (a_isCudy($d)) {   // v1.9 — Cudy: connection checks from RADIUS + captive portal (never an Omada call; Cudy Cloud has no public API)
             $srvInfo = json_decode(getSetting('radius_server_info'), true) ?: [];
@@ -666,9 +666,9 @@ if ($isPostA && $isAdm) {
         OmadaSync::maybe();
         OmadaApi::$deadline = null;
         $rjMsg = '';
-        if (RuijieCloud::configured()) { [$rjN, $rjM] = RuijieCloud::sync(25); $rjMsg = ' • Ruijie Cloud: ' . $rjN . ' router(s) ' . $rjM; }   // v1.4
+        if (RuijieCloud::configured()) { [$rjN, $rjM] = RuijieCloud::sync(25); $rjMsg = ' • Ruijie Cloud: ' . $rjN . ' access point(s) ' . $rjM; }   // v1.4
         a_log('routers_sync', 'Omada + Ruijie status sync' . $rjMsg);
-        a_back('success', 'Router status synchronised with the Omada controllers' . h($rjMsg) . '.');
+        a_back('success', 'Access point status synchronised with the Omada controllers' . h($rjMsg) . '.');
 
     // ---------------- v1.4 RUIJIE CLOUD ----------------
     case 'rj_cloud_save':
@@ -705,7 +705,7 @@ if ($isPostA && $isAdm) {
     case 'ctrl_delete':
         $c = a_row("SELECT * FROM hs_controllers WHERE id=?", 'i', (int)($P['id'] ?? 0));
         if ($c) { run("UPDATE hs_devices SET controller_id=NULL WHERE controller_id=?", 'i', $c['id']); run("DELETE FROM hs_controllers WHERE id=?", 'i', $c['id']); a_log('ctrl_delete', $c['name'] . ' ' . $c['base_url']); }
-        a_back('success', 'Controller removed (its routers stay, unlinked).');
+        a_back('success', 'Controller removed (its access points stay, unlinked).');
 
     case 'model_save':
         $id = (int)($P['id'] ?? 0);
@@ -717,20 +717,20 @@ if ($isPostA && $isAdm) {
         if ($id) run("UPDATE hs_router_models SET code=?, brand=?, model=?, kind=?, description=?, icon=?, is_active=?, sort_order=? WHERE id=?", 'ssssssiii', ...array_merge($vals, [$id]));
         else q("INSERT INTO hs_router_models (code,brand,model,kind,description,icon,is_active,sort_order) VALUES (?,?,?,?,?,?,?,?)", 'ssssssii', ...$vals);
         a_log('model_save', $brand . ' ' . $model);
-        a_back('success', 'Router model saved.');
+        a_back('success', 'Access point model saved.');
 
     case 'model_delete':
         $id = (int)($P['id'] ?? 0);
-        if ((int)a_val("SELECT COUNT(*) FROM hs_devices WHERE router_model_id=?", 'i', $id) > 0) a_back('danger', 'Routers still use this model — switch it off instead.');
+        if ((int)a_val("SELECT COUNT(*) FROM hs_devices WHERE router_model_id=?", 'i', $id) > 0) a_back('danger', 'Access points still use this model — switch it off instead.');
         run("DELETE FROM hs_router_models WHERE id=?", 'i', $id);
         a_log('model_delete', '#' . $id);
-        a_back('success', 'Router model deleted.');
+        a_back('success', 'Access point model deleted.');
 
     // ---------------- PACKAGES ----------------
     case 'package_save':
         $id = (int)($P['id'] ?? 0); $sid = (int)($P['seller_id'] ?? 0); $did = (int)($P['device_id'] ?? 0);
         if (!a_row("SELECT id FROM users WHERE id=? AND user_type IN ('seller','admin')", 'i', $sid)) a_back('danger', 'Choose the seller who owns the package.');
-        if ($did && !a_row("SELECT id FROM hs_devices WHERE id=? AND user_id=?", 'ii', $did, $sid)) a_back('danger', 'That router does not belong to the chosen seller.');
+        if ($did && !a_row("SELECT id FROM hs_devices WHERE id=? AND user_id=?", 'ii', $did, $sid)) a_back('danger', 'That access point does not belong to the chosen seller.');
         $name = a_in('name', 100);
         $mul = ['m' => 1, 'h' => 60, 'd' => 1440][(string)($P['unit'] ?? 'm')] ?? 1;
         $mins = (int)round((float)($P['duration'] ?? 0) * $mul);
@@ -836,7 +836,7 @@ if ($isPostA && $isAdm) {
         Radius::queueSessionDisconnect($s, 'Admin disconnect');
         $oN = 0; if ($sell && (string)$s['mac'] !== '') { try { [$oN] = OmadaClientOps::apply($sell, (string)$s['mac'], 'reconnect', (int)$s['device_id']); } catch (Throwable $e) {} }
         a_log('session_disconnect', $s['mac'] . ' ' . $s['username']);
-        a_back('info', 'Disconnect sent to the router' . ($oN ? ' and to Omada' : '') . '.');
+        a_back('info', 'Disconnect sent to the access point' . ($oN ? ' and to Omada' : '') . '.');
 
     case 'block_add':
         $mac = normMac(a_in('mac', 30)); $sid = (int)($P['seller_id'] ?? 0); $why = a_in('reason', 255) ?: 'Blocked by admin';
@@ -1004,6 +1004,8 @@ if ($isPostA && $isAdm) {
         if ($cp < 0 || $cp > 100) a_back('danger', 'Commission must be between 0 and 100.');
         setSetting('platform_commission_percent', (string)$cp);
         setSetting('min_withdrawal', (string)max(0, (int)($P['min_withdrawal'] ?? 5000)));
+        foreach (['wd_platform_fee_pct', 'wd_sonic_fee_pct'] as $k)   // v1.18 — withdrawal fees chosen by the administrator
+            if (isset($P[$k]) && trim((string)$P[$k]) !== '') setSetting($k, (string)max(0, min(50, round((float)$P[$k], 2))));
         setSetting('voucher_length', (string)max(6, min(12, (int)($P['voucher_length'] ?? 8))));
         setSetting('sales_contact_phone', normalizePhone(a_in('sales_contact_phone', 20)));
         setSetting('allow_registration', !empty($P['allow_registration']) ? '1' : '0');
@@ -1070,7 +1072,7 @@ if ($isPostA && $isAdm) {
     case 'sys_nudge':
         PaymentOps::nudgeLate(20);
         a_log('sys_nudge', 'reconnect paid customers');
-        a_back('success', 'Paid customers that were not connected yet were sent to the routers again.');
+        a_back('success', 'Paid customers that were not connected yet were sent to the access points again.');
 
     case 'sys_cleanup':
         $days = max(7, min(3650, (int)($P['days'] ?? 90)));
@@ -1242,7 +1244,7 @@ if ($isPostA && $isAdm) {
         $ou = a_row("SELECT * FROM hs_outages WHERE id=? AND status='open'", 'i', (int)($P['id'] ?? 0));
         if (!$ou) a_back('danger', 'Outage not found or already closed.', '?p=outages');
         $ouR = Outage::close($ou, time(), 'admin');
-        a_log('outage_close', 'Outage #' . $ou['id'] . ' router #' . $ou['device_id'] . ' → ' . $ouR['n'] . ' voucher(s), ' . $ouR['min'] . ' min');
+        a_log('outage_close', 'Outage #' . $ou['id'] . ' access point #' . $ou['device_id'] . ' → ' . $ouR['n'] . ' voucher(s), ' . $ouR['min'] . ' min');
         a_back('success', h('Outage closed: ' . $ouR['n'] . ' voucher(s) got ' . $ouR['min'] . ' minute(s) back.'), '?p=outages');
 
     case 'privacy_save':
@@ -1320,7 +1322,7 @@ if ($isAdm && isset($_GET['export'])) {
         $e = a_earn(); $out[] = ['ALL TIME', $e['gross'], $e['voucher_gross'], $e['commission'], $e['voucher_com'], $e['wd_fees'], $e['total'], $e['sonic'], $e['voucher_paid']];
         a_csv('platform_earnings_' . date('Ymd') . '.csv', ['Month', 'Gross sales', 'of which voucher sales', 'Sales commission', a_vc() ? 'Voucher commission (charged)' : 'Voucher commission (paid)', 'Withdrawal fees (platform)', 'Platform earnings', 'Sonic Pesa fees (NOT counted)', 'Voucher commission collected'], $out);
     }
-    if ($ex === 'visitors') a_csv('portal_visitors_' . date('Ymd') . '.csv', ['MAC', 'Router', 'Seller', 'WiFi name', 'Router type', 'IP', 'Visits', 'First visit', 'Last visit', 'Paid orders'],   // v1.4
+    if ($ex === 'visitors') a_csv('portal_visitors_' . date('Ymd') . '.csv', ['MAC', 'Access point', 'Seller', 'WiFi name', 'Access point type', 'IP', 'Visits', 'First visit', 'Last visit', 'Paid orders'],   // v1.4
         a_rows("SELECT v.mac, d.device_name, u.username, v.ssid, v.vendor, v.ip, v.visits, v.first_seen, v.last_seen, (SELECT COUNT(*) FROM hs_orders o WHERE o.client_mac=v.mac AND o.status='paid')
                 FROM hs_portal_visitors v LEFT JOIN hs_devices d ON d.id=v.device_id LEFT JOIN users u ON u.id=v.seller_id ORDER BY v.last_seen DESC LIMIT 100000"));
     if ($ex === 'withdrawals') a_csv('withdrawals_' . date('Ymd') . '.csv', ['ID', 'Seller', 'Amount', 'Fee', 'Net', 'Method', 'Account', 'Name', 'Status', 'Sonic ID', 'Notes', 'Created', 'Processed'],
@@ -1653,8 +1655,8 @@ $navCnt = [
 $NAV = [
     'Overview' => [['dashboard', 'gauge-high', 'Dashboard'], ['search', 'magnifying-glass', 'Search']],
     'People' => [['users', 'users', 'All users'], ['sellers', 'store', 'Sellers'], ['clients', 'mobile-screen', 'Clients']],
-    'Network' => [['routers', 'wifi', 'Routers'], ['sessions', 'signal', 'Live sessions', $navCnt['live'], 'success'], ['visitors', 'users-viewfinder', 'Portal visitors'], ['blocked', 'ban', 'Blocked devices'], ['outages', 'plug-circle-exclamation', 'Router outages', $navCnt['out_open'], 'danger'],
-        ['controllers', 'cloud', 'Omada controllers'], ['ruijie', 'satellite-dish', 'Ruijie Cloud'], ['models', 'tower-broadcast', 'Router models']],   // v1.4
+    'Network' => [['routers', 'wifi', 'Access points'], ['sessions', 'signal', 'Live sessions', $navCnt['live'], 'success'], ['visitors', 'users-viewfinder', 'Portal visitors'], ['blocked', 'ban', 'Blocked devices'], ['outages', 'plug-circle-exclamation', 'Access point outages', $navCnt['out_open'], 'danger'],
+        ['controllers', 'cloud', 'Omada controllers'], ['ruijie', 'satellite-dish', 'Ruijie Cloud'], ['models', 'tower-broadcast', 'Access point models']],   // v1.4
     'Sales' => [['packages', 'box', 'Packages'], ['vouchers', 'ticket', 'Vouchers'], ['orders', 'mobile-retro', 'Portal payments', $navCnt['orders'], 'warning']],
     'Finance' => [['earnings', 'sack-dollar', 'Platform earnings'], ['transactions', 'receipt', 'Transactions'], ['withdrawals', 'money-bill-transfer', 'Withdrawals', $navCnt['wd'], 'danger'], ['commissions', 'ticket', 'Voucher commission', $navCnt['cm_over'], 'danger']],   // v1.5
     'Communication' => [['notifications', 'bullhorn', 'Notifications']],
@@ -1694,13 +1696,13 @@ unset($_SESSION['sky_welcome_loader']); ?>
   <a class="nl ext" href="index.php?page=omada_manager" title="Omada Manager"><span class="ni"><i class="fa-solid fa-sitemap"></i></span><span class="nt">Omada Manager</span></a>
   <a class="nl ext" href="index.php?page=map" title="Access Point Map"><span class="ni"><i class="fa-solid fa-map-location-dot"></i></span><span class="nt">Access Point Map</span></a>
   <a class="nl ext" href="index.php?page=reports" title="Reports"><span class="ni"><i class="fa-solid fa-chart-column"></i></span><span class="nt">Reports</span></a>
-  <a class="nl ext" href="index.php?page=routers&amp;add=1" title="Add router"><span class="ni"><i class="fa-solid fa-plus"></i></span><span class="nt">Add router</span></a>
+  <a class="nl ext" href="index.php?page=routers&amp;add=1" title="Add access point"><span class="ni"><i class="fa-solid fa-plus"></i></span><span class="nt">Add access point</span></a>
   </nav>
   <div class="side-status">
-    <div class="sh"><span class="pulse<?= $navCnt['r_on'] ? '' : ' off' ?>"></span><?= $navCnt['r_on'] ? 'Network live' : 'No router online' ?><span class="ms-auto mut fw-normal"><?= date('H:i') ?></span></div>
+    <div class="sh"><span class="pulse<?= $navCnt['r_on'] ? '' : ' off' ?>"></span><?= $navCnt['r_on'] ? 'Network live' : 'No access point online' ?><span class="ms-auto mut fw-normal"><?= date('H:i') ?></span></div>
     <div class="sg">
       <a href="<?= h(a_url(['p' => 'sessions'])) ?>" title="Live sessions"><b><?= number_format($navCnt['live']) ?></b><small>Online</small></a>
-      <a href="<?= h(a_url(['p' => 'routers'])) ?>" title="Routers online / total"><b><?= $navCnt['r_on'] ?>/<?= $navCnt['r_all'] ?></b><small>Routers</small></a>
+      <a href="<?= h(a_url(['p' => 'routers'])) ?>" title="Access points online / total"><b><?= $navCnt['r_on'] ?>/<?= $navCnt['r_all'] ?></b><small>Access points</small></a>
       <a href="<?= h(a_url(['p' => 'orders', 'status' => 'paid'])) ?>" title="Portal payments paid today"><b><?= number_format($navCnt['paid_today']) ?></b><small>Paid today</small></a>
     </div>
   </div>
@@ -1846,7 +1848,7 @@ case 'dashboard':
       <?= $card('All users\' available balances', money($abT), implode(' • ', $abP) . ' • ' . number_format($abN) . ' user(s) with a balance', 'wallet', a_url(['p' => 'sellers', 'sort' => 'balance'])) ?>
       <?= $card('Sellers', number_format($st['sellers']), $st['sellers_act'] . ' active • ' . $st['new_week'] . ' new users this week', 'store', a_url(['p' => 'sellers'])) ?>
       <?= $card('Clients (paying phones)', number_format($st['clients']), $st['clients_today'] . ' paid today', 'mobile-screen', a_url(['p' => 'clients'])) ?>
-      <?= $card('Routers online', $st['online'] . ' / ' . $st['routers'], $st['stopped'] . ' hotspot(s) stopped', 'wifi', a_url(['p' => 'routers'])) ?>
+      <?= $card('Access points online', $st['online'] . ' / ' . $st['routers'], $st['stopped'] . ' hotspot(s) stopped', 'wifi', a_url(['p' => 'routers'])) ?>
       <?= $card('Live sessions', number_format($navCnt['live']), number_format($st['vav']) . ' vouchers unused • ' . number_format($st['vact']) . ' in use', 'signal', a_url(['p' => 'sessions'])) ?>
     </div>
     <?php // v1.7 — whole platform: this month / last month / all time (index.php v7.7 Earnings::periods)
@@ -1863,7 +1865,7 @@ case 'dashboard':
                       ['Platform earnings (commission + withdrawal fees)', fn($v, $k) => $APp ? '<b>' . money($APp[$k]['total']) . '</b>' : '—'],
                       ['Mobile money payments', fn($v, $k) => number_format($v['payments'])], ['Vouchers used', fn($v, $k) => number_format($v['vouchers_used'])], ['Vouchers generated', fn($v, $k) => number_format($v['vouchers_made'])],
                       ['WiFi sessions', fn($v, $k) => number_format($v['sessions'])], ['Customer devices', fn($v, $k) => number_format($v['customers'])], ['Data used', fn($v, $k) => h(fmtBytes($v['bytes']))],
-                      ['Online hours', fn($v, $k) => number_format($v['hours'], 1)], ['Vouchers compensated (router outages)', fn($v, $k) => number_format($v['comp_vouchers']) . ($v['comp_minutes'] ? ' <span class="mut small">(' . number_format($v['comp_minutes']) . ' min)</span>' : '')]] as [$rl, $rf]): ?>
+                      ['Online hours', fn($v, $k) => number_format($v['hours'], 1)], ['Vouchers compensated (access point outages)', fn($v, $k) => number_format($v['comp_vouchers']) . ($v['comp_minutes'] ? ' <span class="mut small">(' . number_format($v['comp_minutes']) . ' min)</span>' : '')]] as [$rl, $rf]): ?>
         <tr><td class="ps-3 small"><?= h($rl) ?></td><?php foreach (array_keys($APc) as $k): ?><td class="text-end"><?= $rf($AP[$k], $k) ?></td><?php endforeach; ?></tr>
       <?php endforeach; ?></tbody></table></div></div>
     <?php endif; ?>
@@ -2107,7 +2109,7 @@ case 'earnings':
 // ------------------------------------------------------------ SEARCH
 case 'search':
     $q = a_str('q', 80); $L = a_like($q);
-    ?><form class="d-flex gap-2 mb-3" method="GET"><input type="hidden" name="p" value="search"><input name="q" class="form-control" value="<?= h($q) ?>" placeholder="Username, name, phone, email, voucher code, payment ref, MAC, router…" autofocus><button class="btn btn-primary">Search</button></form><?php
+    ?><form class="d-flex gap-2 mb-3" method="GET"><input type="hidden" name="p" value="search"><input name="q" class="form-control" value="<?= h($q) ?>" placeholder="Username, name, phone, email, voucher code, payment ref, MAC, access point…" autofocus><button class="btn btn-primary">Search</button></form><?php
     if (mb_strlen($q) < 2) { echo '<div class="mut">Type at least 2 characters.</div>'; break; }
     $macQ = normMac($q);
     $sec = [
@@ -2115,7 +2117,7 @@ case 'search':
         'Clients' => a_rows("SELECT phone, COUNT(*) n, MAX(created_at) last_at FROM hs_orders WHERE phone LIKE ? GROUP BY phone ORDER BY last_at DESC LIMIT 25", 's', $L),
         'Vouchers' => a_rows("SELECT v.id, v.code, v.status, v.batch, v.sold_to_phone, u.username FROM hs_vouchers v LEFT JOIN users u ON u.id=v.seller_id WHERE v.code LIKE ? OR v.sold_to_phone LIKE ? OR v.batch LIKE ? OR v.last_mac LIKE ? ORDER BY v.id DESC LIMIT 25", 'ssss', $L, $L, $L, $macQ !== '' ? $macQ : $L),
         'Payments' => a_rows("SELECT o.id, o.order_ref, o.phone, o.amount, o.status, o.created_at, u.username FROM hs_orders o LEFT JOIN users u ON u.id=o.seller_id WHERE o.order_ref LIKE ? OR o.phone LIKE ? OR o.gateway_ref LIKE ? OR o.sp_transid LIKE ? OR o.client_mac LIKE ? ORDER BY o.id DESC LIMIT 25", 'sssss', $L, $L, $L, $L, $macQ !== '' ? $macQ : $L),
-        'Routers' => a_rows("SELECT d.id, d.device_name, d.ap_mac, d.ssid, d.nas_id, u.username FROM hs_devices d LEFT JOIN users u ON u.id=d.user_id WHERE d.device_name LIKE ? OR d.ap_mac LIKE ? OR d.ssid LIKE ? OR d.nas_id LIKE ? OR d.omada_nas_id LIKE ? OR d.location LIKE ? LIMIT 25", 'ssssss', $L, $macQ !== '' ? $macQ : $L, $L, $L, $L, $L),
+        'Access points' => a_rows("SELECT d.id, d.device_name, d.ap_mac, d.ssid, d.nas_id, u.username FROM hs_devices d LEFT JOIN users u ON u.id=d.user_id WHERE d.device_name LIKE ? OR d.ap_mac LIKE ? OR d.ssid LIKE ? OR d.nas_id LIKE ? OR d.omada_nas_id LIKE ? OR d.location LIKE ? LIMIT 25", 'ssssss', $L, $macQ !== '' ? $macQ : $L, $L, $L, $L, $L),
         'Sessions' => a_rows("SELECT s.id, s.username, s.mac, s.ip, s.status, s.started_at, u.username seller FROM hs_sessions s LEFT JOIN users u ON u.id=s.seller_id WHERE s.mac LIKE ? OR s.ip LIKE ? OR s.username LIKE ? ORDER BY s.id DESC LIMIT 25", 'sss', $macQ !== '' ? $macQ : $L, $L, $L),
     ];
     $any = false;
@@ -2126,7 +2128,7 @@ case 'search':
         elseif ($name === 'Clients') { $href = a_url(['p' => 'client', 'phone' => $r['phone']]); $txt = '<b class="mono">' . h($r['phone']) . '</b> <span class="mut">' . (int)$r['n'] . ' payment(s) • last ' . a_ago($r['last_at']) . '</span>'; }
         elseif ($name === 'Vouchers') { $href = a_url(['p' => 'vouchers', 'q' => $r['code']]); $txt = '<b class="mono">' . h($r['code']) . '</b> ' . a_badge($r['status']) . ' <span class="mut">' . h($r['username']) . ' • batch ' . h($r['batch']) . ($r['sold_to_phone'] ? ' • ' . h($r['sold_to_phone']) : '') . '</span>'; }
         elseif ($name === 'Payments') { $href = a_url(['p' => 'order', 'id' => $r['id']]); $txt = '<b class="mono">' . h($r['order_ref']) . '</b> ' . a_badge($r['status']) . ' ' . money($r['amount']) . ' <span class="mut">' . h($r['phone']) . ' • ' . h($r['username']) . ' • ' . a_dt($r['created_at']) . '</span>'; }
-        elseif ($name === 'Routers') { $href = a_url(['p' => 'routers', 'q' => $r['ap_mac']]); $txt = '<b>' . h($r['device_name']) . '</b> <span class="mono mut">' . h($r['ap_mac']) . '</span> <span class="mut">' . h($r['ssid']) . ' • ' . h($r['username']) . '</span>'; }
+        elseif ($name === 'Access points') { $href = a_url(['p' => 'routers', 'q' => $r['ap_mac']]); $txt = '<b>' . h($r['device_name']) . '</b> <span class="mono mut">' . h($r['ap_mac']) . '</span> <span class="mut">' . h($r['ssid']) . ' • ' . h($r['username']) . '</span>'; }
         else { $href = a_url(['p' => 'sessions', 'state' => 'all', 'q' => $r['mac']]); $txt = '<span class="mono">' . h($r['mac']) . '</span> ' . a_badge($r['status']) . ' <span class="mut">' . h($r['username']) . ' • ' . h($r['ip']) . ' • ' . h($r['seller']) . ' • ' . a_dt($r['started_at']) . '</span>'; } ?>
         <a class="list-group-item list-group-item-action bg-transparent" href="<?= h($href) ?>"><?= $txt ?></a>
       <?php endforeach; ?></div></div>
@@ -2158,7 +2160,7 @@ case 'users':
         <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#userModal" data-title="Add user" data-fill='{"id":0,"user_type":"seller","status":"active","sms_enabled":1,"email_enabled":1}'><i class="fa-solid fa-user-plus me-1"></i>Add user</button></div>
     </div>
     <div class="small mut mb-2"><i class="fa-solid fa-wallet me-1"></i>Sum of all available balances (all users): <b><?= money((float)a_val("SELECT COALESCE(SUM(balance),0) FROM users")) ?></b></div>
-    <div class="card"><div class="table-responsive"><table class="table table-hover"><thead><tr><th class="ps-3">User</th><th>Contact</th><th>Type</th><th>Status</th><th>Balance</th><th>Routers</th><th>Last login</th><th>Joined</th><th class="text-end pe-3">Actions</th></tr></thead><tbody>
+    <div class="card"><div class="table-responsive"><table class="table table-hover"><thead><tr><th class="ps-3">User</th><th>Contact</th><th>Type</th><th>Status</th><th>Balance</th><th>Access points</th><th>Last login</th><th>Joined</th><th class="text-end pe-3">Actions</th></tr></thead><tbody>
     <?php foreach ($list as $u): $self = (int)$u['id'] === $uidA; ?>
       <tr><td class="ps-3"><?= a_userLink($u['id'], $u['username']) ?><div class="small mut"><?= h($u['full_name']) ?></div></td>
         <td class="small"><span class="mono"><?= h($u['phone']) ?></span><div class="mut"><?= h($u['email']) ?></div></td>
@@ -2205,7 +2207,7 @@ case 'user':
       </div></div></div>
     <div class="row g-3 mb-3">
       <?php foreach ([['Withdrawable (Sonic Pesa)', money($u['balance']), 'wallet'], ['Earned (net)', money($E['total']), 'coins'], ['Voucher cash (in shop)', money($E['vouchers']), 'store'], ['This month', money($E['month']), 'chart-line'], ['Withdrawn', money($E['withdrawn']), 'money-bill-transfer'],
-                      ['Routers', $nums['routers'], 'wifi'], ['Packages', $nums['pk'], 'box'], ['Unused vouchers', $nums['vav'], 'ticket'], ['Live sessions', $nums['live'], 'signal']] as [$k, $v, $ic]): ?>
+                      ['Access points', $nums['routers'], 'wifi'], ['Packages', $nums['pk'], 'box'], ['Unused vouchers', $nums['vav'], 'ticket'], ['Live sessions', $nums['live'], 'signal']] as [$k, $v, $ic]): ?>
         <div class="col-6 col-lg-3"><div class="card stat"><i class="ic fa-solid fa-<?= $ic ?>"></i><div class="k"><?= h($k) ?></div><div class="v text-body-emphasis"><?= is_int($v) ? number_format($v) : $v ?></div></div></div>
       <?php endforeach; ?>
     </div>
@@ -2273,7 +2275,7 @@ case 'user':
     </div>
     <?php
     $tabs = [
-        'routers' => ['Routers', a_rows("SELECT * FROM hs_devices WHERE user_id=? ORDER BY id DESC LIMIT 50", 'i', $id)],
+        'routers' => ['Access points', a_rows("SELECT * FROM hs_devices WHERE user_id=? ORDER BY id DESC LIMIT 50", 'i', $id)],
         'packages' => ['Packages', a_rows("SELECT * FROM hs_packages WHERE seller_id=? ORDER BY sort_order, id LIMIT 50", 'i', $id)],
         'orders' => ['Portal payments', a_rows("SELECT * FROM hs_orders WHERE seller_id=? ORDER BY id DESC LIMIT 50", 'i', $id)],
         'vouchers' => ['Vouchers', a_rows("SELECT v.*, p.name pname FROM hs_vouchers v LEFT JOIN hs_packages p ON p.id=v.package_id WHERE v.seller_id=? ORDER BY v.id DESC LIMIT 50", 'i', $id)],
@@ -2284,9 +2286,9 @@ case 'user':
     ?>
     <ul class="nav nav-tabs mb-0" role="tablist"><?php $first = true; foreach ($tabs as $k => [$label, $list]): ?><li class="nav-item"><button class="nav-link<?= $first ? ' active' : '' ?>" data-bs-toggle="tab" data-bs-target="#t-<?= $k ?>" type="button"><?= h($label) ?> <span class="badge text-bg-secondary"><?= count($list) ?></span></button></li><?php $first = false; endforeach; ?></ul>
     <div class="tab-content card border-top-0 rounded-top-0 mb-3">
-      <div class="tab-pane fade show active table-responsive" id="t-routers"><table class="table table-sm table-hover"><thead><tr><th class="ps-3">Router</th><th>MAC</th><th>SSID</th><th>Status</th><th>Last seen</th></tr></thead><tbody>
+      <div class="tab-pane fade show active table-responsive" id="t-routers"><table class="table table-sm table-hover"><thead><tr><th class="ps-3">Access point</th><th>MAC</th><th>SSID</th><th>Status</th><th>Last seen</th></tr></thead><tbody>
         <?php foreach ($tabs['routers'][1] as $d): ?><tr><td class="ps-3"><?= h($d['device_name']) ?><div class="small mut"><?= h($d['location']) ?></div></td><td class="mono"><?= h($d['ap_mac']) ?></td><td><?= h($d['ssid']) ?></td><td><?= a_badge(a_isOnline($d) ? 'online' : 'offline') ?> <?= (int)$d['is_active'] ? '' : a_badge('stopped') ?></td><td class="small mut"><?= a_ago($d['last_seen']) ?></td></tr><?php endforeach; ?>
-        </tbody></table><div class="p-2"><a class="small" href="<?= h(a_url(['p' => 'routers', 'seller' => $id])) ?>">Manage routers →</a></div></div>
+        </tbody></table><div class="p-2"><a class="small" href="<?= h(a_url(['p' => 'routers', 'seller' => $id])) ?>">Manage access points →</a></div></div>
       <div class="tab-pane fade table-responsive" id="t-packages"><table class="table table-sm table-hover"><thead><tr><th class="ps-3">Package</th><th>Price</th><th>Time</th><th>Speed</th><th>Portal</th><th>Active</th></tr></thead><tbody>
         <?php foreach ($tabs['packages'][1] as $p): ?><tr><td class="ps-3"><?= h($p['name']) ?></td><td><?= money($p['price']) ?></td><td><?= h(a_mins((int)$p['duration_minutes'])) ?> <span class="mut small"><?= h($p['time_mode']) ?></span></td><td class="small"><?= (float)$p['speed_down_mbps'] ?>/<?= (float)$p['speed_up_mbps'] ?> Mbps</td><td><?= (int)$p['show_on_portal'] ? '✓' : '—' ?></td><td><?= (int)$p['is_active'] ? '✓' : '—' ?></td></tr><?php endforeach; ?>
         </tbody></table><div class="p-2"><a class="small" href="<?= h(a_url(['p' => 'packages', 'seller' => $id])) ?>">Manage packages →</a></div></div>
@@ -2308,7 +2310,7 @@ case 'user':
     </div>
     <?php if (!$self): ?>
     <div class="card border-danger-subtle"><div class="card-header text-danger"><i class="fa-solid fa-triangle-exclamation me-2"></i>Delete account</div><div class="card-body">
-      <p class="small mb-2">Deletes <b><?= h($u['username']) ?></b> together with their routers, packages, vouchers and Omada controllers. Payments, transactions and withdrawals stay in the records. This cannot be undone — download a backup first (System &amp; backup).</p>
+      <p class="small mb-2">Deletes <b><?= h($u['username']) ?></b> together with their access points, packages, vouchers and Omada controllers. Payments, transactions and withdrawals stay in the records. This cannot be undone — download a backup first (System &amp; backup).</p>
       <?= a_form('user_delete', ['id' => $id], 'Delete ' . $u['username'] . ' permanently?', 'd-flex flex-wrap gap-2') ?><input name="confirm_name" class="form-control form-control-sm" style="max-width:240px" placeholder="Type <?= h($u['username']) ?> to confirm" required><button class="btn btn-sm btn-danger"><i class="fa-solid fa-trash me-1"></i>Delete permanently</button></form>
     </div></div>
     <?php endif; ?>
@@ -2337,11 +2339,11 @@ case 'sellers':
     <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
       <form class="filters d-flex flex-wrap gap-2" method="GET"><input type="hidden" name="p" value="sellers">
         <input name="q" class="form-control form-control-sm" placeholder="Seller name / phone" value="<?= h($q) ?>">
-        <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()"><?= a_opts(['total' => 'Sort: all-time sales', 'month' => 'Sort: sales this month', 'balance' => 'Sort: withdrawable balance', 'routers' => 'Sort: routers', 'live' => 'Sort: live users', 'new' => 'Sort: newest'], $sort) ?></select>
+        <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()"><?= a_opts(['total' => 'Sort: all-time sales', 'month' => 'Sort: sales this month', 'balance' => 'Sort: withdrawable balance', 'routers' => 'Sort: access points', 'live' => 'Sort: live users', 'new' => 'Sort: newest'], $sort) ?></select>
         <button class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-filter"></i></button></form>
       <button class="btn btn-sm btn-primary ms-auto" data-bs-toggle="modal" data-bs-target="#userModal" data-title="Add seller" data-fill='{"id":0,"user_type":"seller","status":"active","sms_enabled":1,"email_enabled":1}'><i class="fa-solid fa-user-plus me-1"></i>Add seller</button>
     </div>
-    <div class="card"><div class="table-responsive"><table class="table table-hover"><thead><tr><th class="ps-3">Seller</th><th>Status</th><th>Routers</th><th>Packages</th><th>Unused vouchers</th><th>Live</th><th>Sales (month)</th><th>Sales (all)</th><th title="Sonic Pesa earnings that can be withdrawn — voucher cash is kept in the shop">Withdrawable</th><th class="pe-3"></th></tr></thead><tbody>
+    <div class="card"><div class="table-responsive"><table class="table table-hover"><thead><tr><th class="ps-3">Seller</th><th>Status</th><th>Access points</th><th>Packages</th><th>Unused vouchers</th><th>Live</th><th>Sales (month)</th><th>Sales (all)</th><th title="Sonic Pesa earnings that can be withdrawn — voucher cash is kept in the shop">Withdrawable</th><th class="pe-3"></th></tr></thead><tbody>
     <?php foreach ($list as $u): ?><tr>
       <td class="ps-3"><?= a_userLink($u['id'], $u['username']) ?><div class="small mut"><?= h($u['full_name']) ?> • <span class="mono"><?= h($u['phone']) ?></span></div></td>
       <td><?= a_badge($u['status']) ?><?= (int)$u['pend'] ? ' <span class="badge text-bg-warning" title="Payments waiting">' . (int)$u['pend'] . ' waiting</span>' : '' ?><?= (int)($u['billing_locked'] ?? 0) ? ' <span class="badge text-bg-danger" title="Locked: unpaid voucher commission"><i class="fa-solid fa-lock"></i></span>' : '' ?></td>
@@ -2417,7 +2419,7 @@ case 'client':
     <div class="card mb-3"><div class="card-header">Vouchers</div><div class="table-responsive"><table class="table table-sm table-hover"><thead><tr><th class="ps-3">Code</th><th>Seller</th><th>Package</th><th>Status</th><th>Time left</th><th>WiFi name</th><th>First used</th></tr></thead><tbody>
       <?php foreach ($vouchers as $v): ?><tr><td class="ps-3 mono"><a href="<?= h(a_url(['p' => 'vouchers', 'q' => $v['code']])) ?>"><?= h($v['code']) ?></a></td><td><?= h($v['username']) ?></td><td><?= h($v['pname']) ?></td><td><?= a_badge($v['status']) ?></td><td><?= in_array($v['status'], ['active', 'available', 'sold'], true) ? h(fmtSecs(Vouchers::remainingSeconds($v))) : '—' ?></td><td class="small"><?= h(($v['ssid_lock'] ?? '') ?: '—') ?></td><td class="small mut"><?= a_dt($v['first_used_at']) ?></td></tr><?php endforeach; if (!$vouchers): ?><tr><td colspan="7" class="ps-3 mut">—</td></tr><?php endif; ?>
     </tbody></table></div></div>
-    <div class="card"><div class="card-header">WiFi sessions</div><div class="table-responsive"><table class="table table-sm table-hover"><thead><tr><th class="ps-3">Device</th><th>Router</th><th>Seller</th><th>Status</th><th>Started</th><th>Time</th><th>Data</th></tr></thead><tbody>
+    <div class="card"><div class="card-header">WiFi sessions</div><div class="table-responsive"><table class="table table-sm table-hover"><thead><tr><th class="ps-3">Device</th><th>Access point</th><th>Seller</th><th>Status</th><th>Started</th><th>Time</th><th>Data</th></tr></thead><tbody>
       <?php foreach ($sessions as $s): ?><tr><td class="ps-3 mono small"><?= h($s['mac']) ?><div class="mut"><?= h($s['ip']) ?></div></td><td><?= h($s['device_name']) ?></td><td><?= h($s['seller']) ?></td><td><?= a_badge($s['status']) ?></td><td class="small mut"><?= a_dt($s['started_at']) ?></td><td><?= h(fmtSecs((int)$s['session_time'])) ?></td><td><?= h(fmtBytes((int)$s['bytes_in'] + (int)$s['bytes_out'])) ?></td></tr><?php endforeach; if (!$sessions): ?><tr><td colspan="7" class="ps-3 mut">—</td></tr><?php endif; ?>
     </tbody></table></div></div>
     <?php break;
@@ -2447,13 +2449,13 @@ case 'routers':
         <select name="state" class="form-select form-select-sm"><?= a_opts(['online' => 'Online', 'offline' => 'Offline', 'stopped' => 'Hotspot stopped'], $state, 'Any state') ?></select>
         <select name="type" class="form-select form-select-sm"><?= a_opts(array_map(fn($b) => $b['name'], RouterModels::BRANDS), $rt, 'Any type') ?></select>
         <button class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-filter"></i></button></form>
-      <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-primary" href="index.php?page=routers&amp;add=1"><i class="fa-solid fa-plus me-1"></i>Add router</a>
+      <div class="ms-auto d-flex flex-wrap gap-2"><a class="btn btn-sm btn-primary" href="index.php?page=routers&amp;add=1"><i class="fa-solid fa-plus me-1"></i>Add access point</a>
         <?= a_btn('routers_sync', [], '<i class="fa-solid fa-rotate me-1"></i>Sync status (Omada + Ruijie)', 'btn-outline-primary') ?>
         <a class="btn btn-sm btn-outline-secondary" href="index.php?page=all_routers"><i class="fa-solid fa-up-right-from-square me-1"></i>Setup on website</a></div>
     </div>
     <ul class="nav nav-pills mb-3 flex-wrap"><li class="nav-item"><a class="nav-link<?= $rt === '' ? ' active' : '' ?>" href="<?= h(a_url(['p' => 'routers', 'q' => $q, 'seller' => $sl ?: null, 'state' => $state])) ?>">All types <span class="badge text-bg-secondary"><?= array_sum($rtCnt) ?></span></a></li>
       <?php foreach (RouterModels::BRANDS as $tk => $tb): ?><li class="nav-item"><a class="nav-link<?= $rt === $tk ? ' active' : '' ?>" href="<?= h(a_url(['p' => 'routers', 'type' => $tk, 'q' => $q, 'seller' => $sl ?: null, 'state' => $state])) ?>"><i class="fa-solid fa-<?= h($tb['icon']) ?> me-1"></i><?= h($tb['name']) ?> <span class="badge text-bg-secondary"><?= $rtCnt[$tk] ?></span><?= $tk === 'mikrotik' ? ' <span class="badge text-bg-warning">soon</span>' : '' ?></a></li><?php endforeach; ?></ul>
-    <div class="card"><div class="table-responsive"><table class="table table-hover"><thead><tr><th class="ps-3">Router</th><th>Owner</th><th>SSID / place</th><th>Status</th><th>Users</th><th>Last seen</th><th>RADIUS NAS</th><th class="text-end pe-3">Actions</th></tr></thead><tbody>
+    <div class="card"><div class="table-responsive"><table class="table table-hover"><thead><tr><th class="ps-3">Access point</th><th>Owner</th><th>SSID / place</th><th>Status</th><th>Users</th><th>Last seen</th><th>RADIUS NAS</th><th class="text-end pe-3">Actions</th></tr></thead><tbody>
     <?php foreach ($list as $d): $on = a_isOnline($d); $dt = a_rtype($d); $isRj = $dt === 'ruijie'; $isCd = $dt === 'cudy'; ?>
       <tr><td class="ps-3"><b><?= h($d['device_name']) ?></b> <?= a_rtypeBadge($dt) ?><div class="small mut"><span class="mono"><?= h($d['ap_mac']) ?></span> • <?= h(trim(($d['mbrand'] ?? '') . ' ' . ($d['mmodel'] ?? $d['model']))) ?><?= $isRj && (string)$d['model'] !== '' && $d['model'] !== ($d['mmodel'] ?? '') ? ' (' . h($d['model']) . ')' : '' ?><?= $d['omada_sn'] ? ' • S/N <span class="mono">' . h($d['omada_sn']) . '</span>' : '' ?></div></td>
         <td><?= a_userLink($d['user_id'], $d['username']) ?></td><td class="small"><?= h($d['ssid'] ?: '—') ?><?php $xs = array_values(array_filter(json_decode((string)($d['extra_ssids'] ?? ''), true) ?: [], fn($x) => is_array($x) && trim((string)($x['name'] ?? '')) !== '')); if ($xs): ?><div class="text-info" title="Extra WiFi names (each one is paid separately when Pay per WiFi name is on)">+ <?= h(implode(', ', array_map(fn($x) => (string)$x['name'], $xs))) ?></div><?php endif; ?><div class="mut"><?= h($d['location']) ?></div></td>
@@ -2467,27 +2469,27 @@ case 'routers':
             <li><?= a_form('router_check', ['id' => $d['id']], '', '') ?><button class="dropdown-item"><i class="fa-solid fa-stethoscope me-2"></i>Health check</button></form></li>
             <?php if ($isCd): ?><li><a class="dropdown-item" href="<?= h(class_exists('CudyRouter') ? CudyRouter::cloudUrl() : 'https://cloud.cudy.com') ?>" target="_blank" rel="noopener"><i class="fa-solid fa-cloud me-2"></i>Open Cudy Cloud</a></li>
             <?php elseif ($isRj): ?><li><?= a_form('router_setup', ['id' => $d['id']], '', '') ?><button class="dropdown-item"><i class="fa-solid fa-satellite-dish me-2"></i>Ruijie Cloud sync</button></form></li>
-            <?php else: ?><li><?= a_form('router_setup', ['id' => $d['id']], 'Run Omada setup (RADIUS profile, portal, SSID) for this router now?', '') ?><button class="dropdown-item"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Omada setup / repair</button></form></li><?php endif; ?>
+            <?php else: ?><li><?= a_form('router_setup', ['id' => $d['id']], 'Run Omada setup (RADIUS profile, portal, SSID) for this access point now?', '') ?><button class="dropdown-item"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Omada setup / repair</button></form></li><?php endif; ?>
             <li><a class="dropdown-item" href="index.php?page=hotspot&amp;id=<?= (int)$d['id'] ?>"><i class="fa-solid fa-<?= $isRj || $isCd ? 'sliders' : 'plug' ?> me-2"></i><?= $isCd ? 'Cudy settings sheet' : ($isRj ? 'Ruijie settings sheet' : 'Hotspot page') ?></a></li>
-            <?php if (class_exists('Report')): /* v1.12 */ ?><li><a class="dropdown-item" href="index.php?page=reports&amp;type=router&amp;id=<?= (int)$d['id'] ?>&amp;period=30d"><i class="fa-solid fa-chart-column me-2"></i>Router report</a></li>
-              <?php if (class_exists('ReportPdf')): /* v1.15 */ ?><li><a class="dropdown-item" href="index.php?export=report_pdf&amp;type=router&amp;id=<?= (int)$d['id'] ?>&amp;period=30d"><i class="fa-solid fa-file-pdf me-2"></i>Router report (PDF)</a></li><?php endif; ?>
+            <?php if (class_exists('Report')): /* v1.12 */ ?><li><a class="dropdown-item" href="index.php?page=reports&amp;type=router&amp;id=<?= (int)$d['id'] ?>&amp;period=30d"><i class="fa-solid fa-chart-column me-2"></i>Access point report</a></li>
+              <?php if (class_exists('ReportPdf')): /* v1.15 */ ?><li><a class="dropdown-item" href="index.php?export=report_pdf&amp;type=router&amp;id=<?= (int)$d['id'] ?>&amp;period=30d"><i class="fa-solid fa-file-pdf me-2"></i>Access point report (PDF)</a></li><?php endif; ?>
             <li><a class="dropdown-item" href="index.php?page=map&amp;pick=<?= (int)$d['id'] ?>"><i class="fa-solid fa-map-location-dot me-2"></i><?= isset($d['latitude']) && $d['latitude'] !== null ? 'Show on map' : 'Place on map' ?></a></li><?php endif; ?>
             <li><a class="dropdown-item" href="<?= h(a_url(['p' => 'sessions', 'device' => $d['id']])) ?>"><i class="fa-solid fa-signal me-2"></i>Live sessions</a></li>
             <li><a class="dropdown-item" href="<?= h(a_url(['p' => 'logs', 'tab' => 'radius', 'q' => $d['ap_mac']])) ?>"><i class="fa-solid fa-list me-2"></i>RADIUS log</a></li>
             <li><hr class="dropdown-divider"></li>
-            <li><?= a_form('router_delete', ['id' => $d['id']], 'Delete router ' . $d['device_name'] . '? Its RADIUS passwords stop working.', '') ?><button class="dropdown-item text-danger"><i class="fa-solid fa-trash me-2"></i>Delete</button></form></li>
+            <li><?= a_form('router_delete', ['id' => $d['id']], 'Delete access point ' . $d['device_name'] . '? Its RADIUS passwords stop working.', '') ?><button class="dropdown-item text-danger"><i class="fa-solid fa-trash me-2"></i>Delete</button></form></li>
           </ul></div></td></tr>
-    <?php endforeach; if (!$list): ?><tr><td colspan="8" class="p-4 text-center mut">No routers found.</td></tr><?php endif; ?>
+    <?php endforeach; if (!$list): ?><tr><td colspan="8" class="p-4 text-center mut">No access points found.</td></tr><?php endif; ?>
     </tbody></table></div></div><?= $pager ?>
     <div class="modal fade" id="routerModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><?= a_form('router_save', ['id' => 0], '', '') ?>
-      <div class="modal-header"><h5 class="modal-title">Edit router</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-header"><h5 class="modal-title">Edit access point</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
       <div class="modal-body row g-2">
         <div class="col-12"><label class="form-label small">Name</label><input name="device_name" class="form-control" required maxlength="100"></div>
         <div class="col-6"><label class="form-label small">SSID</label><input name="ssid" class="form-control" maxlength="64"></div>
         <div class="col-6"><label class="form-label small">Location</label><input name="location" class="form-control" maxlength="255"></div>
         <div class="col-12"><label class="form-label small">Serial number (S/N — Omada S/N or Ruijie Cloud SN)</label><input name="omada_sn" class="form-control mono" maxlength="32"></div>
         <div class="col-12"><label class="form-label small">Lipa info (shown on the portal)</label><input name="lipa_info" class="form-control" maxlength="255"></div>
-        <div class="col-12"><label class="form-label small">Owner (seller)</label><select name="user_id" class="form-select"><?= a_sellerOptions(0, false) ?></select><div class="form-text">Moving a router to another seller unlinks it from the old seller's packages.</div></div>
+        <div class="col-12"><label class="form-label small">Owner (seller)</label><select name="user_id" class="form-select"><?= a_sellerOptions(0, false) ?></select><div class="form-text">Moving an access point to another seller unlinks it from the old seller's packages.</div></div>
       </div><div class="modal-footer"><button class="btn btn-primary">Save</button></div></form></div></div></div>
     <?php break;
 
@@ -2496,12 +2498,12 @@ case 'controllers':
     $list = a_rows("SELECT c.*, u.username, (SELECT COUNT(*) FROM hs_devices d WHERE d.controller_id=c.id) devs FROM hs_controllers c LEFT JOIN users u ON u.id=c.user_id ORDER BY c.id DESC LIMIT 300");
     ?>
     <div class="d-flex mb-3"><div class="small mut">Controllers the sellers connected (Omada Open API). Keys and adoption are managed on the website.</div><a class="btn btn-sm btn-outline-secondary ms-auto" href="index.php?page=controller"><i class="fa-solid fa-up-right-from-square me-1"></i>Controller page</a></div>
-    <div class="card"><div class="table-responsive"><table class="table table-hover"><thead><tr><th class="ps-3">Controller</th><th>Owner</th><th>Address</th><th>API keys</th><th>Routers</th><th>Last OK</th><th>Last error</th><th class="pe-3"></th></tr></thead><tbody>
+    <div class="card"><div class="table-responsive"><table class="table table-hover"><thead><tr><th class="ps-3">Controller</th><th>Owner</th><th>Address</th><th>API keys</th><th>Access points</th><th>Last OK</th><th>Last error</th><th class="pe-3"></th></tr></thead><tbody>
     <?php foreach ($list as $c): ?><tr><td class="ps-3"><b><?= h($c['name']) ?></b><div class="small mut"><?= h($c['ctype']) ?> <?= h($c['controller_ver']) ?> <?= isset($c['conn_mode']) ? '• ' . h($c['conn_mode']) . ($c['last_via'] ? '/' . h($c['last_via']) : '') : '' ?></div></td>
       <td><?= a_userLink($c['user_id'], $c['username']) ?></td><td class="small mono"><?= h($c['base_url']) ?><div class="mut"><?= h($c['inform_url']) ?></div></td>
       <td><?= ($c['client_id'] ?? '') !== '' ? a_badge('active') : '<span class="badge text-bg-secondary">none</span>' ?></td><td><?= (int)$c['devs'] ?></td>
       <td class="small mut"><?= a_ago($c['last_ok']) ?></td><td class="small text-danger" style="max-width:260px"><?= h($c['last_error']) ?></td>
-      <td class="pe-3"><?= a_btn('ctrl_delete', ['id' => $c['id']], '<i class="fa-solid fa-trash"></i>', 'btn-outline-danger', 'Remove controller ' . $c['name'] . '? Routers stay but are unlinked.') ?></td></tr>
+      <td class="pe-3"><?= a_btn('ctrl_delete', ['id' => $c['id']], '<i class="fa-solid fa-trash"></i>', 'btn-outline-danger', 'Remove controller ' . $c['name'] . '? Access points stay but are unlinked.') ?></td></tr>
     <?php endforeach; if (!$list): ?><tr><td colspan="8" class="p-4 text-center mut">No controllers.</td></tr><?php endif; ?></tbody></table></div></div>
     <?php break;
 
@@ -2514,14 +2516,14 @@ case 'models':
     ?>
     <ul class="nav nav-pills mb-3 flex-wrap"><li class="nav-item"><a class="nav-link<?= $mt === '' ? ' active' : '' ?>" href="<?= h(a_url(['p' => 'models'])) ?>">All types</a></li>
       <?php foreach (RouterModels::BRANDS as $tk => $tb): ?><li class="nav-item"><a class="nav-link<?= $mt === $tk ? ' active' : '' ?>" href="<?= h(a_url(['p' => 'models', 'type' => $tk])) ?>"><i class="fa-solid fa-<?= h($tb['icon']) ?> me-1"></i><?= h($tb['name']) ?> <span class="badge text-bg-secondary"><?= (int)($mtCnt[$tk] ?? 0) ?></span></a></li><?php endforeach; ?></ul>
-    <div class="d-flex mb-3"><div class="small mut">Sellers choose the router TYPE first, then one of its active models (Routers → Add router). The type comes from the code: <span class="mono">omada-…</span>, <span class="mono">ruijie-…</span>, <span class="mono">mikrotik-…</span> (MikroTik is coming soon — keep its models inactive).</div>
+    <div class="d-flex mb-3"><div class="small mut">Sellers choose the access point TYPE first, then one of its active models (Access Points → Add access point). The type comes from the code: <span class="mono">omada-…</span>, <span class="mono">ruijie-…</span>, <span class="mono">mikrotik-…</span> (MikroTik is coming soon — keep its models inactive).</div>
       <button class="btn btn-sm btn-primary ms-auto" data-bs-toggle="modal" data-bs-target="#modelModal" data-fill='{"id":0,"is_active":1,"kind":"access_point","icon":"wifi"}'><i class="fa-solid fa-plus me-1"></i>Add model</button></div>
-    <div class="card"><div class="table-responsive"><table class="table table-hover"><thead><tr><th class="ps-3">Model</th><th>Type</th><th>Code</th><th>Kind</th><th>Routers</th><th>Active</th><th>Order</th><th class="pe-3"></th></tr></thead><tbody>
+    <div class="card"><div class="table-responsive"><table class="table table-hover"><thead><tr><th class="ps-3">Model</th><th>Type</th><th>Code</th><th>Kind</th><th>Access points</th><th>Active</th><th>Order</th><th class="pe-3"></th></tr></thead><tbody>
     <?php foreach ($list as $m): ?><tr><td class="ps-3"><i class="fa-solid fa-<?= h($m['icon']) ?> me-2 text-primary"></i><b><?= h($m['brand'] . ' ' . $m['model']) ?></b><div class="small mut"><?= h($m['description']) ?></div></td><td><?= a_rtypeBadge(RouterModels::brandOf($m)) ?></td><td class="mono small"><?= h($m['code']) ?></td><td><?= h($m['kind']) ?></td><td><?= (int)$m['devs'] ?></td><td><?= (int)$m['is_active'] ? a_badge('active') : a_badge('inactive') ?></td><td><?= (int)$m['sort_order'] ?></td>
       <td class="pe-3 text-nowrap"><button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#modelModal" data-fill="<?= a_json(['id' => (int)$m['id'], 'code' => $m['code'], 'brand' => $m['brand'], 'model' => $m['model'], 'kind' => $m['kind'], 'description' => $m['description'], 'icon' => $m['icon'], 'is_active' => (int)$m['is_active'], 'sort_order' => (int)$m['sort_order']]) ?>"><i class="fa-solid fa-pen"></i></button>
         <?= a_btn('model_delete', ['id' => $m['id']], '<i class="fa-solid fa-trash"></i>', 'btn-outline-danger', 'Delete this model?') ?></td></tr><?php endforeach; ?></tbody></table></div></div>
     <div class="modal fade" id="modelModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><?= a_form('model_save', ['id' => 0], '', '') ?>
-      <div class="modal-header"><h5 class="modal-title">Router model</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-header"><h5 class="modal-title">Access point model</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
       <div class="modal-body row g-2">
         <div class="col-6"><label class="form-label small">Brand</label><input name="brand" class="form-control" required></div><div class="col-6"><label class="form-label small">Model</label><input name="model" class="form-control" required></div>
         <div class="col-6"><label class="form-label small">Code (unique)</label><input name="code" class="form-control mono" required placeholder="omada-eap225 / ruijie-eg105g"></div><div class="col-6"><label class="form-label small">Kind</label><input name="kind" class="form-control"></div>
@@ -2548,7 +2550,7 @@ case 'ruijie':
     <div class="row g-3 mb-3">
       <?= a_card('Ruijie Cloud', $rcOk ? 'Connected' : 'Not set', $rcOk ? h((string)parse_url($rc['base'], PHP_URL_HOST)) : 'add App ID + Secret below', 'satellite-dish') ?>
       <?= a_card('Cloud devices', number_format(count($rjCloud)), $rjOn . ' online', 'tower-cell') ?>
-      <?= a_card('Ruijie routers', number_format(count($rjRouters)), count(array_filter($rjRouters, fn($d) => a_isOnline($d))) . ' online', 'wifi', a_url(['p' => 'routers', 'type' => 'ruijie'])) ?>
+      <?= a_card('Ruijie access points', number_format(count($rjRouters)), count(array_filter($rjRouters, fn($d) => a_isOnline($d))) . ' online', 'wifi', a_url(['p' => 'routers', 'type' => 'ruijie'])) ?>
       <?= a_card('Last sync', getSetting('ruijie_synced_at') !== '' ? h(a_ago(getSetting('ruijie_synced_at'))) : '—', 'last OK ' . (getSetting('ruijie_last_ok') !== '' ? h(a_ago(getSetting('ruijie_last_ok'))) : '—'), 'clock-rotate-left') ?>
     </div>
     <div class="row g-3 mb-3">
@@ -2566,9 +2568,9 @@ case 'ruijie':
           <div class="col-md-6"><label class="form-label small">Connection route</label><select name="conn" class="form-select form-select-sm"><?= a_opts(['auto' => 'Automatic (direct, RADIUS box relay if the hosting blocks it)', 'direct' => 'Direct from the website', 'relay' => 'Via the RADIUS server relay'], $rc['conn']) ?></select>
             <div class="form-text">RADIUS relay: <?= OmadaRelay::alive() ? '<span class="text-success">online</span>' : '<span class="mut">offline</span>' ?></div></div>
           <div class="col-12"><hr class="my-1"></div>
-          <div class="col-md-9"><label class="form-label small">Default captive portal login URL for every Ruijie router (empty = automatic)</label><input name="login_tpl" class="form-control form-control-sm mono" maxlength="500" value="<?= h(getSetting('ruijie_login_tpl')) ?>" placeholder="http://{gw_address}:{gw_port}/login"></div>
+          <div class="col-md-9"><label class="form-label small">Default captive portal login URL for every Ruijie access point (empty = automatic)</label><input name="login_tpl" class="form-control form-control-sm mono" maxlength="500" value="<?= h(getSetting('ruijie_login_tpl')) ?>" placeholder="http://{gw_address}:{gw_port}/login"></div>
           <div class="col-md-3"><label class="form-label small">Method</label><select name="login_method" class="form-select form-select-sm"><?= a_opts(['POST' => 'POST', 'GET' => 'GET'], getSetting('ruijie_login_method', 'POST')) ?></select></div>
-          <div class="col-12 form-text mt-0">Placeholders: {gw_address} {gw_port} {nasip} {ip} {mac} {ssid} {url} or any parameter the gateway sends. Each router can override it on its Hotspot page.</div>
+          <div class="col-12 form-text mt-0">Placeholders: {gw_address} {gw_port} {nasip} {ip} {mac} {ssid} {url} or any parameter the gateway sends. Each access point can override it on its Hotspot page.</div>
           <div class="col-12"><button class="btn btn-primary btn-sm"><i class="fa-solid fa-floppy-disk me-1"></i>Save (and test)</button></div>
         </form>
         <div class="d-flex flex-wrap gap-2 mt-3">
@@ -2580,7 +2582,7 @@ case 'ruijie':
       </div></div></div>
       <div class="col-xl-5"><div class="card h-100"><div class="card-header"><i class="fa-solid fa-route me-2"></i>How Ruijie works here</div><div class="card-body small">
         <ol class="ps-3 mb-3">
-          <li class="mb-1">Seller: Routers → Add router → <b>Ruijie / Reyee</b> → model → MAC, S/N, WiFi name.</li>
+          <li class="mb-1">Seller: Access Points → Add access point → <b>Ruijie / Reyee</b> → model → MAC, S/N, WiFi name.</li>
           <li class="mb-1">Hotspot page: copy RADIUS server IP, ports 1812 / 1813, the <b>Shared Key</b> and the <b>Auth Server URL</b> (<span class="mono">index.php?rj=KEY</span>) into Ruijie Cloud → Captive Portal → External (WISPr, Auth Type RADIUS, PAP).</li>
           <li class="mb-1">Phone joins the WiFi → portal → pays (Sonic Pesa) or uses a voucher → gateway asks the RADIUS server → online.</li>
           <li>Accounting, kick and block work like Omada (Disconnect on port 3799).</li></ol>
@@ -2588,25 +2590,25 @@ case 'ruijie':
         <div class="mt-3">RADIUS server IP: <span class="mono"><?= h(getSetting('radius_server_ip') ?: 'not set') ?></span> • RADIUS box: <?= (int)getSetting('radius_server_seen', '0') > time() - 180 ? a_badge('online') : a_badge('offline') ?></div>
       </div></div></div>
     </div>
-    <div class="card mb-3"><div class="card-header"><i class="fa-solid fa-tower-cell me-2"></i>Ruijie routers on the platform (<?= count($rjRouters) ?>)</div><div class="table-responsive"><table class="table table-hover"><thead><tr><th class="ps-3">Router</th><th>Owner</th><th>Ruijie Cloud</th><th>Last RADIUS login</th><th>Portal reached</th><th class="pe-3 text-end"></th></tr></thead><tbody>
+    <div class="card mb-3"><div class="card-header"><i class="fa-solid fa-tower-cell me-2"></i>Ruijie access points on the platform (<?= count($rjRouters) ?>)</div><div class="table-responsive"><table class="table table-hover"><thead><tr><th class="ps-3">Access point</th><th>Owner</th><th>Ruijie Cloud</th><th>Last RADIUS login</th><th>Portal reached</th><th class="pe-3 text-end"></th></tr></thead><tbody>
       <?php foreach ($rjRouters as $d): [$bl] = Device::omadaBadge($d['omada_status']); ?>
         <tr><td class="ps-3"><b><?= h($d['device_name']) ?></b> <?= a_badge(a_isOnline($d) ? 'online' : 'offline') ?><?= (int)$d['is_active'] ? '' : ' ' . a_badge('stopped') ?><div class="small mut"><?= h($d['model'] ?: $d['mmodel']) ?> • <span class="mono"><?= h($d['ap_mac']) ?></span><?= $d['omada_sn'] ? ' • S/N <span class="mono">' . h($d['omada_sn']) . '</span>' : '' ?> • <?= h($d['ssid'] ?: '—') ?></div></td>
           <td><?= a_userLink($d['user_id'], $d['username']) ?></td>
           <td class="small"><?= $d['omada_status'] ? h($bl) : '<span class="mut">' . ($rcOk ? 'waiting for sync' : 'not connected') . '</span>' ?><?= $d['omada_ip'] ? '<div class="mut mono">' . h($d['omada_ip']) . ' • FW ' . h($d['omada_fw']) . '</div>' : '' ?></td>
           <td class="small mut"><?= a_ago($d['radius_last_auth']) ?></td><td class="small mut"><?= a_ago($d['portal_seen_at']) ?></td>
           <td class="pe-3 text-end text-nowrap"><a class="btn btn-sm btn-outline-secondary" href="index.php?page=hotspot&amp;id=<?= (int)$d['id'] ?>" title="Settings sheet"><i class="fa-solid fa-sliders"></i></a> <?= a_btn('router_check', ['id' => $d['id']], '<i class="fa-solid fa-stethoscope"></i>', 'btn-outline-info', '', 'Health check') ?></td></tr>
-      <?php endforeach; if (!$rjRouters): ?><tr><td colspan="6" class="p-4 text-center mut">No Ruijie routers yet — <a href="index.php?page=routers&amp;add=1&amp;brand=ruijie">add one</a>.</td></tr><?php endif; ?>
+      <?php endforeach; if (!$rjRouters): ?><tr><td colspan="6" class="p-4 text-center mut">No Ruijie access points yet — <a href="index.php?page=routers&amp;add=1&amp;brand=ruijie">add one</a>.</td></tr><?php endif; ?>
     </tbody></table></div></div>
     <div class="card"><div class="card-header d-flex flex-wrap gap-2 align-items-center"><span><i class="fa-solid fa-satellite-dish me-2"></i>Devices in Ruijie Cloud (<?= number_format(count($rjCloud)) ?>)</span>
       <form class="ms-auto" method="GET"><input type="hidden" name="p" value="ruijie"><input name="q" class="form-control form-control-sm" placeholder="SN, MAC, name, project, IP" value="<?= h($q) ?>"></form></div>
-      <div class="table-responsive"><table class="table table-hover"><thead><tr><th class="ps-3">Device</th><th>Status</th><th>IP / firmware</th><th>Project</th><th class="pe-3">Router on this system</th></tr></thead><tbody>
+      <div class="table-responsive"><table class="table table-hover"><thead><tr><th class="ps-3">Device</th><th>Status</th><th>IP / firmware</th><th>Project</th><th class="pe-3">Access point on this system</th></tr></thead><tbody>
       <?php foreach ($rjList as $x): $lk = $rjBySn[(string)$x['sn']] ?? ($x['mac'] ? ($rjByMac[(string)$x['mac']] ?? null) : null); ?>
         <tr><td class="ps-3"><b><?= h($x['name'] ?: $x['sn']) ?></b><div class="small mut"><?= h($x['model']) ?><?= $x['dclass'] ? ' • ' . h($x['dclass']) : '' ?> • S/N <span class="mono"><?= h($x['sn']) ?></span><?= $x['mac'] ? ' • <span class="mono">' . h($x['mac']) . '</span>' : '' ?></div></td>
           <td><?= a_badge((int)$x['online'] ? 'online' : 'offline') ?><?= !(int)$x['online'] && $x['offline_at'] ? '<div class="small mut">since ' . h(a_dt($x['offline_at'], 'd M H:i')) . '</div>' : '' ?></td>
           <td class="small mono"><?= h($x['ip'] ?: '—') ?><?= $x['wan_ip'] ? ' / ' . h($x['wan_ip']) : '' ?><div class="mut">FW <?= h($x['fw'] ?: '—') ?></div></td>
           <td class="small"><?= h($x['group_name'] ?: $x['group_id']) ?> • <?= (int)$x['clients'] ?> <i class="fa-solid fa-users"></i></td>
           <td class="pe-3 small"><?php if ($lk): ?><a href="index.php?page=hotspot&amp;id=<?= (int)$lk['id'] ?>"><?= h($lk['device_name']) ?></a> • <?= h($lk['username']) ?>
-            <?php else: ?><a class="btn btn-sm btn-outline-success" href="index.php?<?= h(http_build_query(['page' => 'routers', 'add' => 1, 'model' => RouterModels::RUIJIE_ANY, 'prefill_name' => $x['name'] ?: $x['model'], 'prefill_mac' => $x['mac'] ? dashMac((string)$x['mac']) : '', 'prefill_sn' => $x['sn'], 'prefill_model' => $x['model']])) ?>"><i class="fa-solid fa-plus me-1"></i>Add as router</a><?php endif; ?></td></tr>
+            <?php else: ?><a class="btn btn-sm btn-outline-success" href="index.php?<?= h(http_build_query(['page' => 'routers', 'add' => 1, 'model' => RouterModels::RUIJIE_ANY, 'prefill_name' => $x['name'] ?: $x['model'], 'prefill_mac' => $x['mac'] ? dashMac((string)$x['mac']) : '', 'prefill_sn' => $x['sn'], 'prefill_model' => $x['model']])) ?>"><i class="fa-solid fa-plus me-1"></i>Add as access point</a><?php endif; ?></td></tr>
       <?php endforeach; if (!$rjList): ?><tr><td colspan="5" class="p-4 text-center mut"><?= $rcOk ? 'No devices (press Sync now).' : 'Connect Ruijie Cloud above to see its devices.' ?></td></tr><?php endif; ?>
       </tbody></table></div></div><?= $pager ?>
     <?php break;
@@ -2653,8 +2655,8 @@ case 'visitors':
         <?php $i++; endforeach; ?></svg></div></div>
     <ul class="nav nav-pills mb-3 flex-wrap"><?php foreach ($perL as $k => $l): ?><li class="nav-item"><a class="nav-link<?= $per === $k ? ' active' : '' ?>" href="<?= h(a_url(['p' => 'visitors', 'period' => $k, 'q' => $q, 'seller' => $sl ?: null, 'device' => $dv ?: null])) ?>"><?= h($l) ?></a></li><?php endforeach; ?></ul>
     <div class="row g-3 mb-3">
-      <div class="col-xl-7"><div class="card h-100"><div class="card-header"><i class="fa-solid fa-wifi me-2"></i>Per router — <?= h($perL[$per]) ?></div><div class="table-responsive" style="max-height:440px"><table class="table table-sm table-hover"><thead><tr><th class="ps-3">Router</th><th>Owner</th><th>Unique</th><th class="pe-3">Visits</th></tr></thead><tbody>
-        <?php foreach ($byDev as $id => $r): $d = $devRows[$id] ?? null; ?><tr><td class="ps-3"><?php if ($d): ?><a href="<?= h(a_url(['p' => 'visitors', 'period' => $per, 'device' => $id])) ?>"><b><?= h($d['device_name']) ?></b></a> <?= a_rtypeBadge(a_rtype($d)) ?><div class="small mut mono"><?= h($d['ap_mac']) ?></div><?php else: ?><span class="mut">unknown router</span><?php endif; ?></td>
+      <div class="col-xl-7"><div class="card h-100"><div class="card-header"><i class="fa-solid fa-wifi me-2"></i>Per access point — <?= h($perL[$per]) ?></div><div class="table-responsive" style="max-height:440px"><table class="table table-sm table-hover"><thead><tr><th class="ps-3">Access point</th><th>Owner</th><th>Unique</th><th class="pe-3">Visits</th></tr></thead><tbody>
+        <?php foreach ($byDev as $id => $r): $d = $devRows[$id] ?? null; ?><tr><td class="ps-3"><?php if ($d): ?><a href="<?= h(a_url(['p' => 'visitors', 'period' => $per, 'device' => $id])) ?>"><b><?= h($d['device_name']) ?></b></a> <?= a_rtypeBadge(a_rtype($d)) ?><div class="small mut mono"><?= h($d['ap_mac']) ?></div><?php else: ?><span class="mut">unknown access point</span><?php endif; ?></td>
           <td class="small"><?= $d ? a_userLink($d['user_id'], $d['username']) : '—' ?></td><td><b><?= number_format($r['u']) ?></b></td><td class="pe-3"><?= number_format($r['v']) ?></td></tr><?php endforeach; ?>
         <?php if (!$byDev): ?><tr><td colspan="4" class="p-4 text-center mut">No visitors in this period.</td></tr><?php endif; ?></tbody></table></div></div></div>
       <div class="col-xl-5"><div class="card h-100"><div class="card-header"><i class="fa-solid fa-store me-2"></i>Per seller — <?= h($perL[$per]) ?></div><div class="table-responsive" style="max-height:440px"><table class="table table-sm table-hover"><thead><tr><th class="ps-3">Seller</th><th>Unique</th><th class="pe-3">Visits</th></tr></thead><tbody>
@@ -2663,11 +2665,11 @@ case 'visitors':
     </div>
     <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
       <form class="filters d-flex flex-wrap gap-2" method="GET"><input type="hidden" name="p" value="visitors"><input type="hidden" name="period" value="<?= h($per) ?>">
-        <input name="q" class="form-control form-control-sm" placeholder="MAC, router, seller, WiFi name, IP" value="<?= h($q) ?>">
+        <input name="q" class="form-control form-control-sm" placeholder="MAC, access point, seller, WiFi name, IP" value="<?= h($q) ?>">
         <select name="seller" class="form-select form-select-sm"><?= a_sellerOptions($sl) ?></select>
         <button class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-filter"></i></button></form>
-      <?php if ($dv): ?><a class="btn btn-sm btn-outline-secondary" href="<?= h(a_url(['p' => 'visitors', 'period' => $per])) ?>"><i class="fa-solid fa-xmark me-1"></i>All routers</a><?php endif; ?></div>
-    <div class="card"><div class="table-responsive"><table class="table table-hover"><thead><tr><th class="ps-3">Phone (MAC)</th><th>Router</th><th>WiFi name</th><th>First visit</th><th>Last visit</th><th>Visits</th><th class="pe-3">Paid orders</th></tr></thead><tbody>
+      <?php if ($dv): ?><a class="btn btn-sm btn-outline-secondary" href="<?= h(a_url(['p' => 'visitors', 'period' => $per])) ?>"><i class="fa-solid fa-xmark me-1"></i>All access points</a><?php endif; ?></div>
+    <div class="card"><div class="table-responsive"><table class="table table-hover"><thead><tr><th class="ps-3">Phone (MAC)</th><th>Access point</th><th>WiFi name</th><th>First visit</th><th>Last visit</th><th>Visits</th><th class="pe-3">Paid orders</th></tr></thead><tbody>
       <?php foreach ($list as $r): ?><tr><td class="ps-3 mono"><?= h($r['mac']) ?><div class="small mut"><?= h(strtoupper((string)$r['vendor'])) ?><?= $r['ip'] ? ' • ' . h($r['ip']) : '' ?></div></td>
         <td class="small"><?= $r['device_name'] ? h($r['device_name']) : '—' ?><div><?= a_userLink($r['seller_id'], $r['username']) ?></div></td><td class="small"><?= h($r['ssid'] ?: '—') ?></td>
         <td class="small mut text-nowrap"><?= a_dt($r['first_seen']) ?></td><td class="small text-nowrap"><?= a_dt($r['last_seen']) ?><div class="mut"><?= a_ago($r['last_seen']) ?></div></td>
@@ -2878,7 +2880,7 @@ case 'packages':
     <div class="card"><div class="table-responsive"><table class="table table-hover"><thead><tr><th class="ps-3">Package</th><th>Seller</th><th>Price</th><th>Time</th><th>Data</th><th>Speed ↓/↑</th><th>Devices</th><th>Valid</th><th>Unused</th><th>Sold online</th><th>Portal</th><th>Active</th><th class="pe-3"></th></tr></thead><tbody>
     <?php foreach ($list as $p):
         $mins = (int)$p['duration_minutes']; $unit = $mins % 1440 === 0 ? 'd' : ($mins % 60 === 0 ? 'h' : 'm'); $dur = $unit === 'd' ? $mins / 1440 : ($unit === 'h' ? $mins / 60 : $mins); ?>
-      <tr><td class="ps-3"><b><?= h($p['name']) ?></b><div class="small mut"><?= h($p['description']) ?><?= $p['device_name'] ? ' • ' . h($p['device_name']) : ' • all routers' ?></div></td>
+      <tr><td class="ps-3"><b><?= h($p['name']) ?></b><div class="small mut"><?= h($p['description']) ?><?= $p['device_name'] ? ' • ' . h($p['device_name']) : ' • all access points' ?></div></td>
         <td><?= a_userLink($p['seller_id'], $p['username']) ?></td><td><b><?= money($p['price']) ?></b></td><td><?= h(a_mins($mins)) ?><div class="small mut"><?= h($p['time_mode']) ?></div></td>
         <td><?= (int)$p['data_limit_mb'] ? (int)$p['data_limit_mb'] . ' MB' : '∞' ?></td><td class="small"><?= (float)$p['speed_down_mbps'] ?>/<?= (float)$p['speed_up_mbps'] ?></td><td><?= (int)$p['max_devices'] ?></td><td><?= (int)$p['validity_days'] ?> d</td>
         <td><a href="<?= h(a_url(['p' => 'vouchers', 'pkg' => $p['id']])) ?>"><?= (int)$p['vav'] ?></a></td><td><?= (int)$p['sold'] ?></td>
@@ -2892,7 +2894,7 @@ case 'packages':
       <div class="modal-header"><h5 class="modal-title">Package</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
       <div class="modal-body row g-2">
         <div class="col-md-6"><label class="form-label small">Seller *</label><select name="seller_id" class="form-select" required onchange="pkgDevs(this.form)"><option value="">— choose —</option><?= a_sellerOptions(0, false) ?></select></div>
-        <div class="col-md-6"><label class="form-label small">Router</label><select name="device_id" class="form-select"><option value="0">All the seller's routers</option><?php foreach ($devs as $d): ?><option value="<?= (int)$d['id'] ?>" data-seller="<?= (int)$d['user_id'] ?>"><?= h($d['device_name'] . ' — ' . $d['ap_mac']) ?></option><?php endforeach; ?></select></div>
+        <div class="col-md-6"><label class="form-label small">Access point</label><select name="device_id" class="form-select"><option value="0">All the seller's access points</option><?php foreach ($devs as $d): ?><option value="<?= (int)$d['id'] ?>" data-seller="<?= (int)$d['user_id'] ?>"><?= h($d['device_name'] . ' — ' . $d['ap_mac']) ?></option><?php endforeach; ?></select></div>
         <div class="col-md-8"><label class="form-label small">Name *</label><input name="name" class="form-control" required maxlength="100" placeholder="1 hour"></div>
         <div class="col-md-4"><label class="form-label small">Price (<?= h(CURRENCY) ?>)</label><input name="price" type="number" step="1" min="0" class="form-control" required></div>
         <div class="col-12"><label class="form-label small">Description</label><input name="description" class="form-control" maxlength="255"></div>
@@ -3006,7 +3008,7 @@ case 'sessions':
     <form class="filters d-flex flex-wrap gap-2 mb-3" method="GET"><input type="hidden" name="p" value="sessions"><input type="hidden" name="state" value="<?= h($state) ?>">
       <input name="q" class="form-control form-control-sm" placeholder="MAC, IP or voucher code" value="<?= h($q) ?>"><select name="seller" class="form-select form-select-sm"><?= a_sellerOptions($sl) ?></select>
       <button class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-filter"></i></button></form>
-    <div class="card"><div class="table-responsive"><table class="table table-sm table-hover"><thead><tr><th class="ps-3">Voucher / user</th><th>Seller</th><th>Router</th><th>Device</th><th>Started</th><th>Online</th><th>Data</th><th><?= $state === 'active' ? 'Left' : 'Ended' ?></th><th class="text-end pe-3"></th></tr></thead><tbody>
+    <div class="card"><div class="table-responsive"><table class="table table-sm table-hover"><thead><tr><th class="ps-3">Voucher / user</th><th>Seller</th><th>Access point</th><th>Device</th><th>Started</th><th>Online</th><th>Data</th><th><?= $state === 'active' ? 'Left' : 'Ended' ?></th><th class="text-end pe-3"></th></tr></thead><tbody>
     <?php foreach ($list as $s): $isA = $s['status'] === 'active'; ?>
       <tr><td class="ps-3 mono"><?= h($s['code'] ?: $s['username']) ?> <?= $isA ? '' : a_badge($s['status']) ?></td><td><?= a_userLink($s['seller_id'], $s['seller']) ?></td><td class="small"><?= h($s['device_name'] ?: $s['nas_id']) ?></td>
         <td class="small mono"><?= h($s['mac']) ?><div class="mut"><?= h($s['ip']) ?></div></td><td class="small mut"><?= a_dt($s['started_at']) ?></td>
@@ -3015,7 +3017,7 @@ case 'sessions':
         <td class="text-end pe-3 text-nowrap"><?php if ($isA): ?>
           <?= a_btn('session_disconnect', ['id' => $s['id']], '<i class="fa-solid fa-plug-circle-xmark"></i>', 'btn-outline-warning', 'Disconnect this device?', 'Disconnect') ?>
           <?= a_btn('session_block', ['id' => $s['id']], '<i class="fa-solid fa-ban"></i>', 'btn-outline-danger', 'Block device ' . $s['mac'] . ' at this seller?', 'Block device') ?>
-          <?= a_btn('session_close', ['id' => $s['id']], '<i class="fa-solid fa-broom"></i>', 'btn-outline-secondary', 'Mark this session closed (use for ghost sessions the router never ended)?', 'Mark closed') ?>
+          <?= a_btn('session_close', ['id' => $s['id']], '<i class="fa-solid fa-broom"></i>', 'btn-outline-secondary', 'Mark this session closed (use for ghost sessions the access point never ended)?', 'Mark closed') ?>
         <?php endif; ?></td></tr>
     <?php endforeach; if (!$list): ?><tr><td colspan="9" class="p-4 text-center mut">No sessions.</td></tr><?php endif; ?>
     </tbody></table></div></div><?= $pager ?>
@@ -3216,7 +3218,7 @@ case 'notifications':
 // ------------------------------------------------------------ LOGS
 case 'logs':
     $tab = a_str('tab', 12) ?: 'activity'; $q = a_str('q', 60); $L = a_like($q);
-    $tabs = ['activity' => 'Activity', 'admin' => 'Admin actions', 'radius' => 'RADIUS', 'payments' => 'Payment events', 'dae' => 'Disconnect queue', 'provision' => 'Router setup', 'jobs' => 'Omada relay jobs', 'errors' => 'Server errors'];
+    $tabs = ['activity' => 'Activity', 'admin' => 'Admin actions', 'radius' => 'RADIUS', 'payments' => 'Payment events', 'dae' => 'Disconnect queue', 'provision' => 'Access point setup', 'jobs' => 'Omada relay jobs', 'errors' => 'Server errors'];
     ?>
     <ul class="nav nav-pills mb-3 flex-wrap"><?php foreach ($tabs as $k => $l): ?><li class="nav-item"><a class="nav-link<?= $tab === $k ? ' active' : '' ?>" href="<?= h(a_url(['p' => 'logs', 'tab' => $k])) ?>"><?= h($l) ?></a></li><?php endforeach; ?></ul>
     <?php if ($tab !== 'errors'): ?><form class="filters d-flex gap-2 mb-3" method="GET"><input type="hidden" name="p" value="logs"><input type="hidden" name="tab" value="<?= h($tab) ?>"><input name="q" class="form-control form-control-sm" placeholder="Search" value="<?= h($q) ?>"><button class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-filter"></i></button></form><?php endif; ?>
@@ -3254,7 +3256,7 @@ case 'logs':
         $wh = '1=1'; $tp = ''; $pa = [];
         if ($q !== '') { $wh = '(p.action LIKE ? OR p.phase LIKE ? OR p.message LIKE ? OR d.device_name LIKE ?)'; $tp = 'ssss'; $pa = [$L, $L, $L, $L]; }
         [$off, $pager] = a_pager((int)a_val("SELECT COUNT(*) FROM hs_provision_runs p LEFT JOIN hs_devices d ON d.id=p.device_id WHERE $wh", $tp, ...$pa), 50);
-        echo '<table class="table table-sm table-hover"><thead><tr><th class="ps-3">When</th><th>Router</th><th>Seller</th><th>Action</th><th>Phase</th><th class="pe-3">Message</th></tr></thead><tbody>';
+        echo '<table class="table table-sm table-hover"><thead><tr><th class="ps-3">When</th><th>Access point</th><th>Seller</th><th>Action</th><th>Phase</th><th class="pe-3">Message</th></tr></thead><tbody>';
         foreach (a_rows("SELECT p.*, d.device_name, u.username FROM hs_provision_runs p LEFT JOIN hs_devices d ON d.id=p.device_id LEFT JOIN users u ON u.id=p.user_id WHERE $wh ORDER BY p.id DESC LIMIT $off, 50", $tp, ...$pa) as $r)
             echo '<tr><td class="ps-3 small mut text-nowrap">' . a_dt($r['created_at'], 'd M H:i:s') . '</td><td>' . h($r['device_name']) . '</td><td>' . a_userLink($r['user_id'], $r['username']) . '</td><td class="small">' . h($r['action']) . '</td><td>' . a_badge($r['phase']) . '</td><td class="small pe-3">' . h($r['message']) . '</td></tr>';
     } elseif ($tab === 'jobs') {
@@ -3278,7 +3280,7 @@ case 'logs':
 // ------------------------------------------------------------ SETTINGS
 // ------------------------------------------------------------ ROUTER OUTAGES (v1.7 — index.php v7.7 outage compensation)
 case 'outages':
-    if (!class_exists('Outage') || !Outage::ready() || !a_has('hs_outages')) { echo '<div class="alert alert-warning">Router outage compensation needs <b>index.php v7.7</b> or newer (database schema v29). Upload it and open the website once.</div>'; break; }
+    if (!class_exists('Outage') || !Outage::ready() || !a_has('hs_outages')) { echo '<div class="alert alert-warning">Access point outage compensation needs <b>index.php v7.7</b> or newer (database schema v29). Upload it and open the website once.</div>'; break; }
     $q = a_str('q', 60); $sl = a_int('seller'); $os = a_str('status', 12);
     $w = ['1=1']; $tp = ''; $pa = [];
     if ($q !== '') { $w[] = '(d.device_name LIKE ? OR d.ap_mac LIKE ? OR u.username LIKE ?)'; $tp .= 'sss'; array_push($pa, a_like($q), a_like($q), a_like($q)); }
@@ -3300,14 +3302,14 @@ case 'outages':
         <div class="col-6 col-lg-3"><div class="card stat"><i class="ic fa-solid fa-<?= $ic ?>"></i><div class="k"><?= h($k) ?></div><div class="v text-body-emphasis"><?= is_int($v) ? number_format($v) : h($v) ?></div></div></div>
       <?php endforeach; ?>
     </div>
-    <div class="alert alert-info small"><i class="fa-solid fa-circle-info me-1"></i>When a router goes offline while customers are online, the time that runs while it is offline is given back automatically to every customer with a time-based voucher as soon as the router comes back
+    <div class="alert alert-info small"><i class="fa-solid fa-circle-info me-1"></i>When an access point goes offline while customers are online, the time that runs while it is offline is given back automatically to every customer with a time-based voucher as soon as the access point comes back
       (minimum <?= (int)ceil(Outage::minSeconds() / 60) ?> min, maximum <?= (int)(Outage::maxSeconds() / 3600) ?> h — <a href="<?= h(a_url(['p' => 'settings'])) ?>#features">settings</a>). Compensation is <b><?= Outage::enabled() ? 'ON' : 'OFF' ?></b>.
-      All time: <?= number_format((int)($ost['all_v'] ?? 0)) ?> voucher(s), <?= number_format((int)($ost['all_m'] ?? 0)) ?> minute(s) given back. "Close + compensate now" ends an outage at once (router known to be back).</div>
-    <form class="filters d-flex flex-wrap gap-2 mb-3" method="GET"><input type="hidden" name="p" value="outages"><input name="q" class="form-control form-control-sm" style="max-width:240px" placeholder="Router, MAC or seller" value="<?= h($q) ?>">
+      All time: <?= number_format((int)($ost['all_v'] ?? 0)) ?> voucher(s), <?= number_format((int)($ost['all_m'] ?? 0)) ?> minute(s) given back. "Close + compensate now" ends an outage at once (access point known to be back).</div>
+    <form class="filters d-flex flex-wrap gap-2 mb-3" method="GET"><input type="hidden" name="p" value="outages"><input name="q" class="form-control form-control-sm" style="max-width:240px" placeholder="Access Point, MAC or seller" value="<?= h($q) ?>">
       <select name="seller" class="form-select form-select-sm" style="max-width:220px"><?= a_sellerOptions($sl) ?></select>
       <select name="status" class="form-select form-select-sm" style="max-width:200px"><option value="">All statuses</option><?php foreach (['open' => 'Offline now', 'compensated' => 'Compensated', 'none' => 'No compensation needed'] as $k => $l): ?><option value="<?= $k ?>" <?= $os === $k ? 'selected' : '' ?>><?= h($l) ?></option><?php endforeach; ?></select>
       <button class="btn btn-sm btn-primary">Filter</button></form>
-    <div class="card"><div class="table-responsive"><table class="table table-sm table-hover"><thead><tr><th class="ps-3">Router</th><th>Seller</th><th>Offline at</th><th>Back at</th><th>Duration</th><th class="text-end">Users</th><th class="text-end">Given back</th><th>Status</th><th class="pe-3"></th></tr></thead><tbody>
+    <div class="card"><div class="table-responsive"><table class="table table-sm table-hover"><thead><tr><th class="ps-3">Access point</th><th>Seller</th><th>Offline at</th><th>Back at</th><th>Duration</th><th class="text-end">Users</th><th class="text-end">Given back</th><th>Status</th><th class="pe-3"></th></tr></thead><tbody>
     <?php foreach ($list as $o): $open = in_array($o['status'], ['open', 'closing'], true); ?>
       <tr><td class="ps-3"><a href="index.php?page=hotspot&amp;id=<?= (int)$o['device_id'] ?>#outages" target="_blank"><?= h($o['device_name'] ?: '#' . $o['device_id']) ?></a><div class="small mut mono"><?= h((string)$o['ap_mac']) ?></div></td>
         <td><?= a_userLink($o['seller_id'], $o['username']) ?></td><td class="small"><?= a_dt($o['started_at']) ?></td>
@@ -3317,7 +3319,7 @@ case 'outages':
         <td class="text-end small"><?= (int)$o['compensated'] ?> voucher(s)<?= (int)$o['minutes'] ? '<div class="mut">' . number_format((int)$o['minutes']) . ' min' . ((int)$o['reactivated'] ? ' • ' . (int)$o['reactivated'] . ' re-activated' : '') . '</div>' : '' ?></td>
         <td><span class="badge text-bg-<?= $open ? 'danger' : ($o['status'] === 'compensated' ? 'success' : 'secondary') ?>"><?= h(['open' => 'Offline', 'closing' => 'Compensating…', 'compensated' => 'Compensated', 'none' => 'No compensation'][$o['status']] ?? $o['status']) ?></span></td>
         <td class="pe-3 text-nowrap"><?= $o['status'] === 'open' ? a_btn('outage_close', ['id' => $o['id']], '<i class="fa-solid fa-clock-rotate-left me-1"></i>Close + compensate now', 'btn-outline-success', 'Close this outage now and give the customers their lost time back?') : '' ?></td></tr>
-    <?php endforeach; if (!$list): ?><tr><td colspan="9" class="p-4 text-center mut">No router outage recorded.</td></tr><?php endif; ?>
+    <?php endforeach; if (!$list): ?><tr><td colspan="9" class="p-4 text-center mut">No access point outage recorded.</td></tr><?php endif; ?>
     </tbody></table></div></div><?= $pager ?>
     <?php break;
 
@@ -3378,6 +3380,8 @@ case 'settings':
           <div class="col-md-6"><label class="form-label small">Site name</label><input name="site_name" class="form-control form-control-sm" value="<?= h(getSetting('site_name', SITE_NAME)) ?>"></div>
           <div class="col-md-6"><label class="form-label small">“Want this system?” contact phone</label><input name="sales_contact_phone" class="form-control form-control-sm mono" value="<?= h(salesContactPhone()) ?>"></div>
           <div class="col-md-4"><label class="form-label small">Commission % on Sonic Pesa sales</label><input name="platform_commission_percent" type="number" step="0.1" min="0" max="100" class="form-control form-control-sm" value="<?= h(getSetting('platform_commission_percent', '0')) ?>"></div>
+          <div class="col-md-4"><label class="form-label small">Platform withdrawal fee %</label><input name="wd_platform_fee_pct" type="number" step="0.1" min="0" max="50" class="form-control form-control-sm" value="<?= h(rtrim(rtrim(number_format(wdPlatformFeePct(), 2, '.', ''), '0'), '.')) ?>"><div class="form-text">0 = sellers pay only the Sonic Pesa fee.</div></div>   <!-- v1.18 -->
+          <div class="col-md-4"><label class="form-label small">Sonic Pesa payout fee %</label><input name="wd_sonic_fee_pct" type="number" step="0.1" min="0" max="50" class="form-control form-control-sm" value="<?= h(rtrim(rtrim(number_format(wdSonicFeePct(), 2, '.', ''), '0'), '.')) ?>"><div class="form-text">Total fee for sellers: <?= h(rtrim(rtrim(number_format(withdrawalFeePercent(), 2), '0'), '.')) ?>%</div></div>
           <div class="col-md-4"><label class="form-label small">Minimum withdrawal (<?= h(CURRENCY) ?>)</label><input name="min_withdrawal" type="number" min="0" class="form-control form-control-sm" value="<?= h(getSetting('min_withdrawal', '5000')) ?>"></div>
           <div class="col-md-4"><label class="form-label small">Voucher code length</label><input name="voucher_length" type="number" min="6" max="12" class="form-control form-control-sm" value="<?= h(getSetting('voucher_length', '8')) ?>"></div>
           <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="allow_registration" value="1" id="areg" <?= getSetting('allow_registration', '1') === '1' ? 'checked' : '' ?>><label class="form-check-label small" for="areg">Allow new sellers to register on the website</label></div></div>
@@ -3403,7 +3407,7 @@ case 'settings':
         <?php if (($le = getSetting('sp_last_push_error')) !== ''): ?><div class="alert alert-danger small mt-3 mb-0" style="word-break:break-word"><b>Last USSD push error:</b> <?= h($le) ?></div><?php endif; ?>
       </div></div></div>
       <?php // v1.7 — index.php v7.7 → v7.8.1 settings ?>
-      <div class="col-12" id="features"><div class="card mb-3"><div class="card-header"><i class="fa-solid fa-shield-halved me-2"></i>Anti-sharing · voucher QR · router outages · pre-auth IP ranges</div><div class="card-body">
+      <div class="col-12" id="features"><div class="card mb-3"><div class="card-header"><i class="fa-solid fa-shield-halved me-2"></i>Anti-sharing · voucher QR · access point outages · pre-auth IP ranges</div><div class="card-body">
         <?php if (!function_exists('antiShareOn') || !class_exists('Outage')): ?><div class="alert alert-warning small">These settings need <b>index.php v7.8.1</b> or newer.</div><?php endif; ?>
         <?= a_form('feat_save', [], '', 'row g-3') ?>
           <div class="col-lg-6"><div class="p-3 rounded-3 h-100" style="border:1px dashed var(--line)">
@@ -3414,19 +3418,19 @@ case 'settings':
             <select name="qr_mode" class="form-select form-select-sm"><?php foreach (['both' => 'Both: 1) WiFi QR (joins the WiFi) + 2) login QR', 'wifi' => 'WiFi QR only (phone\'s WiFi scanner)', 'auto' => 'Login QR only (connects automatically)'] as $k => $l): ?><option value="<?= $k ?>" <?= getSetting('voucher_qr_mode', 'both') === $k ? 'selected' : '' ?>><?= h($l) ?></option><?php endforeach; ?></select>
           </div></div>
           <div class="col-lg-6"><div class="p-3 rounded-3 h-100" style="border:1px dashed var(--line)">
-            <div class="small fw-semibold mb-2"><i class="fa-solid fa-clock-rotate-left me-1 text-primary"></i>Router offline → time compensation <a class="ms-1 small" href="<?= h(a_url(['p' => 'outages'])) ?>">outages →</a></div>
+            <div class="small fw-semibold mb-2"><i class="fa-solid fa-clock-rotate-left me-1 text-primary"></i>Access point offline → time compensation <a class="ms-1 small" href="<?= h(a_url(['p' => 'outages'])) ?>">outages →</a></div>
             <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="outage" value="1" id="fOu" <?= getSetting('outage_comp_enabled', '1') === '1' ? 'checked' : '' ?>><label class="form-check-label small" for="fOu">Give customers their lost time back automatically</label></div>
             <div class="row g-2 mt-1"><div class="col-6"><label class="form-label small">Minimum outage (min)</label><input type="number" name="outage_min" min="1" max="120" class="form-control form-control-sm" value="<?= (int)getSetting('outage_min_minutes', '5') ?>"></div>
               <div class="col-6"><label class="form-label small">Maximum compensation (h)</label><input type="number" name="outage_max" min="1" max="720" class="form-control form-control-sm" value="<?= (int)getSetting('outage_max_hours', '72') ?>"></div></div>
           </div></div>
           <div class="col-12"><div class="p-3 rounded-3" style="border:1px dashed var(--line)">
-            <div class="small fw-semibold mb-2"><i class="fa-solid fa-route me-1 text-primary"></i>Omada Access Control — pre-authentication IP ranges on every router</div>
+            <div class="small fw-semibold mb-2"><i class="fa-solid fa-route me-1 text-primary"></i>Omada Access Control — pre-authentication IP ranges on every access point</div>
             <input name="preauth_ips" class="form-control form-control-sm mono" maxlength="500" value="<?= h((string)getSetting('omada_preauth_ips', defined('OMADA_PREAUTH_IPS') ? OMADA_PREAUTH_IPS : '')) ?>" placeholder="65.109.35.14/32, 169.58.93.38/32">
-            <div class="form-text">Added automatically to every router when it is added / set up in Omada. Last "apply to all": <?= h((string)getSetting('preauth_all_last', '') ?: 'never') ?></div>
+            <div class="form-text">Added automatically to every access point when it is added / set up in Omada. Last "apply to all": <?= h((string)getSetting('preauth_all_last', '') ?: 'never') ?></div>
           </div></div>
           <div class="col-12"><button class="btn btn-primary btn-sm">Save</button></div>
         </form>
-        <div class="mt-2"><?= a_btn('preauth_all', [], '<i class="fa-solid fa-wand-magic-sparkles me-1"></i>Apply the IP ranges to all routers now', 'btn-outline-primary', 'Add the pre-auth IP ranges to the Access Control of every Omada site now? This can take a while.') ?></div>
+        <div class="mt-2"><?= a_btn('preauth_all', [], '<i class="fa-solid fa-wand-magic-sparkles me-1"></i>Apply the IP ranges to all access points now', 'btn-outline-primary', 'Add the pre-auth IP ranges to the Access Control of every Omada site now? This can take a while.') ?></div>
       </div></div></div>
       <div class="col-12"><div class="card"><div class="card-header d-flex flex-wrap gap-2 align-items-center"><span><i class="fa-solid fa-database me-2"></i>All settings (advanced)</span>
         <form class="ms-auto d-flex gap-2" method="GET"><input type="hidden" name="p" value="settings"><input name="q" class="form-control form-control-sm" placeholder="Filter" value="<?= h($q) ?>"></form>
@@ -3459,7 +3463,7 @@ case 'system':
         'RADIUS server last seen' => $rs ? a_ago(date('Y-m-d H:i:s', $rs)) . ' • ' . getSetting('radius_server_info') : 'never', 'Omada relay last seen' => $rl ? a_ago(date('Y-m-d H:i:s', $rl)) : 'never',
         'Sonic Pesa' => Payments::sonicConfigured() ? 'connected (' . ((string)SONIC_PESA_API_KEY !== '' ? 'config.local.php' : 'saved in settings') . ')' : 'not set',
         'Ruijie Cloud' => RuijieCloud::configured() ? 'connected • last sync ' . (getSetting('ruijie_synced_at') !== '' ? a_ago(getSetting('ruijie_synced_at')) : 'never') : 'not set',   // v1.4
-        'Router types' => implode(' • ', array_map(fn($t) => RouterModels::BRANDS[$t]['name'] . ' ' . (int)a_val("SELECT COUNT(*) FROM hs_devices d WHERE " . a_rtypeSql($t)), array_keys(RouterModels::BRANDS))),
+        'Access point types' => implode(' • ', array_map(fn($t) => RouterModels::BRANDS[$t]['name'] . ' ' . (int)a_val("SELECT COUNT(*) FROM hs_devices d WHERE " . a_rtypeSql($t)), array_keys(RouterModels::BRANDS))),
         'Portal visitors' => number_format((int)a_val("SELECT COUNT(*) FROM hs_portal_visitors")) . ' unique (by MAC)',
         'Database size' => number_format(array_sum(array_map(fn($t) => (float)$t['mb'], $tables)), 2) . ' MB'];
     ?>
@@ -3472,7 +3476,7 @@ case 'system':
         <?= a_btn('sys_hk', [], '<i class="fa-solid fa-broom me-1"></i>Run housekeeping', 'btn-outline-primary') ?>
         <?= a_btn('sys_poll', [], '<i class="fa-solid fa-rotate me-1"></i>Check unconfirmed payments', 'btn-outline-primary') ?>
         <?= a_btn('sys_nudge', [], '<i class="fa-solid fa-wifi me-1"></i>Reconnect paid customers', 'btn-outline-primary') ?>
-        <?= a_btn('routers_sync', [], '<i class="fa-solid fa-tower-broadcast me-1"></i>Sync routers (Omada + Ruijie Cloud)', 'btn-outline-primary') ?>
+        <?= a_btn('routers_sync', [], '<i class="fa-solid fa-tower-broadcast me-1"></i>Sync access points (Omada + Ruijie Cloud)', 'btn-outline-primary') ?>
         <?= a_btn('wd_reconcile', [], '<i class="fa-solid fa-money-bill-transfer me-1"></i>Check payouts', 'btn-outline-primary') ?>
         <?= a_btn('sys_optimize', [], '<i class="fa-solid fa-gauge-high me-1"></i>Optimise tables', 'btn-outline-secondary', 'Optimise every table now? It can take a minute on big tables.') ?>
         <div class="w-100"></div>

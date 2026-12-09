@@ -69,7 +69,7 @@ class _RoutersScreenState extends State<RoutersScreen> {
   final _k = GlobalKey<AsyncPageState<List<dynamic>>>();
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: skyBar(widget.hotspot ? 'Hotspot' : 'Routers', actions: [
+        appBar: skyBar(widget.hotspot ? 'Hotspot' : 'Access points', actions: [
           IconButton(
             tooltip: 'Refresh all statuses',
             icon: const Icon(Icons.sync),
@@ -85,7 +85,7 @@ class _RoutersScreenState extends State<RoutersScreen> {
             _k.currentState?.reload();
           },
           icon: const Icon(Icons.add),
-          label: const Text('Add router'),
+          label: const Text('Add access point'),
         ),
         body: AsyncPage<List<dynamic>>(
           key: _k,
@@ -95,11 +95,11 @@ class _RoutersScreenState extends State<RoutersScreen> {
               padding: const EdgeInsets.fromLTRB(2, 0, 2, 12),
               child: Text(
                   widget.hotspot
-                      ? 'Open a router to provision & connect it, start or stop its hotspot, and copy its RADIUS settings.'
-                      : 'Every router (access point) you install is listed here. Add a router first, then open Hotspot to provision and connect it.',
+                      ? 'Open an access point to provision & connect it, start or stop its hotspot, and copy its RADIUS settings.'
+                      : 'Every access point you install is listed here. Add an access point first, then open Hotspot to provision and connect it.',
                   style: TextStyle(color: C.muted, fontSize: 13.5)),
             ),
-            if (list.isEmpty) const EmptyView('No routers yet. Tap "Add router".', icon: Icons.router_outlined),
+            if (list.isEmpty) const EmptyView('No access points yet. Tap "Add access point".', icon: Icons.router_outlined),
             for (final r in list) Padding(padding: const EdgeInsets.only(bottom: 10), child: RouterTile(toMap(r), onChanged: reload)),
           ],
         ),
@@ -199,7 +199,7 @@ class _RouterFormScreenState extends State<RouterFormScreen> {
 
   Future<void> _save() async {
     if (!_isEdit && _model == null) {
-      showMessage(context, 'Choose the router brand and model first.', type: 'warning');
+      showMessage(context, 'Choose the access point brand and model first.', type: 'warning');
       return;
     }
     final body = <String, dynamic>{
@@ -264,7 +264,7 @@ class _RouterFormScreenState extends State<RouterFormScreen> {
   Widget build(BuildContext context) {
     final models = _models.where((m) => m['brand'] == _brand).toList();
     return Scaffold(
-      appBar: skyBar(_isEdit ? 'Edit router' : 'Add router'),
+      appBar: skyBar(_isEdit ? 'Edit access point' : 'Add access point'),
       body: _loading
           ? loader
           : _err != null
@@ -274,7 +274,7 @@ class _RouterFormScreenState extends State<RouterFormScreen> {
                 })
               : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 40), children: [
                   if (!_isEdit) ...[
-                    const SectionTitle('1. Router type'),
+                    const SectionTitle('1. Access point type'),
                     Wrap(spacing: 10, runSpacing: 10, children: [
                       for (final b in _brands.entries)
                         ChoiceChip(
@@ -313,8 +313,8 @@ class _RouterFormScreenState extends State<RouterFormScreen> {
                     ],
                   ],
                   if (_isEdit || _model != null) ...[
-                    SectionTitle(_isEdit ? 'Router details' : '3. Router details'),
-                    Field(_name, 'Router name (e.g. Shop Kariakoo)', icon: Icons.label_outline),
+                    SectionTitle(_isEdit ? 'Access point details' : '3. Access point details'),
+                    Field(_name, 'Access point name (e.g. Shop Kariakoo)', icon: Icons.label_outline),
                     if (_brand != 'mikrotik')
                       Padding(   // App 1.10 — camera: S/N barcode, MAC, QR code (+ AI photo when the website has an AI key)
                         padding: const EdgeInsets.only(bottom: 12),
@@ -324,8 +324,8 @@ class _RouterFormScreenState extends State<RouterFormScreen> {
                     Field(_ssid, 'WiFi name (SSID)', icon: Icons.wifi),
                     if (_brand == 'omada') ...[
                       Field(_sn, 'Serial number (S/N on the label)', icon: Icons.numbers),
-                      Field(_devUser, 'Router login username (optional)', icon: Icons.person_outline),
-                      Field(_devPass, 'Router login password (optional)', icon: Icons.lock_outline, obscure: true),
+                      Field(_devUser, 'Access point login username (optional)', icon: Icons.person_outline),
+                      Field(_devPass, 'Access point login password (optional)', icon: Icons.lock_outline, obscure: true),
                       const SectionTitle('Omada: RADIUS profile + portal'),
                       if (_servers.isNotEmpty)
                         Padding(
@@ -341,8 +341,8 @@ class _RouterFormScreenState extends State<RouterFormScreen> {
                             onChanged: (v) => setState(() => _server = v ?? 'main'),
                           ),
                         ),
-                      Field(_rProfile, 'RADIUS profile name (empty = "<router name> RADIUS")', icon: Icons.badge_outlined),
-                      Field(_portal, 'Portal name (empty = router name)', icon: Icons.web_asset),
+                      Field(_rProfile, 'RADIUS profile name (empty = "<access point name> RADIUS")', icon: Icons.badge_outlined),
+                      Field(_portal, 'Portal name (empty = access point name)', icon: Icons.web_asset),
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Row(children: [
@@ -381,7 +381,7 @@ class _RouterFormScreenState extends State<RouterFormScreen> {
                       if (_pkg != null) Field(_qty, 'How many vouchers', keyboard: TextInputType.number),
                     ],
                     const SizedBox(height: 10),
-                    FilledButton.icon(onPressed: _save, icon: const Icon(Icons.save_outlined), label: Text(_isEdit ? 'Save changes' : 'Save router')),
+                    FilledButton.icon(onPressed: _save, icon: const Icon(Icons.save_outlined), label: Text(_isEdit ? 'Save changes' : 'Save access point')),
                   ],
                 ]),
     );
@@ -413,7 +413,7 @@ class _RouterDetailScreenState extends State<RouterDetailScreen> {
     final brand = toStr(_d['brand']);
     final active = _d['is_active'] != false;
     actionSheet(context, toStr(_d['device_name']), [
-      (Icons.edit_outlined, 'Edit router', C.brand, () async {
+      (Icons.edit_outlined, 'Edit access point', C.brand, () async {
         await Navigator.push(context, MaterialPageRoute(builder: (_) => RouterFormScreen(edit: _d)));
         _reload();
       }),
@@ -423,16 +423,16 @@ class _RouterDetailScreenState extends State<RouterDetailScreen> {
       }),
       if (brand == 'omada') (Icons.rocket_launch_outlined, 'Provision & connect', C.cyan, () => _provision()),
       if (brand == 'omada') (Icons.sync_alt, 'Sync to Omada (RADIUS + portal)', C.brand2, () => _omadaSync()),
-      if (brand == 'omada') (Icons.restart_alt, 'Reboot router', C.amber, () => _act('routers/command', extra: {'cmd': 'reboot'})),
+      if (brand == 'omada') (Icons.restart_alt, 'Reboot access point', C.amber, () => _act('routers/command', extra: {'cmd': 'reboot'})),
       if (brand == 'omada') (Icons.lightbulb_outline, 'Locate (blink LED)', C.brand, () => _act('routers/command', extra: {'cmd': 'locate'})),
       if (brand == 'ruijie') (Icons.sync, 'Sync with Ruijie Cloud', C.cyan, () => _act('routers/ruijie_sync')),
       (Icons.health_and_safety_outlined, 'Health check', C.green, () => _act('routers/link_check')),
       (Icons.key_outlined, 'New RADIUS passwords', C.amber, () async {
-        if (!await confirm(context, 'New RADIUS passwords', 'The router must get the new passwords (Omada is updated automatically; Ruijie / Cudy: copy the new settings).', ok: 'Create')) return;
+        if (!await confirm(context, 'New RADIUS passwords', 'The access point must get the new passwords (Omada is updated automatically; Ruijie / Cudy: copy the new settings).', ok: 'Create')) return;
         _act('routers/regen_secrets');
       }),
-      (Icons.delete_outline, 'Delete router', C.red, () async {
-        if (!await confirm(context, 'Delete router', 'Delete ${toStr(_d['device_name'])}? This cannot be undone.', ok: 'Delete', danger: true)) return;
+      (Icons.delete_outline, 'Delete access point', C.red, () async {
+        if (!await confirm(context, 'Delete access point', 'Delete ${toStr(_d['device_name'])}? This cannot be undone.', ok: 'Delete', danger: true)) return;
         final r = await runAction(context, 'routers/delete', {'id': widget.id});
         if (r != null && r.ok && mounted) Navigator.pop(context);
       }),
@@ -503,7 +503,7 @@ class _RouterDetailScreenState extends State<RouterDetailScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: skyBar(_d.isEmpty ? 'Router' : toStr(_d['device_name']), actions: [
+        appBar: skyBar(_d.isEmpty ? 'Access point' : toStr(_d['device_name']), actions: [
           IconButton(icon: const Icon(Icons.more_vert), onPressed: _d.isEmpty ? null : _menu),
         ]),
         body: AsyncPage<Map<String, dynamic>>(
@@ -631,7 +631,7 @@ class _RouterDetailScreenState extends State<RouterDetailScreen> {
                 ]),
               ),
               if (sheet.isNotEmpty) ...[
-                SectionTitle('Router settings to copy', trailing: TextButton.icon(onPressed: () => copyText(ctx, sheet, what: 'Settings copied'), icon: const Icon(Icons.copy, size: 18), label: const Text('Copy'))),
+                SectionTitle('Access point settings to copy', trailing: TextButton.icon(onPressed: () => copyText(ctx, sheet, what: 'Settings copied'), icon: const Icon(Icons.copy, size: 18), label: const Text('Copy'))),
                 GlowCard(child: SelectableText(sheet, style: const TextStyle(fontFamily: kMono, fontSize: 12.5, height: 1.45))),
               ],
               if (rad.isNotEmpty) ...[
@@ -746,7 +746,7 @@ class _ProvisionDialogState extends State<ProvisionDialog> {
         title: Row(children: [
           if (!_done) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4)) else Icon(_ok ? Icons.check_circle : Icons.info, color: _ok ? C.green : C.amber),
           const SizedBox(width: 12),
-          Expanded(child: Text(_done ? (_ok ? 'Router connected' : 'Provisioning stopped') : 'Provisioning…')),
+          Expanded(child: Text(_done ? (_ok ? 'Access point connected' : 'Provisioning stopped') : 'Provisioning…')),
         ]),
         content: SizedBox(
           width: 400,
@@ -785,9 +785,9 @@ class _WifiNamesScreenState extends State<WifiNamesScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               DropdownButtonFormField<String>(
                 initialValue: router,
-                decoration: const InputDecoration(labelText: 'Router'),
+                decoration: const InputDecoration(labelText: 'Access point'),
                 items: [
-                  const DropdownMenuItem(value: 'all', child: Text('All my routers')),
+                  const DropdownMenuItem(value: 'all', child: Text('All my access points')),
                   for (final r in _routers.map(toMap)) DropdownMenuItem(value: '${toInt(r['router_id'])}', child: Text(toStr(r['device_name']))),
                 ],
                 onChanged: (v) => setS(() => router = v ?? 'all'),
@@ -831,7 +831,7 @@ class _WifiNamesScreenState extends State<WifiNamesScreen> {
             return l;
           },
           build: (ctx, list, reload) => [
-            if (list.isEmpty) const EmptyView('Add a router first.', icon: Icons.wifi_off),
+            if (list.isEmpty) const EmptyView('Add an access point first.', icon: Icons.wifi_off),
             for (final r in list.map(toMap))
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -933,7 +933,7 @@ class _OmadaSyncScreenState extends State<OmadaSyncScreen> {
                       Text(widget.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                       const SizedBox(height: 6),
                       Text(
-                          'The RADIUS profile, the portal named after this router (External RADIUS → that profile) and all its RADIUS WiFi names are written into its Omada site.',
+                          'The RADIUS profile, the portal named after this access point (External RADIUS → that profile) and all its RADIUS WiFi names are written into its Omada site.',
                           style: TextStyle(color: C.muted, fontSize: 12.5)),
                       if (d['site_ready'] != true) ...[
                         const SizedBox(height: 10),
@@ -958,7 +958,7 @@ class _OmadaSyncScreenState extends State<OmadaSyncScreen> {
                     isExpanded: true,
                     decoration: const InputDecoration(prefixIcon: Icon(Icons.badge_outlined)),
                     items: [
-                      const DropdownMenuItem(value: 'auto', child: Text('Create / update one named after the router')),
+                      const DropdownMenuItem(value: 'auto', child: Text('Create / update one named after the access point')),
                       for (final p in toList(d['omada_profiles']).map(toMap))
                         DropdownMenuItem(
                           value: '${toStr(p['id'])}|${toStr(p['name'])}',

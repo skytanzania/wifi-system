@@ -173,7 +173,7 @@ class _ChatThreadState extends State<ChatThread> {
                 : _err != null && _msgs.isEmpty
                     ? ErrorView(_err!, _load)
                     : _msgs.isEmpty
-                        ? const EmptyView('Write to the administrator — questions, help with routers, payments…', icon: Icons.forum_outlined)
+                        ? const EmptyView('Write to the administrator — questions, help with access points, payments…', icon: Icons.forum_outlined)
                         : ListView.builder(
                             controller: _sc,
                             padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),

@@ -13,3 +13,10 @@
 -dontwarn com.google.android.gms.**
 # Flutter deferred components (not used) — R8 must not fail on the missing Play Core classes
 -dontwarn com.google.android.play.core.**
+
+# App 1.11 — flutter_local_notifications (Gson inside) + WorkManager background checks
+-keep class com.dexterous.** { *; }
+-keep class com.google.gson.** { *; }
+-keep class * extends com.google.gson.TypeAdapter
+-keep class androidx.work.** { *; }
+-dontwarn com.dexterous.**

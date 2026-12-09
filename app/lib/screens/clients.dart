@@ -94,7 +94,7 @@ class _SessionsViewState extends State<SessionsView> with AutomaticKeepAliveClie
         child: Row(children: [
           Expanded(
             child: TextField(
-              decoration: const InputDecoration(hintText: 'Search code, phone, MAC, router', prefixIcon: Icon(Icons.search), isDense: true),
+              decoration: const InputDecoration(hintText: 'Search code, phone, MAC, access point', prefixIcon: Icon(Icons.search), isDense: true),
               onSubmitted: (v) => setState(() => _q = v.trim()),
             ),
           ),

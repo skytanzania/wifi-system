@@ -169,7 +169,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   KV('Reference', toStr(o['order_ref']), copy: true),
                   KV('Mobile money ref', toStr(o['gateway_ref']), copy: true),
                   KV('Voucher', toStr(o['code']), copy: true, mono: true),
-                  KV('Router', toStr(o['device_name'])),
+                  KV('Access point', toStr(o['device_name'])),
                   KV('WiFi name', toStr(o['ssid'])),
                   KV('Phone MAC', toStr(o['client_mac']), mono: true),
                   KV('Created', fmtDate(o['created_at'])),

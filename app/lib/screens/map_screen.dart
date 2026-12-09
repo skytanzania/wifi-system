@@ -120,7 +120,7 @@ class _MapScreenState extends State<MapScreen> {
 
   Future<void> _pickRouter() async {
     if (_pts.isEmpty) return;
-    await actionSheet(context, 'Which router?', [
+    await actionSheet(context, 'Which access point?', [
       for (final p in _pts) (p['lat'] == null ? FontAwesomeIcons.locationCrosshairs : FontAwesomeIcons.locationDot, toStr(p['name']), p['on'] == true ? C.green : C.red, () => _startPlacing(p)),
     ]);
   }
@@ -130,7 +130,7 @@ class _MapScreenState extends State<MapScreen> {
   // ---------- maps ----------
   Future<void> _pickRouterThen(double la, double lo) async {
     if (_pts.isEmpty) return;
-    await actionSheet(context, 'Put which router here?', [
+    await actionSheet(context, 'Put which access point here?', [
       for (final p in _pts)
         (FontAwesomeIcons.locationDot, toStr(p['name']), p['on'] == true ? C.green : C.red, () {
           setState(() => _placing = p);
@@ -213,7 +213,7 @@ class _MapScreenState extends State<MapScreen> {
                     right: 12,
                     top: 10,
                     child: Row(children: [
-                      _chip(FontAwesomeIcons.towerBroadcast, '${_pts.length} routers'),
+                      _chip(FontAwesomeIcons.towerBroadcast, '${_pts.length} access points'),
                       const SizedBox(width: 8),
                       _chip(FontAwesomeIcons.solidCircle, '$online online', color: C.green),
                       const Spacer(),
@@ -279,7 +279,7 @@ class _MapScreenState extends State<MapScreen> {
               if (p['lat'] != null)
                 Expanded(child: GradButton(onPressed: () => openUrl(context, _directions(p)), icon: Icons.directions, label: 'Directions', green: true)),
               if (p['lat'] != null) const SizedBox(width: 8),
-              Expanded(child: GradButton(onPressed: () => push(context, RouterDetailScreen(toInt(p['id']))), icon: Icons.router_outlined, label: 'Router')),
+              Expanded(child: GradButton(onPressed: () => push(context, RouterDetailScreen(toInt(p['id']))), icon: Icons.router_outlined, label: 'Access point')),
               const SizedBox(width: 8),
               IconBtn(FontAwesomeIcons.locationCrosshairs, tooltip: 'Move', onTap: () => _startPlacing(p)),
             ]),
@@ -321,7 +321,7 @@ class _MapScreenState extends State<MapScreen> {
                 width: 260,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: C.line)),
-                child: Text('No routers yet. Add a router, then set its location here.', style: TextStyle(color: C.muted)),
+                child: Text('No access points yet. Add an access point, then set its location here.', style: TextStyle(color: C.muted)),
               ),
             if (noPos.isNotEmpty)
               GestureDetector(

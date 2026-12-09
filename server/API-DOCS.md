@@ -1,4 +1,4 @@
-# SKY WIFI TANZANIA — Mobile App API (api.php v1.8.3)
+# SKY WIFI TANZANIA — Mobile App API (api.php v1.8.4)
 
 `api.php` sits next to `index.php` (v9.6+) and `config.local.php`. It uses `index.php` as its engine, so every
 action runs exactly the same code as the website (same checks, Omada / Ruijie / Cudy, RADIUS, Sonic Pesa, SMS).
@@ -304,6 +304,13 @@ Authentication Password (PAP), so the same NAS ID on every portal is fine.
 | Route | Who | Body | Answer |
 |---|---|---|---|
 | `POST routers/label` | seller | `image` = base64 JPEG/PNG photo of the device sticker (or a `data:` URL), max ~3 MB | `{ai:true, mac, sn, key, model, brand}` read by Claude — or `{ai:false, message}` when the administrator has no AI key (the app then reads the barcodes / QR code on the phone) |
+
+## 10g. Withdrawal fees + wording (api 1.8.4, index.php v9.21)
+
+`GET withdrawals` → `rules` (and `POST withdraw`) use the administrator's fees: `platform_fee_percent` (Settings → Platform,
+default **0**) and `sonic_fee_percent` (default **6** — what Sonic Pesa charges); `fee_percent_shown` is the total a seller pays.
+Every text says **access point** instead of router (route names such as `routers/…` stay the same).
+The app shows unread `notifications` as phone pop-ups: every minute while it runs, about every 15 minutes when closed.
 
 ## 10b. App pages (api 1.3.0)
 

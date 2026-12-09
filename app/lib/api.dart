@@ -98,6 +98,11 @@ class Api {
   /// [persist] = false ("Keep me logged in" unticked): the token lives only until the app is closed.
   Future<void> saveToken(String? t, {bool persist = true}) async {
     token = t;
+    if (t == null) {   // App 1.11 — signed out: the next account starts its pop-ups from its own newest notification
+      try {
+        (await SharedPreferences.getInstance()).remove('notif_last_id');
+      } catch (_) {}
+    }
     try {
       if (t == null || !persist) {
         await _secure.delete(key: 'token');

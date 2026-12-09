@@ -101,7 +101,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   ListTile(contentPadding: EdgeInsets.zero, dense: true, title: Text(toStr(x['name'])), subtitle: Text('${toInt(x['n'])} sold'), trailing: Text(money(x['total']), style: const TextStyle(fontWeight: FontWeight.w800))),
               ],
               if (rt.isNotEmpty) ...[
-                const SectionTitle('Routers (30 days)'),
+                const SectionTitle('Access points (30 days)'),
                 for (final r in rt)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -232,7 +232,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             final routers = toList(rep['routers']).map(toMap).toList();
             return [
               SegmentedButton<String>(
-                segments: const [ButtonSegment(value: 'seller', label: Text('My account'), icon: Icon(Icons.person)), ButtonSegment(value: 'router', label: Text('One router'), icon: Icon(Icons.router))],
+                segments: const [ButtonSegment(value: 'seller', label: Text('My account'), icon: Icon(Icons.person)), ButtonSegment(value: 'router', label: Text('One access point'), icon: Icon(Icons.router))],
                 selected: {_type},
                 onSelectionChanged: (s) => setState(() => _type = s.first),
               ),
@@ -252,7 +252,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     child: DropdownButtonFormField<int>(
                       initialValue: _routers.any((r) => toInt(r['id']) == toInt(d['id'])) ? toInt(d['id']) : null,
                       isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'Router', isDense: true),
+                      decoration: const InputDecoration(labelText: 'Access point', isDense: true),
                       items: [for (final r in _routers) DropdownMenuItem(value: toInt(r['id']), child: Text(toStr(r['device_name']), overflow: TextOverflow.ellipsis))],
                       onChanged: (v) => setState(() => _id = v ?? 0),
                     ),
@@ -291,7 +291,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 GlowCard(child: Bars([for (var i = 0; i < 24; i++) ('$i', toDouble(peak[i]))], color: C.cyan, height: 80)),
               ],
               if (routers.isNotEmpty) ...[
-                const SectionTitle('Routers'),
+                const SectionTitle('Access points'),
                 for (final r in routers)
                   ListTile(
                     contentPadding: EdgeInsets.zero,

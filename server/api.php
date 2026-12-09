@@ -19,6 +19,8 @@
  *  v1.8.1 (index.php v9.17): REAL-TIME WiFi Guard — guard → interval (seconds between checks), now, tick_at, watching[] (phones NOT logged in right now:
  *        mac, router, ssid, ip, bytes, portal, limit_kb, pct), cfg.realtime/every_sec/sens/portal_kb/noportal_kb/rate_kb/grace/first_block/mikrotik;
  *        POST action guard_settings + {guard_realtime, guard_every_sec, guard_sens: instant|balanced|relaxed, guard_mikrotik} (admin).
+ *  v1.8.4 (index.php v9.21): withdraw rules follow the administrator's withdrawal fees (default: Sonic Pesa 6 % only, platform fee 0 %).
+ *        Texts say "access point" instead of "router" (route names are unchanged: routers/…).
  *  v1.8.3 (index.php v9.20): POST routers/label {image: base64 photo of the device sticker} → {ai, mac, sn, key, model, brand} read by
  *        Claude (administrator's key), or {ai:false} → read the barcodes / QR code on the phone. Omada portals are now made with
  *        RADIUS Server + the seller's RADIUS profile + PAP + External Web Portal + all the seller's WiFi names + 8 h + NAS ID TP-Link.
@@ -73,7 +75,7 @@
  *  Optional in config.local.php:  define('SKY_API_TOKEN_DAYS', '90');   define('SKY_API_CORS', '*');
  * ============================================================================
  */
-define('SKY_API', '1.8.3');   // 1.7.0 — staff roles: super admin · admin · moderator · agent (index.php v9.15)
+define('SKY_API', '1.8.4');   // 1.7.0 — staff roles: super admin · admin · moderator · agent (index.php v9.15)
 
 // ---------- CORS (a web build of the app may call the API from another origin; tokens are never cookies) ----------
 $__apiOrigin = defined('SKY_API_CORS') ? (string)SKY_API_CORS : '*';
@@ -931,7 +933,7 @@ final class SkyApi
     {
         if (!class_exists('MikroTikApi')) self::fail('Update the website (index.php v9.16) to use the MikroTik REST API.', 409, 'update_website');
         $d = self::myDevice(self::int('id'));
-        if (!RouterModels::isMikrotik($d)) self::fail('This router is not a MikroTik.', 400, 'not_mikrotik');
+        if (!RouterModels::isMikrotik($d)) self::fail('This device is not a MikroTik.', 400, 'not_mikrotik');
         return ['id' => (int)$d['id'], 'name' => (string)$d['device_name']] + MikroTikApi::view($d);
     }
     /** v1.8.0 — live data straight from the MikroTik through its REST API (RouterOS v7, reachable address). */
@@ -939,7 +941,7 @@ final class SkyApi
     {
         if (!class_exists('MikroTikApi')) self::fail('Update the website (index.php v9.16) to use the MikroTik REST API.', 409, 'update_website');
         $d = self::myDevice(self::int('id'));
-        if (!RouterModels::isMikrotik($d)) self::fail('This router is not a MikroTik.', 400, 'not_mikrotik');
+        if (!RouterModels::isMikrotik($d)) self::fail('This device is not a MikroTik.', 400, 'not_mikrotik');
         $l = MikroTikApi::live($d);
         return ['id' => (int)$d['id'], 'name' => (string)$d['device_name']] + $l + ['api' => MikroTikApi::view(Device::get((int)$d['id']) ?: $d)];
     }
@@ -948,7 +950,7 @@ final class SkyApi
     {
         if (!class_exists('MikroTik') || !MikroTik::ready()) self::fail('Update the website (index.php v9.14) to use MikroTik.', 409, 'update_website');
         $d = self::myDevice(self::int('id'));
-        if (!RouterModels::isMikrotik($d)) self::fail('This router is not a MikroTik.', 400, 'not_mikrotik');
+        if (!RouterModels::isMikrotik($d)) self::fail('This device is not a MikroTik.', 400, 'not_mikrotik');
         $srvInfo = json_decode(getSetting('radius_server_info'), true) ?: [];
         $o = MikroTik::opts($d);
         $o['pppoe_pass_set'] = (string)($o['pppoe_pass'] ?? '') !== '';
@@ -1326,7 +1328,7 @@ final class SkyApi
     static function omadaSyncPrep(array $p): array
     {
         $d = self::myDevice((int)($p['id'] ?? 0));
-        if ((int)$d['user_id'] !== self::uid()) self::fail('Only the owner of the router can sync it.', 403, 'forbidden');
+        if ((int)$d['user_id'] !== self::uid()) self::fail('Only the owner of the access point can sync it.', 403, 'forbidden');
         if (array_key_exists('save_only', $p)) { if (filter_var($p['save_only'], FILTER_VALIDATE_BOOLEAN)) $p['save_only'] = '1'; else unset($p['save_only']); }
         return $p;
     }
@@ -1356,7 +1358,7 @@ final class SkyApi
     {
         $d = Device::get($id, self::uid());
         if (!$d && self::isAdm()) $d = Device::get($id);
-        if (!$d) self::fail('Router not found.', 404, 'not_found');
+        if (!$d) self::fail('Access point not found.', 404, 'not_found');
         if (!$d['nas_id'] || !$d['radius_secret'] || !$d['acct_secret']) { Device::ensureCredentials((int)$d['id']); $d = Device::get((int)$d['id']) ?: $d; }
         return $d;
     }
@@ -1401,7 +1403,7 @@ final class SkyApi
         $id = (int)($p['id'] ?? 0);
         if ($id > 0) {
             $d = Device::get($id, self::uid()) ?: (self::isAdm() ? Device::get($id) : null);
-            if (!$d) self::fail('Router not found.', 404, 'not_found');
+            if (!$d) self::fail('Access point not found.', 404, 'not_found');
             foreach (['device_name', 'ap_mac', 'ssid', 'site_name', 'location', 'lipa_info', 'controller_url', 'dae_target', 'omada_nas_id', 'omada_sn', 'voucher_mode'] as $k)
                 if (!array_key_exists($k, $p)) $p[$k] = (string)($d[$k] ?? '');
             if (!array_key_exists('is_active', $p)) $p['is_active'] = (int)$d['is_active'];
@@ -1635,8 +1637,8 @@ final class SkyApi
     const WD_METHODS = ['mpesa' => 'M-Pesa', 'tigopesa' => 'Tigo Pesa / Mixx', 'airtelmoney' => 'Airtel Money', 'halopesa' => 'HaloPesa', 'crdb' => 'CRDB Bank', 'nmb' => 'NMB Bank', 'selcom' => 'Selcom'];
     static function wdRules(): array
     {
-        $pf = (float)WITHDRAWAL_FEE_PERCENT;
-        return ['platform_fee_percent' => $pf, 'sonic_fee_percent' => (float)SONIC_PESA_FEE_PERCENT,
+        $pf = function_exists('wdPlatformFeePct') ? wdPlatformFeePct() : (float)WITHDRAWAL_FEE_PERCENT;   // 1.8.4 — the administrator's setting
+        return ['platform_fee_percent' => $pf, 'sonic_fee_percent' => function_exists('wdSonicFeePct') ? wdSonicFeePct() : (float)SONIC_PESA_FEE_PERCENT,
             'minimum' => max((float)getSetting('min_withdrawal', '5000'), ceil((float)SONIC_PESA_MIN_PAYOUT / (1 - $pf / 100))), 'fee_percent_shown' => withdrawalFeePercent()];
     }
     static function withdrawals(): array
@@ -1654,7 +1656,7 @@ final class SkyApi
     {
         $user = $GLOBALS['auth']->user();
         $rules = self::wdRules();
-        $pf = (float)WITHDRAWAL_FEE_PERCENT; $sf = (float)SONIC_PESA_FEE_PERCENT; $minW = (float)$rules['minimum'];
+        $pf = (float)$rules['platform_fee_percent']; $sf = (float)$rules['sonic_fee_percent']; $minW = (float)$rules['minimum'];
         $amount = round((float)self::in('amount', 0), 2); $method = self::str('method', '', 20);
         $acc = self::str('account_number', '', 40); $accName = self::str('account_name', '', 120);
         if (($owe = AdminLock::withdrawBlock((int)$user['id'])) > 0) self::fail(sprintf(t('wd_blocked_comm'), money($owe)), 403, 'commission_unpaid');   // index.php v9.8.31

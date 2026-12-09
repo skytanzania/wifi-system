@@ -224,7 +224,7 @@ class BandwidthScreen extends StatelessWidget {
                       ]),
               ),
               WebCard(
-                title: 'Routers (30 days)',
+                title: 'Access points (30 days)',
                 icon: FontAwesomeIcons.towerBroadcast,
                 child: rts.isEmpty
                     ? Text('No data yet.', style: TextStyle(color: C.muted))
@@ -285,7 +285,7 @@ class _NetmonScreenState extends State<NetmonScreen> {
                 StatCard(variant: 's5', icon: FontAwesomeIcons.triangleExclamation, label: 'Findings', value: '${open.length}', sub: 'Last check: ${fmtDate(d['checked_at'])}'),
               ]),
               if (d['enabled'] == false) _note('Automatic monitoring is switched off by the administrator.', icon: Icons.pause_circle_outline),
-              _note('Learns what is normal for each router and reports what is not: router silent, sudden surge or drop of customers, one user eating the line, many failed logins, huge downloads.'),
+              _note('Learns what is normal for each access point and reports what is not: access point silent, sudden surge or drop of customers, one user eating the line, many failed logins, huge downloads.'),
               const SectionTitle('Findings'),
               if (open.isEmpty)
                 GlowCard(glow: C.green, child: Row(children: [const Icon(Icons.check_circle, color: C.green), const SizedBox(width: 10), Expanded(child: Text('No problems found.', style: TextStyle(color: C.text)))]))
@@ -308,7 +308,7 @@ class _NetmonScreenState extends State<NetmonScreen> {
                       ]),
                     ),
                   ),
-              const SectionTitle('Routers'),
+              const SectionTitle('Access points'),
               if (rts.isEmpty)
                 const EmptyView('Not analysed yet — tap the search icon above.')
               else
@@ -354,7 +354,7 @@ class _SlaScreenState extends State<SlaScreen> {
             final avg = toDouble(d['average'], 100);
             Color c(num v) => _scoreColor(v, good: 99, ok: 95);
             return [
-              _note('How long each router was online. Outages are found from the RADIUS and controller signals.'),
+              _note('How long each access point was online. Outages are found from the RADIUS and controller signals.'),
               SegmentedButton<int>(
                 segments: const [ButtonSegment(value: 7, label: Text('7 days')), ButtonSegment(value: 30, label: Text('30 days')), ButtonSegment(value: 90, label: Text('90 days'))],
                 selected: {_days},
@@ -367,7 +367,7 @@ class _SlaScreenState extends State<SlaScreen> {
                 StatCard(variant: 's2', icon: FontAwesomeIcons.hourglassHalf, label: 'Total downtime', value: fmtSecs(d['down'])),
               ]),
               if (rs.isEmpty)
-                const EmptyView('No routers yet.')
+                const EmptyView('No access points yet.')
               else
                 for (final r in rs)
                   Padding(
@@ -447,7 +447,7 @@ class _SsidRequestsScreenState extends State<SsidRequestsScreen> {
                         ]),
                         const SizedBox(height: 4),
                         Text(
-                            '${cap(toStr(r['ssid_type']))} • ${r['target'] == 'all' ? 'All routers' : toStr(r['device_name'], '—')}${Session.isAdmin ? ' • ${toStr(r['seller_name'])}' : ''} • ${fmtDate(r['created_at'])}',
+                            '${cap(toStr(r['ssid_type']))} • ${r['target'] == 'all' ? 'All access points' : toStr(r['device_name'], '—')}${Session.isAdmin ? ' • ${toStr(r['seller_name'])}' : ''} • ${fmtDate(r['created_at'])}',
                             style: TextStyle(color: C.muted, fontSize: 12.5)),
                         if (toStr(r['admin_note']).isNotEmpty || toStr(r['result']).isNotEmpty)
                           Text(toStr(r['admin_note']).isNotEmpty ? toStr(r['admin_note']) : toStr(r['result']), style: TextStyle(color: C.muted, fontSize: 12)),
@@ -1467,7 +1467,7 @@ class _GuardScreenState extends State<GuardScreen> {
                   ),
               const SizedBox(height: 10),
               _GuardSettings(adm: adm, on: d['seller_on'] == true, enabled: d['enabled'] == true, cfg: cfg, saved: () => setState(() => _n++)),
-              _note('Omada needs the controller\'s Open API keys (client list); MikroTik needs its REST API. "Cloned MAC" by two sessions works on every router brand. '
+              _note('Omada needs the controller\'s Open API keys (client list); MikroTik needs its REST API. "Cloned MAC" by two sessions works on every access point brand. '
                   'A phone that shares its own paid internet (mobile hotspot) cannot be seen from the network.'),
               const SizedBox(height: 70),
             ];
@@ -1504,7 +1504,7 @@ class _GuardSettingsState extends State<_GuardSettings> {
             contentPadding: EdgeInsets.zero,
             value: _on,
             onChanged: (v) => setState(() => _on = v),
-            title: Text(widget.adm ? 'WiFi Guard on (all sellers)' : 'WiFi Guard on for my routers'),
+            title: Text(widget.adm ? 'WiFi Guard on (all sellers)' : 'WiFi Guard on for my access points'),
           ),
           if (widget.adm) ...[
             SwitchListTile(
@@ -1714,7 +1714,7 @@ class _Free2MineState extends State<_Free2Mine> {
         Text('Show free minutes only on this WiFi name', style: TextStyle(color: C.text, fontWeight: FontWeight.w700, fontSize: 13.5)),
         const SizedBox(height: 8),
         if (_opts.isEmpty)
-          Text('No WiFi name yet — add your router and its WiFi name first.', style: TextStyle(color: C.amber, fontSize: 12.5))
+          Text('No WiFi name yet — add your access point and its WiFi name first.', style: TextStyle(color: C.amber, fontSize: 12.5))
         else
           DropdownButtonFormField<String>(
             initialValue: _ssid,
@@ -1897,7 +1897,7 @@ class _MikroTikScreenState extends State<MikroTikScreen> {
                 Expanded(child: Text('MikroTik routers (${gws.length})', style: TextStyle(color: C.text, fontWeight: FontWeight.w800, fontSize: 16))),
                 if (on)
                   TextButton.icon(
-                    onPressed: () => showMessage(context, 'Turn on "Use MikroTik" (one is made for every access point), or choose "+ New MikroTik" for one access point, or add it under Routers → Add router → MikroTik.',
+                    onPressed: () => showMessage(context, 'Turn on "Use MikroTik" (one is made for every access point), or choose "+ New MikroTik" for one access point, or add it under Access Points → Add access point → MikroTik.',
                         type: 'info', title: 'Add MikroTik'),
                     icon: const Icon(Icons.add),
                     label: const Text('Add'),
@@ -2151,7 +2151,7 @@ class _MikroTikDetailScreenState extends State<MikroTikDetailScreen> {
                     child: SingleChildScrollView(child: SelectableText(script, style: const TextStyle(fontFamily: kMono, fontSize: 11))),
                   ),
                   const SizedBox(height: 6),
-                  Text('The script contains the RADIUS secret and API password of this router — do not share it.', style: TextStyle(color: C.amber, fontSize: 12)),
+                  Text('The script contains the RADIUS secret and API password of this MikroTik — do not share it.', style: TextStyle(color: C.amber, fontSize: 12)),
                 ]),
               ),
               const SizedBox(height: 12),

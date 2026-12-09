@@ -408,7 +408,7 @@ class _VoucherDetailScreenState extends State<VoucherDetailScreen> {
                 for (final s in toList(v['sessions']).map(toMap))
                   ListTile(
                     leading: Icon(Icons.wifi, color: statusColor(toStr(s['status']))),
-                    title: Text('${toStr(s['device_name'], 'Router')} • ${fmtSecs(s['session_time'])}'),
+                    title: Text('${toStr(s['device_name'], 'Access point')} • ${fmtSecs(s['session_time'])}'),
                     subtitle: Text('${fmtDate(s['started_at'])} • ↓${fmtBytes(s['bytes_out'])} ↑${fmtBytes(s['bytes_in'])}'),
                   ),
               ],

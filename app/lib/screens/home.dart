@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../api.dart';
+import '../notify_bg.dart';
 import '../main.dart';
 import '../ui.dart';
 import 'admin.dart';
@@ -59,7 +60,7 @@ List<(String, List<MenuItem>)> sideMenu() => [
         MenuItem(FontAwesomeIcons.heartPulse, 'AI Network Monitoring', page: () => const NetmonScreen()),
       ]),
       ('Network', [
-        MenuItem(FontAwesomeIcons.towerBroadcast, 'Routers', page: () => const RoutersScreen()),
+        MenuItem(FontAwesomeIcons.towerBroadcast, 'Access points', page: () => const RoutersScreen()),
         MenuItem(FontAwesomeIcons.wifi, 'Hotspot', page: () => const RoutersScreen(hotspot: true)),
         MenuItem(FontAwesomeIcons.towerCell, 'WiFi Names', page: () => const WifiNamesScreen()),
         MenuItem(FontAwesomeIcons.image, 'WiFi Posters', page: () => const PostersScreen()),
@@ -101,7 +102,7 @@ List<(String, List<MenuItem>)> sideMenu() => [
           MenuItem(FontAwesomeIcons.screwdriverWrench, 'Admin panel', page: () => const AdminScreen()),
           if (Session.can('staff')) MenuItem(FontAwesomeIcons.userGear, 'Staff & roles', page: () => const StaffScreen()),
           if (Session.seesEarnings) MenuItem(FontAwesomeIcons.chartPie, 'Platform revenue', page: () => const AdminRevenueScreen()),
-          if (Session.can('routers')) MenuItem(FontAwesomeIcons.server, 'All Routers', page: () => const AdminScreen(tab: 2)),
+          if (Session.can('routers')) MenuItem(FontAwesomeIcons.server, 'All Access Points', page: () => const AdminScreen(tab: 2)),
           if (Session.can('settings')) MenuItem(FontAwesomeIcons.cloud, 'Omada Controllers', page: () => const AdminControllersScreen()),
           if (Session.can('settings')) MenuItem(FontAwesomeIcons.networkWired, 'RADIUS Setup & Capacity', page: () => const AdminRadiusScreen()),
           if (Session.can('settings')) MenuItem(FontAwesomeIcons.satelliteDish, 'Ruijie Cloud', page: () => const AdminRuijieScreen()),
@@ -141,6 +142,16 @@ class HomeShellState extends State<HomeShell> {
     _bell = toInt(Session.me['unread_notifications']);
     _poll();
     _t = Timer.periodic(const Duration(seconds: 20), (_) => _poll());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _askNotify());
+  }
+
+  /// App 1.11 — first open after sign-in: allow notifications so they pop up even when the app is closed.
+  Future<void> _askNotify() async {
+    final ok = await BgNotify.start();
+    if (!ok && mounted) {
+      showMessage(context, 'Notifications are off — payments, withdrawals and messages will not pop up on this phone. '
+          'Turn them on: Phone Settings → Apps → SKY WIFI → Notifications.', type: 'warning', title: 'Allow notifications');
+    }
   }
 
   @override
@@ -535,7 +546,7 @@ class DashboardTab extends StatelessWidget {
                 ]),
               ),
             WebCard(
-              title: 'Routers ($online/${routers.length} Online)',
+              title: 'Access points ($online/${routers.length} Online)',
               icon: FontAwesomeIcons.towerBroadcast,
               trailing: TextButton(onPressed: () => onOpen(const RoutersScreen()), child: const Text('View all')),
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),

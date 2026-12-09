@@ -49,7 +49,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
           bottom: TabBar(controller: _tc, isScrollable: true, tabAlignment: TabAlignment.start, tabs: const [
             Tab(text: 'Overview'),
             Tab(text: 'Sellers'),
-            Tab(text: 'Routers'),
+            Tab(text: 'Access points'),
             Tab(text: 'Withdrawals'),
             Tab(text: 'Commission'),
           ]),
@@ -90,7 +90,7 @@ class _Overview extends StatelessWidget {
               childAspectRatio: 1.6,
               children: [
                 StatTile(icon: Icons.people, label: 'Sellers', value: '${toInt(d['sellers_active'])} / ${toInt(d['sellers'])}', color: C.cyan, sub: '${toInt(d['sellers_locked'])} locked'),
-                StatTile(icon: Icons.router, label: 'Routers online', value: '${toInt(d['routers_online'])} / ${toInt(d['routers'])}', color: C.green),
+                StatTile(icon: Icons.router, label: 'Access points online', value: '${toInt(d['routers_online'])} / ${toInt(d['routers'])}', color: C.green),
                 StatTile(icon: Icons.wifi_tethering, label: 'Online users', value: '${toInt(d['active_sessions'])}', color: C.brand),
                 StatTile(icon: Icons.receipt_long, label: 'Paid today', value: '${toInt(d['orders_today'])}', color: C.green, sub: '${toInt(d['orders_pending'])} pending'),
                 StatTile(icon: Icons.payments_outlined, label: 'Withdrawals to watch', value: '${toInt(d['withdrawals_pending'])}', color: C.amber),
@@ -260,7 +260,7 @@ class _AllRoutersState extends State<_AllRouters> with AutomaticKeepAliveClientM
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
         child: TextField(
-          decoration: const InputDecoration(hintText: 'Search router, MAC, seller', prefixIcon: Icon(Icons.search), isDense: true),
+          decoration: const InputDecoration(hintText: 'Search access point, MAC, seller', prefixIcon: Icon(Icons.search), isDense: true),
           onSubmitted: (v) => setState(() => _q = v.trim()),
         ),
       ),

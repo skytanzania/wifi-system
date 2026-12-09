@@ -481,7 +481,7 @@ class _AdminRuijieScreenState extends State<AdminRuijieScreen> {
                     items: const [DropdownMenuItem(value: 'POST', child: Text('POST')), DropdownMenuItem(value: 'GET', child: Text('GET'))],
                     onChanged: (v) => setState(() => _method = v ?? 'POST'),
                   ),
-                  SwitchListTile(value: _auto, onChanged: (v) => setState(() => _auto = v), title: const Text('Check new Ruijie routers in Ruijie Cloud automatically'), contentPadding: EdgeInsets.zero),
+                  SwitchListTile(value: _auto, onChanged: (v) => setState(() => _auto = v), title: const Text('Check new Ruijie access points in Ruijie Cloud automatically'), contentPadding: EdgeInsets.zero),
                   Row(children: [
                     Expanded(
                       child: FilledButton(
@@ -713,7 +713,7 @@ class _PortalVisitorsScreenState extends State<PortalVisitorsScreen> {
                 for (final p in [('today', 'Today'), ('7d', '7 days'), ('30d', '30 days'), ('all', 'All')])
                   ChoiceChip(label: Text(p.$2), selected: _per == p.$1, onSelected: (_) => setState(() => _per = p.$1)),
                 const SizedBox(width: 10),
-                for (final b in [('seller', 'By seller'), ('router', 'By router')])
+                for (final b in [('seller', 'By seller'), ('router', 'By access point')])
                   ChoiceChip(label: Text(b.$2), selected: _by == b.$1, onSelected: (_) => setState(() => _by = b.$1)),
               ]),
               const SizedBox(height: 10),

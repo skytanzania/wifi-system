@@ -315,9 +315,9 @@ class _PackageFormScreenState extends State<PackageFormScreen> {
           DropdownButtonFormField<int>(
             key: ValueKey('routers${_routers.length}'),
             initialValue: _routers.any((r) => toInt(r['id']) == _router) ? _router : 0,
-            decoration: const InputDecoration(labelText: 'Router'),
+            decoration: const InputDecoration(labelText: 'Access point'),
             items: [
-              const DropdownMenuItem(value: 0, child: Text('All my routers')),
+              const DropdownMenuItem(value: 0, child: Text('All my access points')),
               for (final r in _routers) DropdownMenuItem(value: toInt(r['id']), child: Text(toStr(r['device_name']))),
             ],
             onChanged: (v) => setState(() => _router = v ?? 0),

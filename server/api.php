@@ -19,6 +19,9 @@
  *  v1.8.1 (index.php v9.17): REAL-TIME WiFi Guard — guard → interval (seconds between checks), now, tick_at, watching[] (phones NOT logged in right now:
  *        mac, router, ssid, ip, bytes, portal, limit_kb, pct), cfg.realtime/every_sec/sens/portal_kb/noportal_kb/rate_kb/grace/first_block/mikrotik;
  *        POST action guard_settings + {guard_realtime, guard_every_sec, guard_sens: instant|balanced|relaxed, guard_mikrotik} (admin).
+ *  v1.8.3 (index.php v9.20): POST routers/label {image: base64 photo of the device sticker} → {ai, mac, sn, key, model, brand} read by
+ *        Claude (administrator's key), or {ai:false} → read the barcodes / QR code on the phone. Omada portals are now made with
+ *        RADIUS Server + the seller's RADIUS profile + PAP + External Web Portal + all the seller's WiFi names + 8 h + NAS ID TP-Link.
  *  v1.8.2 (index.php v9.18): WiFi Guard only for phones that USE the internet (cloned MAC of a paid customer / online without paying),
  *        never people on the captive portal; caught phones go back to the portal (Omada unauth) and get in again by paying or a valid voucher.
  *        guard → watching[] = paid phones under watch {mac, host, os, ip, ip_warn, router, ssid, seller, since, seen}; cfg.grace, cfg.fingerprint;
@@ -70,7 +73,7 @@
  *  Optional in config.local.php:  define('SKY_API_TOKEN_DAYS', '90');   define('SKY_API_CORS', '*');
  * ============================================================================
  */
-define('SKY_API', '1.8.2');   // 1.7.0 — staff roles: super admin · admin · moderator · agent (index.php v9.15)
+define('SKY_API', '1.8.3');   // 1.7.0 — staff roles: super admin · admin · moderator · agent (index.php v9.15)
 
 // ---------- CORS (a web build of the app may call the API from another origin; tokens are never cookies) ----------
 $__apiOrigin = defined('SKY_API_CORS') ? (string)SKY_API_CORS : '*';
@@ -220,6 +223,7 @@ final class SkyApi
             'routers'                => ['GET', 'seller', fn() => self::routers(), false],
             'routers/get'            => ['GET', 'seller', fn() => self::routerGet(), false],
             'routers/models'         => ['GET', 'seller', fn() => self::routerModels(), false],
+            'routers/label'          => ['POST', 'seller', fn() => self::scanLabel(), false],   // 1.8.3 — AI reading of a device label photo
             'routers/save'           => ['POST', 'seller', $A('device_save', fn($p) => self::routerPrep($p)), false],
             'routers/delete'         => ['POST', 'seller', $A('device_delete'), false],
             'routers/toggle'         => ['POST', 'seller', $A('device_toggle'), false],
@@ -1368,6 +1372,16 @@ final class SkyApi
     {
         self::bgSync();
         return self::dev(self::myDevice(self::int('id')), true);
+    }
+    /** 1.8.3 — photo of a device label → {ai, mac, sn, key, model}. Needs the administrator's AI key (Settings → RADIUS → Label scan with AI);
+     *  without it the app reads the barcodes / QR code on the phone itself. Body: image = base64 JPEG/PNG (or a data: URL). */
+    static function scanLabel(): array {
+        if (!class_exists('LabelScan')) self::fail('Update the website (index.php v9.20).', 409, 'update_website');
+        if (!LabelScan::aiOn()) return ['ai' => false, 'message' => t('ls_ai_off')];
+        if (!rateLimitCheck('ls' . self::uid(), 'label_scan', 40, 3600)) self::fail(t('ls_too_many'), 429, 'rate_limited');
+        $r = LabelScan::vision(self::str('image', '', 5000000));
+        if (!$r['ok']) self::fail((string)$r['msg'], 422, 'not_read');
+        return ['ai' => true] + $r['fields'];
     }
     static function routerModels(): array
     {

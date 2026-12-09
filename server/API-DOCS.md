@@ -1,4 +1,4 @@
-# SKY WIFI TANZANIA — Mobile App API (api.php v1.8.2)
+# SKY WIFI TANZANIA — Mobile App API (api.php v1.8.3)
 
 `api.php` sits next to `index.php` (v9.6+) and `config.local.php`. It uses `index.php` as its engine, so every
 action runs exactly the same code as the website (same checks, Omada / Ruijie / Cudy, RADIUS, Sonic Pesa, SMS).
@@ -292,6 +292,18 @@ or the paid phone's device name / system / IP changing) and **phones online with
 to the portal (Omada `unauth`, MikroTik logout, RADIUS Disconnect); paying or a valid voucher connects it again.
 `guard.watching[]` now lists **paid phones under watch**: `mac, host, os, ip, ip_warn, router, ssid, seller, since, seen`.
 `cfg`: `grace` (seconds online without paying before it is caught), `fingerprint` (watch paid phones). Admin setting `guard_fingerprint`.
+
+## 10f. Omada portal made automatically + label scan (api 1.8.3, index.php v9.20)
+
+Every Omada portal the website makes (add router, "Sync to Omada", "Push to all routers") is: Authentication Type **RADIUS Server**,
+the seller's own RADIUS profile, Authentication Mode **PAP**, External Web Portal **https://wifi.skytanzania.co.tz**, **all the
+seller's WiFi names** in that Omada site (one portal per seller and site), Authentication Timeout **8 hours**, NAS ID **TP-Link**.
+The administrator changes NAS ID / hours / "all WiFi names" in Settings → RADIUS. The RADIUS server knows each router by its own
+Authentication Password (PAP), so the same NAS ID on every portal is fine.
+
+| Route | Who | Body | Answer |
+|---|---|---|---|
+| `POST routers/label` | seller | `image` = base64 JPEG/PNG photo of the device sticker (or a `data:` URL), max ~3 MB | `{ai:true, mac, sn, key, model, brand}` read by Claude — or `{ai:false, message}` when the administrator has no AI key (the app then reads the barcodes / QR code on the phone) |
 
 ## 10b. App pages (api 1.3.0)
 

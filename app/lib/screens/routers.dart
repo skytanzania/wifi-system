@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../ui.dart';
 import 'home.dart';
+import 'label_scan.dart';
 
 IconData brandIcon(String b) => b == 'ruijie'
     ? Icons.cell_tower
@@ -246,6 +247,19 @@ class _RouterFormScreenState extends State<RouterFormScreen> {
     }
   }
 
+  Future<void> _scanLabel() async {
+    final r = await scanLabel(context);
+    if (r == null || !mounted) return;
+    final got = <String>[];
+    setState(() {
+      if (r.mac.isNotEmpty) { _mac.text = r.mac; got.add('MAC ${r.mac}'); }
+      if (r.sn.isNotEmpty) { _sn.text = r.sn; got.add('S/N ${r.sn}'); }
+      if ((_brand == 'ruijie' || _brand == 'cudy') && r.model.isNotEmpty && _exact.text.trim().isEmpty) { _exact.text = r.model; got.add('model ${r.model}'); }
+    });
+    showMessage(context, got.isEmpty ? 'Nothing usable was read — type the values.' : 'Filled from the label: ${got.join(' • ')}. Check them before saving.',
+        type: got.isEmpty ? 'warning' : 'success');
+  }
+
   @override
   Widget build(BuildContext context) {
     final models = _models.where((m) => m['brand'] == _brand).toList();
@@ -301,6 +315,11 @@ class _RouterFormScreenState extends State<RouterFormScreen> {
                   if (_isEdit || _model != null) ...[
                     SectionTitle(_isEdit ? 'Router details' : '3. Router details'),
                     Field(_name, 'Router name (e.g. Shop Kariakoo)', icon: Icons.label_outline),
+                    if (_brand != 'mikrotik')
+                      Padding(   // App 1.10 — camera: S/N barcode, MAC, QR code (+ AI photo when the website has an AI key)
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: OutlinedButton.icon(onPressed: _scanLabel, icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan the label (camera)')),
+                      ),
                     Field(_mac, 'MAC address (on the label, e.g. 3C-52-A1-11-22-33)', icon: Icons.qr_code),
                     Field(_ssid, 'WiFi name (SSID)', icon: Icons.wifi),
                     if (_brand == 'omada') ...[

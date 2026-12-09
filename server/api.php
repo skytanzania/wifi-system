@@ -23,13 +23,6 @@
  *        never people on the captive portal; caught phones go back to the portal (Omada unauth) and get in again by paying or a valid voucher.
  *        guard → watching[] = paid phones under watch {mac, host, os, ip, ip_warn, router, ssid, seller, since, seen}; cfg.grace, cfg.fingerprint;
  *        guard_settings + guard_fingerprint. Blocks: reason "WiFi Guard [clone]: …" or "WiFi Guard [unpaid]: …".
- *  v1.9.0 (index.php v9.20): MONETIZATION — me.plan {plan, name, until, trial, days_left, routers_max, routers_used, ad_share, features{}, addons{}};
- *        GET billing (plan + catalog + payments + ad money + logo); POST billing/buy {kind: plan|addon, item, months, method: mobile|balance, phone}
- *        → params.ref for mobile money; GET billing/status?ref=; POST billing/ads {on}; POST billing/logo {logo_b64 | remove};
- *        admin: GET admin/monetize; POST admin/monetize/settings (plans_enforce, ads_enabled, plans_trial_days, plans_trial_plan, plans_discounts,
- *        plan{key:{name,price,routers,ad_share,features[]}}, addon{key:{on,price}}); POST admin/monetize/grant {seller, item: "plan:pro", months, via, amount};
- *        POST admin/ads/save {id, title, advertiser, phone, text, link_url, video_url, image_b64, cpm, cpw, budget, paid, reward_minutes, watch_seconds,
- *        sellers "1,2", starts_at, ends_at, status}; POST admin/ads/delete {id}.
  *  v1.5.1 (index.php v9.13.1): free2 → once a day on ONE WiFi name: + ssid, ssid_options[]; free2_save {on, ssid} (hours removed).
  *  v1.5.0 (index.php v9.13): free2 (DAKIKA 2 ZA BURE: free minutes per phone) + action free2_save {on} (admin: {seller, on} or
  *        {global, free2_enabled, free2_minutes, free2_hours, free2_down, free2_up}); info features.free_minutes.
@@ -77,7 +70,7 @@
  *  Optional in config.local.php:  define('SKY_API_TOKEN_DAYS', '90');   define('SKY_API_CORS', '*');
  * ============================================================================
  */
-define('SKY_API', '1.9.0');   // 1.7.0 — staff roles: super admin · admin · moderator · agent (index.php v9.15)
+define('SKY_API', '1.8.2');   // 1.7.0 — staff roles: super admin · admin · moderator · agent (index.php v9.15)
 
 // ---------- CORS (a web build of the app may call the API from another origin; tokens are never cookies) ----------
 $__apiOrigin = defined('SKY_API_CORS') ? (string)SKY_API_CORS : '*';
@@ -164,7 +157,7 @@ final class SkyApi
         'router_geo_save', 'link_check', 'link_fix', 'device_omada_cmd', 'routers_sync_all', 'omada_vouchers', 'cd_portal_save', 'rj_portal_save', 'rj_sync',
         'package_save', 'package_delete', 'vouchers_generate', 'voucher_status', 'voucher_delete', 'vouchers_delete', 'batch_delete', 'wifi_names_add',
         'chat_send', 'adjust', 'bulk_adjust', 'disconnect', 'block_mac', 'unblock_mac', 'order_cancel', 'pay_manage', 'pay_recheck_all',
-        'profile', 'password', 'prefs', 'notif_read_all', 'portal_announce', 'privacy_accept', 'insights_goal', 'bill_buy', 'bill_ads', 'brand_save',
+        'profile', 'password', 'prefs', 'notif_read_all', 'portal_announce', 'privacy_accept', 'insights_goal',
         'commission_pay', 'commission_pay_now', 'commission_pay_balance', 'sms_buy', 'sms_send', 'sms_auto_save', 'omada_sync', 'voucher_speed',
         'goal_save', 'abuse_ban', 'ssid_req_cancel', 'vm_do', 'portal_theme_save', 'netmon_run', 'devkey_revoke',
         'guard_scan', 'guard_block', 'guard_unblock', 'guard_settings', 'free2_save', 'mt_gateway', 'mt_bulk', 'mt_default', 'mt_opts_save', 'mt_relogin', 'mt_mode', 'mt_split', 'mt_api_save', 'mt_api_test', 'mt_kick', 'mt_reboot', 'mt_apply', 'mt_sync_update'];   // v1.6.0 — MikroTik   // v1.4.0 — WiFi Guard   // v1.3.0 — native app pages   // v1.1: + Omada sync, speed per user
@@ -315,18 +308,7 @@ final class SkyApi
             'mikrotik/apply'         => ['POST', 'seller', $A('mt_apply'), false],
             'mikrotik/sync_update'   => ['POST', 'seller', $A('mt_sync_update'), false],
             'mikrotik/allow'         => ['POST', 'admin', $A('mt_settings', fn($p) => $p + ['only_allow' => '1']), false],
-            'admin/staff'            => ['GET', 'admin', fn() => self::adminStaff(), true],
-            // 1.9.0 — monetization: plans, add-ons, portal ads
-            'billing'                => ['GET', 'seller', fn() => self::billing(), true],
-            'billing/buy'            => ['POST', 'seller', $A('bill_buy'), true],
-            'billing/status'         => ['GET', 'seller', fn() => self::billingStatus(), true],
-            'billing/ads'            => ['POST', 'seller', $A('bill_ads'), false],
-            'billing/logo'           => ['POST', 'seller', $A('brand_save'), false],
-            'admin/monetize'         => ['GET', 'admin', fn() => self::adminMonetize(), true],
-            'admin/monetize/settings'=> ['POST', 'admin', $A('mon_settings'), true],
-            'admin/monetize/grant'   => ['POST', 'admin', $A('mon_grant'), true],
-            'admin/ads/save'         => ['POST', 'admin', $A('ad_save'), true],
-            'admin/ads/delete'       => ['POST', 'admin', $A('ad_delete'), true],                 // 1.7.0 — staff roles (super admin)
+            'admin/staff'            => ['GET', 'admin', fn() => self::adminStaff(), true],                 // 1.7.0 — staff roles (super admin)
             'admin/staff/save'       => ['POST', 'admin', $A('staff_save'), true],
             'admin/staff/password'   => ['POST', 'admin', $A('staff_password'), true],
             'admin/staff/remove'     => ['POST', 'admin', $A('staff_delete'), true],
@@ -841,9 +823,8 @@ final class SkyApi
         return [
             'id' => $uid, 'username' => $u['username'], 'full_name' => $u['full_name'], 'email' => $u['email'], 'phone' => $u['phone'],
             'user_type' => $u['user_type'], 'is_admin' => $u['user_type'] === 'admin', 'status' => $u['status'],
-            'staff' => $u['user_type'] === 'admin' && class_exists('Roles') ? Roles::info() : null,
-            'plan' => class_exists('Plans') && Plans::ready() ? Plans::info($uid) : null,   // 1.9.0 — plan, limits and features   // 1.7.0 — {role, role_label, is_super, permissions[], platform_earnings}
-            'balance' => (float)$u['balance'], 'referral_code' => $u['referral_code'] ?? null, 'created_at' => $u['created_at'], 'last_login' => $u['last_login'],
+            'staff' => $u['user_type'] === 'admin' && class_exists('Roles') ? Roles::info() : null,   // 1.7.0 — {role, role_label, is_super, permissions[], platform_earnings}
+            'balance' => (float)$u['balance'], 'referral_code' => $u['referral_code'], 'created_at' => $u['created_at'], 'last_login' => $u['last_login'],
             'sms_enabled' => (int)($u['sms_enabled'] ?? 0) === 1, 'email_enabled' => (int)($u['email_enabled'] ?? 0) === 1,
             'sms_balance' => $smsOk && $isSeller ? Sms::balance($uid) : 0, 'sms_free' => $smsOk && $isSeller ? Sms::isFree($uid) : false,
             'commission_percent' => $isSeller && VoucherCommission::ready() ? VoucherCommission::percent($uid) : null,
@@ -1778,48 +1759,6 @@ final class SkyApi
     // =====================================================================
     // ADMINISTRATOR
     // =====================================================================
-    /** 1.9.0 — the seller's plan, the plans / add-ons he can buy, his payments, his ad money and his logo. */
-    static function billing(): array
-    {
-        if (!class_exists('Plans') || !Plans::ready()) self::fail('Update the website (index.php v9.20) to use plans.', 409, 'update_website');
-        $uid = self::uid();
-        $months = []; foreach (Plans::MONTHS as $m) $months[] = ['months' => $m, 'discount' => Billing::discount($m)];
-        $addons = []; foreach (Plans::addons() as $k => $a) $addons[] = $a + ['label' => t('addon_' . $k)];
-        $plans = []; foreach (Plans::all() as $k => $p) $plans[] = $p + ['feature_labels' => array_map(fn($f) => t('feat_' . $f), $p['features'])];
-        $feats = []; foreach (Plans::FEATURES as $k => $l) $feats[] = ['key' => $k, 'label' => t('feat_' . $k)];
-        $hist = array_map(fn($b) => ['ref' => $b['ref'], 'kind' => $b['kind'], 'item' => $b['item'], 'label' => Billing::label($b), 'amount' => (float)$b['amount'], 'status' => $b['status'],
-                                     'paid_via' => (string)$b['paid_via'], 'created_at' => $b['created_at'], 'starts_at' => $b['starts_at'], 'ends_at' => $b['ends_at']], Billing::history($uid, 40));
-        $logo = (bool)val("SELECT 1 FROM hs_brand WHERE seller_id=? AND logo_mime IS NOT NULL", 'i', $uid);
-        return ['info' => Plans::info($uid), 'plans' => $plans, 'addons' => $addons, 'features' => $feats, 'months' => $months, 'history' => $hist, 'ads' => Ads::sellerStats($uid),
-                'balance' => (float)val("SELECT balance FROM users WHERE id=?", 'i', $uid), 'mobile_money' => Payments::sonicConfigured(), 'currency' => CURRENCY,
-                'logo_url' => $logo ? rtrim(appUrl(), '/') . '/index.php?brand_logo=' . $uid . '&v=' . time() : null, 'branding' => Plans::has($uid, 'branding')];
-    }
-    static function billingStatus(): array
-    {
-        if (!class_exists('Billing') || !Billing::ready()) self::fail('Update the website (index.php v9.20).', 409, 'update_website');
-        $ref = (string)preg_replace('/[^A-Z0-9]/', '', strtoupper(self::str('ref', '', 40)));
-        $p = row("SELECT * FROM hs_billing WHERE ref=? AND seller_id=?", 'si', $ref, self::uid());
-        if (!$p) self::fail('Payment not found.', 404, 'not_found');
-        if ($p['status'] === 'pending') { try { Billing::checkPurchase($p); } catch (Throwable $e) {} $p = row("SELECT * FROM hs_billing WHERE id=?", 'i', (int)$p['id']) ?: $p; }
-        return ['ref' => $ref, 'status' => (string)$p['status'], 'label' => Billing::label($p), 'amount' => (float)$p['amount'],
-                'message' => $p['status'] === 'paid' ? sprintf(t('bill_paid_msg'), Billing::label($p), money($p['amount'])) : ($p['status'] === 'pending' ? t('bill_waiting') : t('bill_failed'))];
-    }
-    /** 1.9.0 — administrator: plans, add-ons, purchases, ad campaigns (the money only for the super admin). */
-    static function adminMonetize(): array
-    {
-        if (!class_exists('Monetize') || !Plans::ready()) self::fail('Update the website (index.php v9.20) to use plans.', 409, 'update_website');
-        $d = Monetize::data();
-        if (!self::platOk()) $d['revenue'] = null;
-        $d['feature_labels'] = []; foreach (Plans::FEATURES as $k => $l) $d['feature_labels'][$k] = t('feat_' . $k);
-        $d['addon_labels'] = []; foreach (Plans::ADDONS as $k => $a) $d['addon_labels'][$k] = t('addon_' . $k);
-        $d['sellers'] = rows("SELECT id, username, full_name FROM users WHERE user_type<>'admin' ORDER BY username LIMIT 2000");
-        $base = rtrim(appUrl(), '/') . '/index.php?ad_img=';
-        foreach ($d['ads'] as &$a) $a['image_url'] = $a['has_image'] ? $base . $a['id'] : null;
-        unset($a);
-        $d['purchases'] = array_map(fn($b) => ['ref' => $b['ref'], 'seller' => (string)$b['username'], 'label' => Billing::label($b), 'amount' => (float)$b['amount'], 'status' => $b['status'],
-                                               'paid_via' => (string)$b['paid_via'], 'created_at' => $b['created_at'], 'starts_at' => $b['starts_at'], 'ends_at' => $b['ends_at']], $d['purchases']);
-        return $d;
-    }
     /** 1.7.0 — staff list, roles and permissions (super admin only). */
     static function adminStaff(): array
     {

@@ -81,7 +81,7 @@
  *  • v1.13 — the same modern page loader as the dashboard (index.php v9.4+), shown while a page opens or a form is sent.
  * ============================================================================
  */
-define('SKY_ADMIN_PANEL', '1.17');   // v1.16 — staff roles (index.php v9.15)
+define('SKY_ADMIN_PANEL', '1.16');   // v1.16 — staff roles (index.php v9.15)
 
 $__idx = __DIR__ . '/index.php';
 if (!is_file($__idx) || strpos((string)file_get_contents($__idx), "defined('SKY_ADMIN_PANEL')") === false) {
@@ -399,7 +399,7 @@ $aSeeEarn = !$aRoles || Roles::seesPlatformEarnings();
 function a_pagePerm(string $p): ?string {
     $m = ['dashboard' => null, 'search' => null, 'profile' => null, 'users' => 'sellers', 'user' => 'sellers', 'sellers' => 'sellers', 'clients' => 'payments', 'client' => 'payments',
           'routers' => 'routers', 'sessions' => 'vouchers', 'visitors' => 'reports', 'blocked' => 'vouchers', 'outages' => 'routers', 'controllers' => 'settings', 'ruijie' => 'settings',
-          'models' => 'routers', 'packages' => 'vouchers', 'vouchers' => 'vouchers', 'orders' => 'payments', 'order' => 'payments', 'earnings' => 'platform_earnings', 'monetize' => 'settings',
+          'models' => 'routers', 'packages' => 'vouchers', 'vouchers' => 'vouchers', 'orders' => 'payments', 'order' => 'payments', 'earnings' => 'platform_earnings',
           'transactions' => 'payments', 'withdrawals' => 'payments', 'commissions' => 'commissions', 'notifications' => 'messaging', 'logs' => 'settings',
           'settings' => 'settings', 'privacy' => 'settings', 'system' => 'settings'];
     return array_key_exists($p, $m) ? $m[$p] : 'settings';
@@ -1656,7 +1656,7 @@ $NAV = [
     'Network' => [['routers', 'wifi', 'Routers'], ['sessions', 'signal', 'Live sessions', $navCnt['live'], 'success'], ['visitors', 'users-viewfinder', 'Portal visitors'], ['blocked', 'ban', 'Blocked devices'], ['outages', 'plug-circle-exclamation', 'Router outages', $navCnt['out_open'], 'danger'],
         ['controllers', 'cloud', 'Omada controllers'], ['ruijie', 'satellite-dish', 'Ruijie Cloud'], ['models', 'tower-broadcast', 'Router models']],   // v1.4
     'Sales' => [['packages', 'box', 'Packages'], ['vouchers', 'ticket', 'Vouchers'], ['orders', 'mobile-retro', 'Portal payments', $navCnt['orders'], 'warning']],
-    'Finance' => [['earnings', 'sack-dollar', 'Platform earnings'], ['monetize', 'crown', 'Plans, add-ons & ads'], ['transactions', 'receipt', 'Transactions'], ['withdrawals', 'money-bill-transfer', 'Withdrawals', $navCnt['wd'], 'danger'], ['commissions', 'ticket', 'Voucher commission', $navCnt['cm_over'], 'danger']],   // v1.5
+    'Finance' => [['earnings', 'sack-dollar', 'Platform earnings'], ['transactions', 'receipt', 'Transactions'], ['withdrawals', 'money-bill-transfer', 'Withdrawals', $navCnt['wd'], 'danger'], ['commissions', 'ticket', 'Voucher commission', $navCnt['cm_over'], 'danger']],   // v1.5
     'Communication' => [['notifications', 'bullhorn', 'Notifications']],
     'System' => [['logs', 'list-check', 'Logs'], ['settings', 'sliders', 'Settings'], ['privacy', 'user-shield', 'Privacy policy'], ['system', 'server', 'System & backup'], ['profile', 'user-shield', 'My account']],
 ];
@@ -3214,39 +3214,6 @@ case 'notifications':
     <?php break;
 
 // ------------------------------------------------------------ LOGS
-case 'monetize':   // v1.17 — plans, add-ons and portal ads (index.php v9.20); editing is on the website page "Monetization"
-    if (!class_exists('Plans') || !Plans::ready()) { echo '<div class="alert alert-warning">Update the website (index.php v9.20) — plans, add-ons and ads are installed with it.</div>'; break; }
-    $mD = Monetize::data(); $rv = $mD['revenue'];
-    ?>
-    <div class="d-flex flex-wrap gap-2 mb-3 align-items-center"><span class="badge text-bg-<?= $mD['enforced'] ? 'success' : 'secondary' ?>">Plans <?= $mD['enforced'] ? 'enforced' : 'not enforced' ?></span>
-      <span class="badge text-bg-<?= $mD['ads_on'] ? 'success' : 'secondary' ?>">Portal ads <?= $mD['ads_on'] ? 'on' : 'off' ?></span><span class="badge text-bg-info">Trial <?= (int)$mD['trial_days'] ?> days</span>
-      <a class="btn btn-sm btn-primary ms-auto" href="index.php?page=monetize"><i class="fa-solid fa-pen me-1"></i>Edit plans, add-ons &amp; ads</a></div>
-    <?php if ($aSeeEarn): ?><div class="row g-3 mb-3">
-      <?= a_card('Plans (month)', h(money($rv['month']['plans'])), 'all ' . h(money($rv['all']['plans'])), 'crown') ?>
-      <?= a_card('Add-ons (month)', h(money($rv['month']['addons'])), 'all ' . h(money($rv['all']['addons'])), 'puzzle-piece') ?>
-      <?= a_card('Ads, platform part (month)', h(money($rv['month']['ads'])), 'all ' . h(money($rv['all']['ads'])), 'rectangle-ad') ?>
-      <?= a_card('Monetization (month)', h(money($rv['month']['total'])), 'today ' . h(money($rv['today']['total'])), 'sack-dollar') ?>
-    </div><?php endif; ?>
-    <div class="row g-3">
-      <div class="col-xl-5"><div class="card h-100"><div class="card-header fw-semibold">Sellers by plan</div><div class="table-responsive"><table class="table table-sm mb-0">
-        <thead><tr><th class="ps-3">Plan</th><th>Price / month</th><th>Access points</th><th>Ad share</th><th class="pe-3">Sellers</th></tr></thead><tbody>
-        <?php foreach ($mD['plans'] as $pl): ?><tr><td class="ps-3 fw-semibold"><?= h($pl['name']) ?></td><td><?= h(money($pl['price'])) ?></td><td><?= $pl['routers'] ?: '∞' ?></td><td><?= (int)$pl['ad_share'] ?>%</td><td class="pe-3"><?= (int)$pl['sellers'] ?></td></tr><?php endforeach; ?>
-        </tbody></table></div></div></div>
-      <div class="col-xl-7"><div class="card h-100"><div class="card-header fw-semibold">Ad campaigns</div><div class="table-responsive"><table class="table table-sm mb-0">
-        <thead><tr><th class="ps-3">Campaign</th><th>Status</th><th>Views</th><th>Watched</th><th class="pe-3">Spent / budget</th></tr></thead><tbody>
-        <?php foreach ($mD['ads'] as $a): ?><tr><td class="ps-3"><b><?= h($a['title']) ?></b><div class="small mut"><?= h($a['advertiser']) ?></div></td><td><span class="badge text-bg-<?= $a['status'] === 'active' ? 'success' : 'secondary' ?>"><?= h($a['status']) ?></span></td>
-          <td><?= number_format($a['views']) ?></td><td><?= number_format($a['watches']) ?></td><td class="pe-3"><?= h(money($a['spent'])) ?> / <?= h(money($a['budget'])) ?></td></tr><?php endforeach; ?>
-        <?php if (!$mD['ads']): ?><tr><td colspan="5" class="ps-3 mut small">No campaign yet.</td></tr><?php endif; ?>
-        </tbody></table></div></div></div>
-    </div>
-    <div class="card mt-3"><div class="card-header fw-semibold">Plan &amp; add-on payments</div><div class="table-responsive"><table class="table table-sm mb-0">
-      <thead><tr><th class="ps-3">When</th><th>Seller</th><th>Item</th><th>Amount</th><th>Paid with</th><th class="pe-3">Period</th></tr></thead><tbody>
-      <?php foreach ($mD['purchases'] as $bh): ?><tr><td class="ps-3 small mut"><?= a_dt($bh['created_at'], 'd M H:i') ?></td><td><?= a_userLink($bh['seller_id'], $bh['username']) ?></td><td><?= h(Billing::label($bh)) ?></td><td><?= h(money($bh['amount'])) ?></td>
-        <td><span class="badge text-bg-<?= $bh['status'] === 'paid' ? 'success' : 'warning' ?>"><?= h($bh['status'] === 'paid' ? (string)$bh['paid_via'] : 'waiting') ?></span></td><td class="pe-3 small"><?= $bh['starts_at'] ? a_dt($bh['starts_at'], 'd M') . ' → ' . a_dt($bh['ends_at'], 'd M Y') : '—' ?></td></tr><?php endforeach; ?>
-      <?php if (!$mD['purchases']): ?><tr><td colspan="6" class="ps-3 mut small">No payment yet.</td></tr><?php endif; ?>
-      </tbody></table></div></div>
-    <?php break;
-
 case 'logs':
     $tab = a_str('tab', 12) ?: 'activity'; $q = a_str('q', 60); $L = a_like($q);
     $tabs = ['activity' => 'Activity', 'admin' => 'Admin actions', 'radius' => 'RADIUS', 'payments' => 'Payment events', 'dae' => 'Disconnect queue', 'provision' => 'Router setup', 'jobs' => 'Omada relay jobs', 'errors' => 'Server errors'];

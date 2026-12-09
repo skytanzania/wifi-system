@@ -21,7 +21,6 @@ import 'sms.dart';
 import 'vouchers.dart';
 import 'tools.dart';
 import 'admin_more.dart';
-import 'monetize.dart';
 import 'webview.dart';
 
 void push(BuildContext context, Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w));
@@ -88,7 +87,6 @@ List<(String, List<MenuItem>)> sideMenu() => [
         MenuItem(FontAwesomeIcons.percent, 'Commission', page: () => const CommissionScreen()),
         MenuItem(FontAwesomeIcons.clockRotateLeft, 'Time Adjustments', page: () => const AdjustmentsScreen()),
         MenuItem(FontAwesomeIcons.fileExport, 'Export & Backup', page: () => const ExportsScreen()),
-        if (!Session.isAdmin) MenuItem(FontAwesomeIcons.crown, 'Plan & billing', page: () => const BillingScreen()),   // App 1.10
       ]),
       ('Account', [
         MenuItem(FontAwesomeIcons.user, 'Profile', page: () => const ProfileScreen()),
@@ -104,7 +102,6 @@ List<(String, List<MenuItem>)> sideMenu() => [
           if (Session.can('staff')) MenuItem(FontAwesomeIcons.userGear, 'Staff & roles', page: () => const StaffScreen()),
           if (Session.seesEarnings) MenuItem(FontAwesomeIcons.chartPie, 'Platform revenue', page: () => const AdminRevenueScreen()),
           if (Session.can('routers')) MenuItem(FontAwesomeIcons.server, 'All Routers', page: () => const AdminScreen(tab: 2)),
-          if (Session.can('settings')) MenuItem(FontAwesomeIcons.crown, 'Monetization', page: () => const MonetizeScreen()),   // App 1.10
           if (Session.can('settings')) MenuItem(FontAwesomeIcons.cloud, 'Omada Controllers', page: () => const AdminControllersScreen()),
           if (Session.can('settings')) MenuItem(FontAwesomeIcons.networkWired, 'RADIUS Setup & Capacity', page: () => const AdminRadiusScreen()),
           if (Session.can('settings')) MenuItem(FontAwesomeIcons.satelliteDish, 'Ruijie Cloud', page: () => const AdminRuijieScreen()),

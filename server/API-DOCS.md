@@ -1,4 +1,4 @@
-# SKY WIFI TANZANIA — Mobile App API (api.php v1.9.0)
+# SKY WIFI TANZANIA — Mobile App API (api.php v1.8.2)
 
 `api.php` sits next to `index.php` (v9.6+) and `config.local.php`. It uses `index.php` as its engine, so every
 action runs exactly the same code as the website (same checks, Omada / Ruijie / Cudy, RADIUS, Sonic Pesa, SMS).
@@ -292,32 +292,6 @@ or the paid phone's device name / system / IP changing) and **phones online with
 to the portal (Omada `unauth`, MikroTik logout, RADIUS Disconnect); paying or a valid voucher connects it again.
 `guard.watching[]` now lists **paid phones under watch**: `mac, host, os, ip, ip_warn, router, ssid, seller, since, seen`.
 `cfg`: `grace` (seconds online without paying before it is caught), `fingerprint` (watch paid phones). Admin setting `guard_fingerprint`.
-
-## 10f. Monetization — plans, add-ons, portal ads (api 1.9.0, index.php v9.20)
-
-Sellers pay a monthly **plan** (Free / Pro / Business — names, prices, access-point limit, ad share and features are set by the
-administrator) and can buy **add-ons** (+5 access points, WiFi Guard, MikroTik, own logo on the portal, portal without ads,
-Developer API). Advertisers pay for **ads on every captive portal**; the seller of each portal gets his plan's share, credited
-daily into his available balance. A plan never stops a running hotspot: limits only apply when adding new things.
-
-`GET me` → `plan` = `{plan, name, until, trial, platform, enforced, days_left, routers_max (0 = ∞), routers_used, ad_share, features{guard,mikrotik,branding,no_ads,api}, addons{key:{until,qty}}}`.
-
-| Route | Who | Body / query | Answer |
-|---|---|---|---|
-| `GET billing` | seller | — | `info` (as me.plan), `plans[]` {key,name,price,routers,ad_share,features[],feature_labels[]}, `addons[]` {key,name,price,label}, `features[]`, `months[]` {months,discount}, `history[]`, `ads` {earned, earned_month, views_month, pending, share, can_off, off}, `balance`, `mobile_money`, `logo_url`, `branding` |
-| `POST billing/buy` | seller | `kind` plan\|addon, `item`, `months` 1/3/6/12, `method` mobile\|balance, `phone` | action answer; mobile money → `params.ref` to poll |
-| `GET billing/status?ref=` | seller | — | `{ref, status: pending\|paid\|failed, label, amount, message}` |
-| `POST billing/ads` | seller | `on` (1 = show ads) — needs "Portal without ads" | action answer |
-| `POST billing/logo` | seller | `logo_b64` (PNG/JPG/WebP ≤ 700 KB) or `remove`=1 — needs "Own logo" | action answer |
-| `GET admin/monetize` | admin (settings) | — | `enforced, ads_on, trial_days, trial_plan, discounts, plans{key:{…,sellers}}, addons, addons_all, addon_cfg, features, feature_labels, addon_labels, revenue` (null unless super admin) `{all,month,today:{plans,addons,ads,total}}`, `purchases[]`, `ads[]` (campaigns with views/clicks/watches/spent/image_url), `sellers[]` |
-| `POST admin/monetize/settings` | admin | `plans_enforce`, `ads_enabled`, `plans_trial_days`, `plans_trial_plan`, `plans_discounts` "3=5,6=10,12=15", `plan{key:{name,price,routers,ad_share,features[]}}`, `addon{key:{on,price}}` | action answer |
-| `POST admin/monetize/grant` | admin | `seller`, `item` "plan:pro" / "addon:guard", `months`, `via` cash\|gift, `amount` | action answer |
-| `POST admin/ads/save` | admin | `id` (0 = new), `title`, `advertiser`, `phone`, `text`, `link_url`, `video_url`, `image_b64`, `cpm`, `cpw`, `budget`, `paid`, `reward_minutes`, `watch_seconds`, `sellers` "3,7" (empty = all), `starts_at`, `ends_at`, `status` active\|paused\|ended | action answer |
-| `POST admin/ads/delete` | admin | `id` | action answer |
-
-Public (index.php): `?ad_img=ID` (banner), `?ad_go=ID` (click, counted then redirected), `?brand_logo=SELLER_ID`.
-Captive portal ajax: `portal_ad_view`, `portal_ad_start`, `portal_ad_reward` (free minutes after watching — one per phone per day).
-Payments: Sonic Pesa refs start with `BL` (webhook + polling); balance payments `BLB…`.
 
 ## 10b. App pages (api 1.3.0)
 

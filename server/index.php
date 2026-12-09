@@ -652,7 +652,7 @@ cfg('SITE_NAME', 'SKY_SITE_NAME', 'SKY WIFI TANZANIA');   // v7.0: system name
 // Leave SITE_URL empty to auto-detect it (recommended). Set it only to force a URL, e.g. 'https://wifi.example.co.tz'.
 cfg('SITE_URL', 'SKY_SITE_URL', '');
 cfg('CURRENCY', 'SKY_CURRENCY', 'TZS');
-cfg('APP_VERSION', 'SKY_APP_VERSION', '9.20');   // v9.20 monetization: seller plans, add-ons, portal ads ·   // v9.19 a caught phone that pays / types a valid voucher is connected again automatically ·   // v9.18 WiFi Guard only for phones using the internet (clone / unpaid) → back to the portal to pay ·   // v9.17 real-time WiFi Guard · v9.16 one MikroTik per access point + MikroTik REST API ·   // v9.16 one MikroTik per access point + MikroTik REST API · v9.15 staff roles ·   // v9.15 staff roles: super admin · admin · moderator · agent ·   // v9.14 MikroTik gateway for any access point ·   // v9.13.6 Ruijie: Reyee AP (ReyeeOS 2.385+ WiFiDog) again   // v9.13.1 free minutes once a day on ONE WiFi name · v9.13 DAKIKA 2 ZA BURE · v9.12 WiFi Guard · v9.11 — shown by api.php?r=info (app_version)
+cfg('APP_VERSION', 'SKY_APP_VERSION', '9.19');   // v9.19 a caught phone that pays / types a valid voucher is connected again automatically ·   // v9.18 WiFi Guard only for phones using the internet (clone / unpaid) → back to the portal to pay ·   // v9.17 real-time WiFi Guard · v9.16 one MikroTik per access point + MikroTik REST API ·   // v9.16 one MikroTik per access point + MikroTik REST API · v9.15 staff roles ·   // v9.15 staff roles: super admin · admin · moderator · agent ·   // v9.14 MikroTik gateway for any access point ·   // v9.13.6 Ruijie: Reyee AP (ReyeeOS 2.385+ WiFiDog) again   // v9.13.1 free minutes once a day on ONE WiFi name · v9.13 DAKIKA 2 ZA BURE · v9.12 WiFi Guard · v9.11 — shown by api.php?r=info (app_version)
 // v7.0 — captive portal footer (opens WhatsApp of SKY TANZANIA TECHNOLOGY)
 define('BRAND_POWERED', 'SKY WIFI HOTSPOT IS POWERED BY SKY TANZANIA TECHNOLOGY');
 cfg('REMEMBER_DAYS', 'SKY_REMEMBER_DAYS', 30);            // v7.0: "Keep me logged in" lifetime in days
@@ -3139,7 +3139,7 @@ $T['en'] = array_merge($T['en'], [   // v9.7.1 — package over (captive portal,
  'rj_ap_direct'=>'Direct AP (no gateway)','rj_ap_direct_btn'=>'Add this AP directly','rj_ap_direct_hint'=>'Ruijie Enterprise AP (RGOS firmware, NOT ReyeeOS): the AP itself is the NAS — no EG gateway, no MikroTik. A ReyeeOS AP (RG-RAP…) needs an EG gateway instead.','rj_auth_device_ap'=>'Enterprise AP (the AP is the NAS — no Reyee Gateway, no MikroTik)','rj_direct_note'=>'Direct AP mode: in Ruijie Cloud use Policy Mode External • Authentication Device = Reyee AP (ReyeeOS, needs 2.385+) or Ruijie Enterprise AP (RGOS) • Authentication Protocol WIFIDOG. The AP is the portal device — no gateway and no MikroTik. Vouchers keep their time and data limits; package speed limits are not applied by WiFiDog.','rj_ap_steps'=>'Ruijie Cloud → Configuration → Wireless → SSID → Auth: External Portal',
  'rj_cloud_seen'=>'Ruijie Cloud returned %s device(s) for this account.','rj_cloud_closest'=>'Closest','rj_cloud_bind'=>'The AP must first be added to your Ruijie Cloud project (Ruijie Cloud → Project → Add device → enter the S/N) and be online; then press Sync.',
  'rj_add_cloud'=>'Check in Ruijie Cloud','rj_add_auto'=>'Check new Ruijie routers in Ruijie Cloud automatically','rj_add_already'=>'Found in Ruijie Cloud: %s.','rj_add_fail'=>'S/N %s is not in your Ruijie Cloud account yet.','rj_add_need_sn'=>'Enter the serial number (S/N) first.','rj_cloud_bind'=>'The Ruijie Cloud API has no call that adds a device, so add it once in Ruijie Cloud: open your project → Add device → enter this S/N (the AP must be powered, online and have internet), then press Check / Sync here.','rj_cloud_seen'=>'Ruijie Cloud returned %s device(s) for this account.','rj_cloud_closest'=>'Closest',
- 'wd_fees_in'=>'incl. withdrawal fees', 'billing'=>'Plan & billing', 'monetize'=>'Monetization', 'plan_locked'=>'%s is not in your plan — upgrade your plan or buy it as an add-on (Plan & billing).', 'plan_routers_full'=>'Your plan allows %d access points — upgrade your plan or buy "+5 access points" (Plan & billing).', 'feat_guard'=>'WiFi Guard', 'feat_mikrotik'=>'MikroTik', 'feat_api'=>'Developer API', 'feat_branding'=>'Own logo, no "powered by"', 'feat_no_ads'=>'Portal without ads', 'feat_priority'=>'Priority support', 'addon_routers5'=>'+5 access points', 'addon_guard'=>'WiFi Guard', 'addon_mikrotik'=>'MikroTik', 'addon_branding'=>'Own logo on the portal', 'addon_no_ads'=>'Portal without ads', 'addon_api'=>'Developer API', 'bill_sub'=>'Your plan decides how many access points you can add and which extra features you have. Pay with mobile money or from your available balance; you also earn money from the ads shown on your captive portal.', 'bill_not_enforced'=>'Plans are not enforced right now — you have every feature. Buying a plan keeps them when the administrator turns plans on.', 'bill_wait_db'=>'Plans are being installed — open the page again in a minute.', 'bill_bad_item'=>'Choose a plan or add-on.', 'bill_months'=>'month(s)', 'bill_month'=>'month', 'bill_months_l'=>'Months', 'bill_push_sent'=>'A payment request of %s was sent to %s — approve it with your PIN.', 'bill_bal_low'=>'Your available balance is %s — %s is needed. Pay with mobile money instead.', 'bill_done'=>'%s is active — %s paid from your balance.', 'bill_paid_title'=>'Plan / add-on active', 'bill_paid_msg'=>'%s is active — %s received. Thank you!', 'bill_paid_admin'=>'Plan / add-on bought', 'bill_granted'=>'%s given.', 'bill_soon_title'=>'Your plan ends soon', 'bill_soon_msg'=>'%s ends on %s — renew it on Plan & billing to keep its features.', 'bill_ended_title'=>'Your plan ended', 'bill_ended_msg'=>'%s ended — its features are off. Renew it on Plan & billing.', 'bill_waiting'=>'Waiting for the payment… approve the request on your phone.', 'bill_failed'=>'The payment did not go through — try again.', 'bill_trial'=>'Trial', 'bill_platform'=>'Platform administrator — everything included.', 'bill_until'=>'Active until %s (%d days left)', 'bill_free_forever'=>'Free plan — no time limit', 'bill_routers'=>'Access points', 'bill_ad_share'=>'You get %d%% of the ad money from your portal', 'bill_ads_title'=>'Ads on your captive portal', 'bill_ads_month'=>'Earned this month', 'bill_ads_total'=>'Earned in total', 'bill_ads_views'=>'Views this month', 'bill_ads_how'=>'Your share is %d%% and goes into your available balance every day (waiting: %s).', 'bill_ads_show'=>'Show ads on my portal (and earn from them)', 'bill_ads_always'=>'Ads are always on with your plan — a plan or add-on with "Portal without ads" lets you switch them off.', 'bill_ads_on_ok'=>'Ads are shown on your portal again.', 'bill_ads_off_ok'=>'Ads are switched off on your portal.', 'bill_plans'=>'Plans', 'bill_current'=>'Your plan', 'bill_popular'=>'Popular', 'bill_free'=>'Free', 'bill_n_routers'=>'Up to %d access points', 'bill_unl_routers'=>'Unlimited access points', 'bill_renew'=>'Renew', 'bill_choose'=>'Choose', 'bill_buy'=>'Buy', 'bill_addons'=>'Add-ons', 'bill_addon_until'=>'Active until %s', 'bill_brand_title'=>'Your own logo on the captive portal', 'bill_brand_logo'=>'Logo (PNG / JPG / WebP, max 700 KB)', 'bill_brand_help'=>'Your logo replaces the SKY WIFI logo on your captive portal and the "powered by" line is hidden.', 'bill_brand_saved'=>'Logo saved — it shows on your captive portal.', 'bill_brand_removed'=>'Logo removed.', 'bill_brand_bad'=>'Choose a PNG, JPG or WebP picture up to 700 KB.', 'bill_history'=>'Payments', 'bill_item'=>'Item', 'bill_via'=>'Paid with', 'bill_period'=>'Period', 'bill_pending'=>'Waiting', 'bill_pay'=>'Pay', 'bill_balance'=>'Available balance', 'bill_via_sonicpesa'=>'Mobile money', 'bill_via_balance'=>'Balance', 'bill_via_trial'=>'Trial', 'bill_via_gift'=>'Gift', 'bill_via_cash'=>'Cash', 'mon_sub'=>'Sellers pay monthly plans and add-ons; advertisers pay for ads on every captive portal (sellers get a share). Plans never stop a running hotspot — they limit adding access points and extra features.', 'mon_rev_plans'=>'Plans (month)', 'mon_rev_addons'=>'Add-ons (month)', 'mon_rev_ads'=>'Ads, platform part (month)', 'mon_rev_total'=>'Monetization (month)', 'mon_all'=>'all', 'mon_plans'=>'Plans & add-ons', 'mon_enforce'=>'Enforce plans', 'mon_ads_on'=>'Ads on captive portals', 'mon_trial'=>'Trial for new sellers (days)', 'mon_discounts'=>'Discounts (months=%)', 'mon_plan'=>'Plan', 'mon_price'=>'Price / month', 'mon_share'=>'Ad share %', 'mon_features'=>'Features', 'mon_sellers'=>'Sellers', 'mon_addon'=>'Add-on', 'mon_grant'=>'Give a plan / add-on', 'mon_received'=>'Cash received', 'mon_grant_btn'=>'Give it', 'mon_ads'=>'Ad campaigns', 'mon_ad_new'=>'New campaign', 'mon_ad_edit'=>'Edit campaign', 'mon_ads_none'=>'No campaign yet — add one for an advertiser.', 'mon_ad'=>'Campaign', 'mon_ad_views'=>'Views', 'mon_ad_clicks'=>'clicks', 'mon_ad_watch'=>'Watched', 'mon_ad_budget'=>'Budget', 'mon_sellers_got'=>'sellers got', 'mon_ad_del_q'=>'Delete this campaign? (its money history stays)', 'mon_st_active'=>'Active', 'mon_st_paused'=>'Paused', 'mon_st_ended'=>'Ended', 'mon_ad_title'=>'Title', 'mon_ad_advertiser'=>'Advertiser', 'mon_ad_text'=>'Short text', 'mon_ad_sw'=>'Swahili, shown on the portal', 'mon_ad_image'=>'Picture (banner)', 'mon_ad_image_h'=>'PNG / JPG / WebP / GIF, max 700 KB — wide pictures look best (e.g. 1200×600).', 'mon_ad_link'=>'Link (opens after connecting)', 'mon_ad_video'=>'Video (optional, https …mp4)', 'mon_ad_video_h'=>'Its address must be in the walled garden of the routers, else the picture is shown.', 'mon_ad_reward'=>'Free minutes for watching (0 = no)', 'mon_ad_seconds'=>'Watch for (seconds)', 'mon_ad_cpm'=>'Price per 1000 views', 'mon_ad_cpw'=>'Price per watch', 'mon_ad_paid'=>'Paid by the advertiser', 'mon_ad_from'=>'From', 'mon_ad_to'=>'Until', 'mon_ad_sellers'=>'Only on these sellers\' portals', 'mon_ad_sellers_h'=>'Nothing chosen = on every seller\'s portal.', 'mon_purchases'=>'Plan & add-on payments', 'ad_need_title'=>'Give the campaign a title.', 'ad_bad_link'=>'The link is not a valid web address.', 'ad_bad_video'=>'The video must be an https address of an .mp4 or .webm file.', 'ad_need_image'=>'Add a picture (or free minutes with a video).', 'ad_saved'=>'Campaign saved.', 'ad_deleted'=>'Campaign deleted.', 'p_ad_label'=>'Tangazo', 'p_ad_title'=>'Tazama tangazo — upate dakika %d BURE', 'p_ad_text'=>'Tazama tangazo hili kwa sekunde %d, kisha utaunganishwa na intaneti bure kwa dakika %d. Mara moja kwa siku.', 'p_ad_btn'=>'Tazama sasa', 'p_ad_wait'=>'Subiri tangazo liishe — utaunganishwa wenyewe.', 'p_ad_ok'=>'Hongera! Umepata dakika %d za bure — unaunganishwa sasa…', 'p_ad_gone'=>'Tangazo hili halipo tena — jaribu tena baadaye.', 'p_ad_again'=>'Tafadhali tazama tangazo tena.', 'p_ad_watch_all'=>'Tazama tangazo mpaka mwisho ili upate dakika za bure.', 'p_ad_used'=>'Umeshatumia dakika za bure za tangazo leo — nunua kifurushi ili uendelee.', 'guard_paid_notify'=>'Phone %s was blocked by WiFi Guard and is connected again: %s.', 'p_guard_title_sw'=>'WiFi Guard: umekamatwa', 'p_guard_clone_sw'=>'Kifaa kingine kilikuwa kinatumia muunganisho wa simu hii (MAC imenakiliwa). Kama umelipia, ingiza namba ya vocha yako hapa chini ili uunganishwe tena. Kama hujalipia, nunua kifurushi ili upate intaneti.', 'guard_h_portal'=>'People on the captive portal (looking at packages, paying, typing a code) are NEVER touched — only phones that already have internet.', 'guard_fp_l'=>'Watch every paid phone: cloned MAC when its device name / system / IP changes', 'guard_scanned2'=>'Checked: %d online without paying, %d cloned MAC, %d paid phones checked (%d Omada sites).', 'guard_fp_host'=>'Device name', 'guard_fp_ip_warn'=>'other IP than its session', 'guard_rt_title'=>'Real-time protection', 'guard_rt_on'=>'ON — checks every %d s', 'guard_rt_off'=>'Interval mode — every %d min', 'guard_rt_last'=>'Last check %s ago (%d ms)', 'guard_rt_never'=>'No check yet', 'guard_rt_late'=>'The last check is late — keep the page open or add the cron below.', 'guard_rt_sens'=>'Sensitivity: %s', 'guard_rt_how'=>'Checks run after every RADIUS message, on every page visit and from the cron — the fastest wins. Cloned MACs are caught on every accounting packet.', 'guard_rt_cron'=>'Best: one cPanel cron every minute keeps the guard checking every few seconds even when nobody is online on the website:', 'guard_rt_auto'=>'Auto-refresh', 'guard_watch'=>'Paid phones under watch — their device name, system and IP must not change', 'guard_watch_none'=>'No paid phone online right now (or the controller does not give the client list).', 'guard_watch_portal'=>'opened the portal', 'guard_watch_noportal'=>'never opened the portal', 'guard_watch_limit'=>'limit', 'guard_used'=>'Used', 'guard_h_bypass_rt'=>'Not logged in and moving data: blocked at once above %1$s (it opened the portal) or %2$s (it never opened the portal — a tunnel), or when it moves %3$s between two checks (every %4$d s). A phone that is paying right now is left alone.', 'guard_h_unpaid_rt'=>'Blocked on the first catch after %d s online.', 'guard_rt_l'=>'Real time (check every few seconds)', 'guard_every_sec_l'=>'Check every (seconds)', 'guard_sens_l'=>'Sensitivity', 'guard_sens_instant'=>'Instant — caught after 45 s online without paying (recommended)', 'guard_sens_balanced'=>'Balanced — after 2 minutes', 'guard_sens_relaxed'=>'Relaxed — after 5 minutes or more', 'guard_mt_l'=>'MikroTik: log out phones logged in with a user that is not a voucher (REST API)', 'mt_no_model'=>'The MikroTik router model is missing — the administrator must add it under Router models.', 'mt_created_for'=>'%s was made for access point %s. Open it, make the script and paste it into the MikroTik of this access point.', 'mt_mode_on_ok'=>'MikroTik is on: every access point has its own MikroTik (%d changed). Open each MikroTik, copy its script and paste it into that MikroTik.', 'mt_mode_off_ok'=>'MikroTik is off: every access point (%d) runs its own captive portal again.', 'mt_must_have'=>'You use MikroTik, so every access point must have its own MikroTik. Turn MikroTik off on the MikroTik page to let access points run the portal themselves.', 'mt_gw_taken'=>'%s already serves access point %s — every access point needs its own MikroTik. Choose a free one or "New MikroTik for this access point".', 'mt_card_wait'=>'This access point gets its own MikroTik now — open the page again in a moment.', 'mt_shared_warn'=>'This MikroTik is shared with other access points (set up before v9.16). Every access point needs its own MikroTik — open the MikroTik and press "Give each access point its own MikroTik".', 'mt_new_for_ap'=>'+ New MikroTik for this access point', 'mt_free'=>'free', 'mt_per_ap_note'=>'You use MikroTik: every access point has its own MikroTik. Turn it off for all access points on the MikroTik page.', 'mt_hc_syncv'=>'Sync script', 'mt_hc_syncv_old'=>'The router runs an older sync script — press "Update the sync script" (or paste the setup script again).', 'mt_hc_api'=>'REST API', 'mt_hc_api_ok'=>'The website reached the router through its REST API (%s, %d ms).', 'mt_hc_api_fail'=>'Not reachable through the REST API: %s — the 1-minute sync still does everything.', 'mt_hc_api_v6'=>'RouterOS v6 has no REST API (v7 needed) — the 1-minute sync does everything.', 'mt_hc_api_wait'=>'Not tried yet — press "Test the connection" (RouterOS v7, public address or port forward).', 'mt_hc_ap_one'=>'Serves ONE access point: %s.', 'mt_hc_ap_shared'=>'%d access points share this MikroTik — each needs its own. Press "Give each access point its own MikroTik".', 'mtapi_timeout'=>'No answer (timeout) — the router is probably behind the ISP NAT or port 8443 is closed.', 'mtapi_refused'=>'Connection refused — the HTTPS service (www-ssl) is off or another port is used.', 'mtapi_dns'=>'The address could not be found (DNS).', 'mtapi_pin_bad'=>'The router\'s certificate is not the one it reported at its last sync — nothing was sent (possible man in the middle). If you made a new certificate, wait one minute for the next sync.', 'mtapi_no_host'=>'No address yet — the router reports its cloud name / public IP at its first sync, or type one.', 'mtapi_bad_host'=>'Address %s cannot be used: it must be a public IPv4 or a public name (private, local and carrier-NAT addresses are refused).', 'mtapi_401'=>'Wrong user name or password (401) — paste the setup script again (it makes the sky-api user) or check your own user.', 'mtapi_bad_user'=>'User name: letters, digits and _ . - only.', 'mt_split_ok'=>'%d access point(s) got their own MikroTik. Open each new MikroTik, copy its script and paste it into that MikroTik.', 'mtapi_saved'=>'REST API settings saved.', 'mtapi_ok'=>'Connected to %s • RouterOS %s • %d ms', 'mtapi_fail'=>'REST API:', 'mtapi_identity_bad'=>'Warning: the router at this address is not %s (its identity is different). Check the address — it may be another router.', 'mtapi_identity_x'=>'identity %s', 'mt_kick_ok'=>'The phone was logged out of the MikroTik.', 'mt_kick_queued'=>'The phone will be logged out at the next sync (within a minute).', 'mt_reboot_ok'=>'The MikroTik is restarting (about one minute).', 'mt_reboot_queued'=>'The MikroTik restarts at its next sync (within a minute).', 'mt_apply_ok'=>'The setup script was sent through the REST API — the router applies it now (phones may be logged out for a moment).', 'mt_apply_paste'=>'paste the script in Winbox instead.', 'mt_syncup_ok'=>'The newest sync script is installed on the router.', 'mt_syncup_queued'=>'The router installs the newest sync script at its next sync. A router with a script from before v9.16 needs the setup script pasted once.', 'mt_relogin_api'=>'The router downloaded login.html again (REST API).', 'mt_default_gone'=>'Every access point now gets its own MikroTik — use the MikroTik switch on the MikroTik page.', 'mt_rest_opt'=>'REST API for the website (RouterOS v7): user sky-api, HTTPS port 8443, MikroTik cloud name — live view, logouts and updates at once', 'mt_ap_title'=>'The access point of this MikroTik', 'mt_ap_none'=>'No access point yet — choose the ONE access point this MikroTik serves.', 'mt_shared_here'=>'Several access points share this MikroTik (set up before v9.16). Every access point needs its own MikroTik: the first keeps this one, the others get a free or a new MikroTik.', 'mt_split_btn'=>'Give each access point its own MikroTik', 'mt_split_q'=>'Give every extra access point its own MikroTik (a free one or a new one)?', 'mt_ap_pick'=>'Access point (without a MikroTik)', 'mt_ap_help1'=>'One MikroTik = one access point. Its MAC is allowed online for its own cloud / controller — paste the script again after changing the access point.', 'mtapi_title'=>'REST API (RouterOS v7)', 'mtapi_sub'=>'The website reads this MikroTik live and acts at once (log a phone out, reboot, login page, setup) through its REST API — HTTPS on port 8443, user sky-api made by the script, certificate pinned. When the router cannot be reached, the 1-minute sync does the same within a minute.', 'mtapi_using'=>'Address used', 'mtapi_from_typed'=>'typed', 'mtapi_from_cloud'=>'MikroTik cloud', 'mtapi_from_sync'=>'IP at last sync', 'mtapi_from_'=>'—', 'mtapi_cloud'=>'Cloud name / sync IP', 'mtapi_login'=>'Login', 'mtapi_auth_auto'=>'automatic (from the script)', 'mtapi_auth_custom'=>'your own user', 'mtapi_fp'=>'Certificate (SHA-256)', 'mtapi_last_error'=>'Last error', 'mtapi_router'=>'Router', 'mtapi_reachable'=>'Reachable', 'mtapi_unreachable'=>'Not reachable', 'mtapi_not_tried'=>'Not tried', 'mtapi_test'=>'Test the connection', 'mtapi_live_btn'=>'Live data', 'mt_syncup_btn'=>'Update the sync script', 'mt_reboot_btn'=>'Reboot', 'mt_reboot_q'=>'Restart this MikroTik? Every phone on its access point is offline for about one minute.', 'mtapi_settings'=>'Address & login settings', 'mtapi_host'=>'Address (public IP or name)', 'mtapi_host_h'=>'Empty = automatic: the MikroTik cloud name (…sn.mynetname.net) or the public IP of its last sync.', 'mtapi_port'=>'Port', 'mtapi_https'=>'Protocol', 'mtapi_test_only'=>'tests only', 'mtapi_verify'=>'Certificate check', 'mtapi_v_pin'=>'Pinned (the certificate the router reports) — recommended', 'mtapi_v_ca'=>'Public certificate (Let\'s Encrypt / a CA)', 'mtapi_v_off'=>'No check (not safe)', 'mtapi_user'=>'Own user (optional)', 'mtapi_user_h'=>'Empty = the sky-api user the script makes.', 'mtapi_pass'=>'Password of your own user', 'mtapi_clear'=>'Forget my own user', 'mtapi_save_test'=>'Save + test', 'mtapi_nat_help'=>'The REST API needs RouterOS v7 and an address the internet can reach: a public IP on the MikroTik, or a port forward of TCP 8443 on the ISP modem to the MikroTik. Behind 4G / carrier NAT it cannot be reached — that is fine: the 1-minute sync (the router asks the website) still logs phones out, reboots and updates.', 'mt_apply_btn'=>'Apply the script through the API', 'mt_apply_q'=>'Send the whole setup script to this MikroTik now? Phones may be logged out for a moment.', 'mt_apply_h'=>'after changing WAN / LAN / network — no Winbox needed.', 'mtapi_live'=>'Live from the MikroTik (REST API)', 'mtapi_uptime'=>'Uptime', 'mtapi_phones'=>'Phones logged in', 'mtapi_hosts'=>'Hotspot hosts', 'mtapi_authorized'=>'logged in', 'mtapi_bypassed'=>'bypassed', 'mtapi_unknown_b'=>'not from this system', 'mtapi_unknown_help'=>'Some phones are logged in with a user that is not a voucher of this system (for example a user made on the router). Log them out if you do not know them.', 'mtapi_user_col'=>'User / voucher', 'mtapi_left'=>'left', 'mtapi_if'=>'Interface', 'mt_kick_btn'=>'Log out', 'mt_kick_q'=>'Log this phone out of the MikroTik?', 'mt_mode_title'=>'Use MikroTik — every access point its own MikroTik', 'mt_mode_on_txt'=>'On: each access point has its OWN MikroTik (new access points get one automatically). Copy every MikroTik\'s script into that MikroTik.', 'mt_mode_off_txt'=>'Off: every access point runs its own captive portal. Turn it on and every access point gets its OWN MikroTik (made here, with its own script).', 'mt_mode_on_btn'=>'Use MikroTik for all access points', 'mt_mode_off_btn'=>'Stop using MikroTik', 'mt_mode_on_q'=>'Give EVERY access point its own MikroTik? A MikroTik is made here for each access point without one — then paste each script into that MikroTik.', 'mt_mode_off_q'=>'Stop using MikroTik? Every access point runs its own captive portal again (the MikroTik entries stay).', 'mt_pairs_title'=>'Access points and their own MikroTik', 'mt_col_ap'=>'Access point', 'mt_col_mt'=>'Its MikroTik', 'mt_col_change'=>'Change', 'mt_mts_title'=>'MikroTik routers', 'mt_free_badge'=>'free — no access point yet', 'mt_shared_badge'=>'shared', 'mt_api_allow_l'=>'REST API allowed only from (optional)', 'mt_api_allow_h'=>'IPs / networks that may use the REST API of every MikroTik (put in the next script). Empty = any address (password + pinned certificate). This website\'s internet address: %s', 'mt_allow_saved'=>'Saved — the next MikroTik script uses it (paste it again on existing routers).', 'mt_form_ap'=>'Access point of this MikroTik', 'mt_form_ap_none'=>'— choose later —', 'mt_form_ap_h'=>'One MikroTik serves ONE access point. Only access points without their own MikroTik are listed.', 'refresh'=>'Refresh', 'staff'=>'Staff & roles', 'staff_role'=>'Role', 'staff_perms'=>'Permissions', 'staff_sub'=>'Only you (super admin) create and manage staff. Admins, moderators and agents see only what their permissions allow — and never the overall platform earnings.', 'staff_super_note'=>'Everything, staff and platform earnings', 'staff_add'=>'Add a staff member', 'staff_create_btn'=>'Create staff account', 'staff_only_super'=>'Managing staff and seeing the overall platform earnings stay with the super admin — they cannot be given to anybody else.', 'staff_list'=>'Staff', 'staff_you'=>'You', 'staff_suspended'=>'Suspended', 'staff_active'=>'Active', 'staff_never'=>'Never signed in', 'staff_all_perms'=>'All permissions + staff + platform earnings', 'staff_no_perms'=>'No permissions — can only see own account pages', 'staff_new_pw'=>'New password (8+)', 'staff_remove'=>'Remove', 'staff_remove_q'=>'Remove %s from the staff? The account becomes a suspended seller account (its history stays).', 'staff_wait_db'=>'Staff roles are being installed — open any page again in a minute.', 'staff_need_name'=>'Full name is required.', 'staff_bad_email'=>'Enter a valid email address.', 'staff_bad_phone'=>'Enter a valid phone number.', 'staff_need_user'=>'Username: at least 3 letters / digits.', 'staff_short_pw'=>'Password: at least 8 characters.', 'staff_user_used'=>'This username is already used.', 'staff_email_used'=>'This email is already used by another account.', 'staff_phone_used'=>'This phone is already used by another account.', 'staff_last_super'=>'There must always be at least one active super admin.', 'staff_not_self'=>'You cannot suspend or remove your own account.', 'staff_saved'=>'%s saved as %s.', 'staff_created'=>'Staff account %s created as %s.', 'staff_pw_set'=>'New password set for %s — the app signs in again.', 'staff_removed'=>'%s removed from the staff.', 'staff_welcome_t'=>'Welcome to the team', 'staff_welcome_m'=>'You were added as %s. Your menu shows what you are allowed to manage.', 'role_no_perm'=>'You do not have permission for this.', 'role_no_perm_x'=>'Your role (%s) does not have permission for this action.', 'role_no_access'=>'Your role (%s) does not have access to that page.', 'perm_sellers'=>'Sellers & users', 'perm_chat'=>'Messages', 'perm_routers'=>'Routers & network', 'perm_vouchers'=>'Vouchers & sessions', 'perm_payments'=>'Payments & withdrawals', 'perm_commissions'=>'Commissions', 'perm_messaging'=>'SMS & email', 'perm_reports'=>'Reports', 'perm_settings'=>'Platform settings', 'perm_expenses'=>'Expenses', 'last_login'=>'Last login', 'mikrotik'=>'MikroTik', 'mt_bad_net'=>'Hotspot network must look like 10.5.50.1/24 (prefix 16–28).', 'mt_bad_pppoe'=>'PPPoE needs a user name and a password.', 'mt_bad_static'=>'Static WAN needs an address like 41.59.10.20/29 and a gateway like 41.59.10.17.', 'mt_bad_lan'=>'Give the LAN ports of the access points (e.g. ether2,ether3) or an existing interface.', 'mt_wait_db'=>'MikroTik support is being installed — open any page again in a minute.', 'mt_not_on_mt'=>'A MikroTik cannot use another MikroTik as its gateway.', 'mt_off_all'=>'MikroTik support is switched off by the administrator.', 'mt_bad_gw'=>'Choose one of this seller\'s MikroTik routers.', 'mt_gw_set'=>'%s now uses its own MikroTik %s for the captive portal. Set its WiFi OPEN with NO captive portal and plug it into that MikroTik.', 'mt_gw_own'=>'%s runs its own captive portal again.', 'mt_bulk_on'=>'%d router(s) / access point(s) now use MikroTik %s. Run the MikroTik script again so the access points stay online for their cloud.', 'mt_bulk_off'=>'%d router(s) / access point(s) run their own captive portal again.', 'mt_card_none'=>'Captive portal: this access point itself. You can give every access point its own MikroTik instead (no portal needed on the access points).', 'mt_add'=>'Add MikroTik', 'mt_card_title'=>'Who runs the captive portal of this router?', 'mt_own_portal'=>'This router itself', 'mt_card_on'=>'Its own MikroTik <b>%s</b> runs the captive portal, the voucher login, speed limits and accounting for the phones on this access point.', 'mt_ap_step1'=>'On this access point: WiFi OPEN (no password), NO captive portal / authentication / external portal.', 'mt_ap_step2'=>'Plug this access point into a LAN port of ITS MikroTik (the ports in the MikroTik script). It gets its address from the MikroTik.', 'mt_ap_step3'=>'The settings further down are only needed if this router runs the portal itself again.', 'mt_open_gw'=>'Open the MikroTik and its script', 'mt_card_off'=>'This access point shows the portal itself (its own settings below). Give it its own MikroTik to let the MikroTik do it.', 'mt_who_portal'=>'Captive portal by', 'mt_hc_attrs'=>'Speed limits on MikroTik', 'mt_hc_attrs_ok'=>'The RADIUS box sends Mikrotik-Rate-Limit (package speed) and Mikrotik-Total-Limit (data left).', 'mt_hc_attrs_old'=>'Update index.php on the RADIUS box (v6.4.0+) — until then MikroTik gets no package speed / data limit (time limits still work).', 'mt_hc_sync'=>'MikroTik → this website (sync)', 'mt_hc_sync_ok'=>'Last sync %s • RouterOS %s • %d phone(s) online • from %s', 'mt_hc_sync_late'=>'more than 5 minutes ago — is the router online?', 'mt_hc_sync_wait'=>'No sync yet — paste the script into the MikroTik (it calls this website every minute).', 'mt_hc_portal_wait'=>'No phone was sent here yet — connect a phone to the WiFi and open http://neverssl.com.', 'mt_hc_auth_wait'=>'No login yet from this MikroTik.', 'mt_hc_acct_wait'=>'No accounting yet from this MikroTik.', 'mt_hc_aps'=>'Access points behind it', 'mt_hc_aps_ok'=>'%d router(s) / access point(s) use this MikroTik.', 'mt_hc_aps_none'=>'No access point uses this MikroTik yet — choose its access point below.', 'mt_login_failed_sw'=>'MikroTik imekataa kuingia. Hakikisha vocha yako ni sahihi kisha jaribu tena.', 'mt_mac'=>'MikroTik MAC', 'mt_mac_where'=>'optional — Winbox → Interfaces → bridge / ether1', 'mt_sn'=>'Serial number (optional)', 'mt_form_card'=>'MikroTik gateway', 'mt_form_txt'=>'This MikroTik becomes the internet router and captive portal of ONE access point (Omada, Ruijie, Cudy or any brand). After saving you get ONE RouterOS script to paste into it — RADIUS, hotspot, portal, REST API and sync are all in it.', 'mt_form_all'=>'Use this MikroTik for ALL my routers / access points', 'mt_hiw_1'=>'Save — the website makes the RouterOS script for this MikroTik.', 'mt_hiw_2'=>'Paste the script in Winbox → New Terminal. Plug the access points into the LAN ports.', 'mt_hiw_3'=>'Access points: WiFi open, no portal. Phones are sent to this portal and log in with a voucher.', 'mt_saved'=>'MikroTik saved. Copy the script below into Winbox → New Terminal.', 'mt_opts_saved'=>'Script updated — paste it into the MikroTik again.', 'mt_setup_title'=>'Setup — one RouterOS script', 'mt_step_1'=>'Choose how the MikroTik gets internet (WAN) and which ports the access points use, then press "Make the script".', 'mt_step_2'=>'Winbox → New Terminal → paste the whole script (or Download → Files → /import). RouterOS v6.49+ or v7.', 'mt_step_3'=>'Plug THE access point of this MikroTik into its LAN port. On the access point: WiFi OPEN, NO captive portal.', 'mt_step_4'=>'Test: connect a phone, open http://neverssl.com → the SKY WIFI portal opens. The health checks turn green.', 'mt_wan'=>'Internet (WAN)', 'mt_wan_dhcp'=>'DHCP (ISP router / fibre box gives an address)', 'mt_wan_pppoe'=>'PPPoE (user + password from the ISP)', 'mt_wan_static'=>'Static IP', 'mt_wan_keep'=>'Keep my WAN (already set up on the MikroTik)', 'mt_wan_if'=>'WAN port', 'mt_pppoe_user'=>'PPPoE user', 'mt_pppoe_pass'=>'PPPoE password', 'mt_pass_keep'=>'unchanged', 'mt_static_ip'=>'WAN address', 'mt_static_gw'=>'WAN gateway', 'mt_lan'=>'LAN ports for the access points', 'mt_lan_hint'=>'Moved into a new hotspot bridge. Keep one port (e.g. ether5) out of the list to manage the MikroTik.', 'mt_hs_if'=>'OR an existing interface', 'mt_hs_if_hint'=>'Only when the LAN ports field is empty: the hotspot runs on this bridge / VLAN.', 'mt_net'=>'Hotspot network', 'mt_dns'=>'DNS servers', 'mt_make_script'=>'Make the script', 'mt_script'=>'RouterOS script', 'mt_copy'=>'Copy script', 'mt_download'=>'Download .rsc', 'mt_script_secret'=>'The script contains this router\'s RADIUS secret — do not share it.', 'mt_aps_title'=>'Access points that use this MikroTik', 'mt_aps_none'=>'None yet. Use this MikroTik for all your routers, or choose them one by one.', 'mt_use_all'=>'Use for ALL my routers', 'mt_manage'=>'Choose router by router', 'mt_aps_help'=>'Access points behind a MikroTik are allowed online by MAC (for their Omada / Ruijie / Cudy cloud) — run the script again after adding one.', 'mt_manual'=>'Values for a manual setup', 'mt_login_page'=>'login.html of the hotspot', 'mt_login_page_hint'=>'The script downloads it into the hotspot folder.', 'mt_relogin'=>'Send login.html to the router again', 'mt_relogin_ok'=>'The router downloads login.html again at its next sync (within a minute).', 'mt_live'=>'Phones online', 'mt_logins'=>'Last RADIUS requests', 'mt_page_sub'=>'MikroTik can run the captive portal, voucher login, speed limits and accounting for ANY access point (Omada, Ruijie, Cudy, any brand). If you use MikroTik, EVERY access point gets its OWN MikroTik: the access point plugs into that MikroTik only. The website talks to each MikroTik through its REST API (RouterOS v7) and its 1-minute sync.', 'mt_enable_all'=>'MikroTik support on (all sellers)', 'mt_on_saved'=>'MikroTik support is ON.', 'mt_off_saved'=>'MikroTik support is OFF — routers behind a MikroTik keep working until you change them.', 'mt_gateways'=>'MikroTik gateways', 'mt_no_gateways'=>'No MikroTik yet. Add one: Routers → Add router → MikroTik.', 'mt_routers_title'=>'Routers / access points — who runs the captive portal', 'mt_bulk_title'=>'All my routers at once', 'mt_bulk_need'=>'Add a MikroTik first, then you can put all your routers behind it with one click.', 'mt_bulk_l'=>'Captive portal of ALL routers / access points', 'mt_bulk_none'=>'Every router runs its own portal (no MikroTik)', 'mt_bulk_btn'=>'Apply to all', 'mt_bulk_q'=>'Change the captive portal of ALL routers / access points of this seller?', 'mt_default_l'=>'New routers start behind', 'mt_default_none'=>'No MikroTik (own portal)', 'mt_default_saved'=>'Saved — new routers use this choice.', 'mt_none_router'=>'No other router yet.', 'mt_no_gw_seller'=>'This seller has no MikroTik.', 'mt_sync_ago'=>'Sync %s', 'mt_never'=>'Never synced', 'mt_late'=>'Late', 'mt_phones'=>'phone(s) online', 'mt_aps_n'=>'access point(s)', 'mt_all_sellers'=>'All sellers', 'mt_filter'=>'Seller', 'mt_portal_col'=>'Captive portal by', 'mt_how'=>'How it works: phone → access point (open WiFi) → ITS MikroTik hotspot → this portal → voucher or payment → the phone logs in on the MikroTik → the MikroTik asks this RADIUS server. The website reaches each MikroTik through its REST API (HTTPS, pinned certificate) when the router has a public address, and through the router\'s own 1-minute sync always — ended or blocked vouchers, logouts, reboots and updates work even behind the ISP NAT.', 'none'=>'None', 'rj_wd_bypass'=>'Portal Bypass', 'rj_wd_bypass_hint'=>'Off. When On, phones get internet without the portal (free WiFi). Only the Reyee AP form has this switch.', 'rj_wd_reyee_fields'=>'A Reyee AP policy has no Portal IP, Portal Port or Gateway ID fields — they are not needed: the Redirect URL ends with the NAS ID of this router.', 'rj_hc_reyee_fw'=>'Reyee AP firmware (WiFiDog)', 'rj_rw_1'=>'Upgrade the AP to ReyeeOS 2.385 or newer (Ruijie Cloud → Devices → the AP → Upgrade). Older ReyeeOS has no WiFiDog for Reyee APs.', 'rj_rw_2'=>'Ruijie Cloud → Configuration → Wireless → SSID → edit your WiFi name: Encryption = <b>Open</b> (no password) → Save. A portal WiFi must be open — with WPA-PSK the cloud switches the portal off ("authentication: false" in the log). A Reyee AP has NO "Auth" switch on this page — that is normal.', 'rj_rw_3'=>'Add Captive Portal: Policy Mode = External • Authentication Device = <b>Reyee AP</b> • Auth Protocol = WIFIDOG. The form then shows only SSID, Redirect URL and Portal Bypass — that is correct for a Reyee AP.', 'rj_rw_4'=>'Redirect URL = the address from the setup card below (it ends with /r-YOUR-NAS-ID — this tells the website which router it is, so no Gateway ID is needed). Portal Bypass = <b>Off</b> (On lets phones use the internet without the portal).', 'rj_rw_5'=>'Auth & Accounts → Captive Portal: delete any old policy for "Ruijie Enterprise AP". In the Reyee AP policy pick your open WiFi name in the SSID field — this is what connects the WiFi to the portal on a Reyee AP. Save.', 'rj_rw_6'=>'Wait 1–2 minutes, then check the device log in Ruijie Cloud: the WiFi must show encryption mode [open] and SSID authentication enabled. If not, reboot the AP once.', 'rj_rw_7'=>'Test: forget the WiFi on the phone, connect again and open http://neverssl.com — the SKY WIFI portal must open. The health check "Last WiFiDog call" on this page turns green when the AP talks to this website.', 'rj_fix_other'=>'Other options (only if your AP cannot be upgraded to ReyeeOS 2.385)', 'rj_hc_reyee_fw_ok'=>'ReyeeOS 2.%d — WiFiDog for Reyee AP is supported. Authentication Device must be "Reyee AP".', 'rj_hc_reyee_fw_old'=>'ReyeeOS 2.%d is too old: WiFiDog for Reyee APs came in ReyeeOS 2.385. Upgrade the AP firmware in Ruijie Cloud first — until then it gives internet without the portal.', 'rj_hc_reyee_fw_unk'=>'ReyeeOS version not known yet (sync Ruijie Cloud). WiFiDog for Reyee APs needs ReyeeOS 2.385 or newer, with Authentication Device = "Reyee AP".', 'free2_badge_on'=>'ON — customers see it', 'free2_badge_off'=>'OFF — hidden from customers', 'free2_ssid_l'=>'Show free minutes only on this WiFi name', 'free2_ssid_help'=>'Only ONE WiFi name shows the free minutes. A phone that used them today will not see them again on any of your WiFi names until tomorrow.', 'free2_no_ssid'=>'No WiFi name yet — add your router and its WiFi name first.', 'free2_bad_ssid'=>'Choose one of your WiFi names.', 'free2_on_ssid'=>'Free on WiFi', 'free2_once_day'=>'once a day per phone', 'free2_saved_all'=>'Free minutes settings saved for the platform.', 'free2_now_on'=>'Free minutes ON: %d minutes, once a day, on "%s".', 'free2_now_off'=>'Free minutes OFF — customers no longer see them.', 'free2'=>'Dakika 2 za Bure', 'free_minutes'=>'Dakika 2 za Bure', 'free2_name_sw'=>'DAKIKA %d ZA BURE', 'free2_sub'=>'Every phone gets %d free minutes of internet ONCE A DAY, on ONE WiFi name you choose. Then the internet stops and the phone must buy a package.', 'free2_off_all'=>'Free minutes are switched off for all sellers by the administrator.', 'free2_state'=>'Free minutes', 'free2_today'=>'Free minutes given today', 'free2_paid'=>'Paid after', 'free2_conv'=>'Bought a package', 'free2_conv_s'=>'of phones that tried for free (7 days)', 'free2_my'=>'My WiFi', 'free2_on_l'=>'Free minutes on my WiFi', 'free2_all'=>'All sellers (administrator)', 'free2_all_l'=>'Free minutes on for the platform', 'free2_min_l'=>'Free minutes', 'free2_down_l'=>'Download speed (Mbps)', 'free2_up_l'=>'Upload speed (Mbps)', 'free2_h1'=>'The captive portal of the chosen WiFi name shows a green "DAKIKA %d ZA BURE" card. One tap and the phone is online.', 'free2_h2'=>'After %d minutes the internet stops and the portal shows the packages to buy. The card is gone for that phone for the rest of the day — on every WiFi name of yours — and comes back tomorrow.', 'free2_h3'=>'The free code works only on the phone that asked for it. It is not a sale and has no commission. Blocked phones (also by WiFi Guard) get no free minutes.', 'free2_sellers'=>'Sellers', 'free2_7d'=>'Free (7 days)', 'free2_turn_off'=>'Turn off', 'free2_turn_on'=>'Turn on', 'p_free2_title'=>'🎁 DAKIKA %d ZA BURE', 'p_free2_text'=>'Jaribu intaneti BURE kwa dakika %d (mara moja kwa siku). Muda ukiisha intaneti itasimama — chagua kifurushi na ulipie ili uendelee.', 'p_free2_btn'=>'ANZA DAKIKA %d BURE', 'p_free2_ok'=>'Dakika %d za bure zimeanza! Tunakuunganisha…', 'p_free2_used'=>'Umeshatumia dakika za bure leo. Chagua kifurushi na ulipie ili uendelee kutumia intaneti.', 'p_free2_over_sw'=>'Dakika zako %d za bure zimeisha. Chagua kifurushi hapa chini na ulipie ili uendelee kutumia intaneti.', 'p_free2_off'=>'Dakika za bure hazipatikani kwenye WiFi hii. Tafadhali chagua kifurushi na ulipie.', 'on'=>'On', 'off'=>'Off', 'guard'=>'WiFi Guard', 'guard_title'=>'WiFi Guard', 'guard_sub'=>'WiFi Guard watches, in real time, phones that USE THE INTERNET without paying: a neighbour who copied (cloned) the MAC of a customer who paid, or a phone online without any paid voucher. People on the captive portal are never touched. A caught phone is cut off and sent back to the portal with a message: it must pay — once it pays or types a valid voucher it is connected again.', 'guard_today'=>'Caught today', 'guard_7d'=>'in 7 days', 'guard_blocked_now'=>'Blocked until they pay', 'guard_paid'=>'Paid after being blocked', 'guard_last_scan'=>'Last scan', 'guard_scan_now'=>'Scan now', 'guard_blocks'=>'Blocked until they pay', 'guard_no_blocks'=>'No phone is blocked.', 'guard_events'=>'What WiFi Guard found', 'guard_none'=>'Nothing found — every phone online has paid.', 'guard_what'=>'What', 'guard_ctl_until'=>'Also blocked on the access point until %s', 'guard_unblock_q'=>'Unblock this phone without payment?', 'guard_unblocked'=>'Phone unblocked.', 'guard_k_bypass'=>'Using data without login', 'guard_k_unpaid_auth'=>'Online without paying', 'guard_k_clone'=>'Cloned MAC', 'guard_k_voucher_share'=>'Shared voucher', 'guard_a_flagged'=>'Reported', 'guard_a_blocked'=>'Blocked', 'guard_a_disconnected'=>'Disconnected', 'guard_how'=>'How it works', 'guard_h_bypass'=>'A phone that is NOT logged in but used more than %s MB (allowlist abuse, tunnels, portal tricks) is kicked off and blocked until it pays.', 'guard_h_unpaid'=>'The access point or MikroTik lets a phone online but this system has no paid session or voucher for it (copied authorisation, an old customer\'s MAC, a user made on the router). Caught after %d s online.', 'guard_h_clone'=>'A neighbour scanned the WiFi and copied the MAC of a customer who paid. Caught when that MAC is online on two routers / access points or with two IPs at once, or when the paid phone suddenly has another device name, system or IP. The MAC goes back to the portal: the real customer types his voucher code and is online again — the copier has no code.', 'guard_h_pay'=>'A caught phone is cut off the internet and sent back to the captive portal with a Swahili message that it was caught and must pay. As soon as it pays or types a valid voucher it is connected. It is never blocked on the access point, so it can always reach the portal.', 'guard_h_limits'=>'Omada: needs the controller\'s Open API keys (client list). MikroTik: needs its REST API. "Cloned MAC" by two sessions works on every router brand. A phone sharing its own paid internet (mobile hotspot) cannot be seen from the network.', 'guard_block_hand'=>'Block a phone by hand', 'guard_block_btn'=>'Block until it pays', 'guard_bad_mac'=>'Enter a valid MAC address.', 'guard_blocked_ok'=>'Phone blocked until it pays.', 'guard_enable'=>'WiFi Guard on (all sellers)', 'guard_mb'=>'MB without login → block', 'guard_hours'=>'Hours blocked on the AP', 'guard_repeat_l'=>'Times caught → AP block', 'guard_every'=>'Scan every (minutes)', 'guard_clone_disc'=>'Disconnect both (log in again)', 'guard_clone_flag'=>'Only report', 'guard_ua_l'=>'Catch phones online without paying', 'guard_mine'=>'WiFi Guard on for my routers', 'guard_off_all'=>'WiFi Guard is switched off by the administrator.', 'guard_wait_db'=>'WiFi Guard is being installed — open any page again in a minute.', 'guard_scanned'=>'Scan finished: %d using data without login, %d online without voucher, %d cloned MAC (%d Omada site(s) checked).', 'guard_notify'=>'Phone %s was caught on your WiFi: %s. It was sent back to the portal to pay.', 'p_guard_blocked_sw'=>'Umegunduliwa ukitumia intaneti ya WiFi hii bila kulipia. Ili uendelee kutumia intaneti lipia kifurushi hapa chini, au ingiza vocha halali — utaunganishwa mara moja.', 'since'=>'Since', 'when'=>'When', 'rj_hc_wd_any'=>'Last WiFiDog call from any AP: %s • Gateway ID "%s" • %s • from %s. If that Gateway ID is not %s, correct it in the Ruijie policy.', 'rj_hc_wd_none'=>'NO WiFiDog call from any access point has reached this website in the last 24 hours — the AP cannot reach it. Check Redirect URL, Portal IP and Portal Port (443 for https, 80 for http) in the Ruijie policy and that the policy is applied to the AP. If it still fails, try the Redirect URL with http:// and Portal Port 80.', 'rj_wd_escape'=>'Portal Escape', 'rj_wd_escape_hint'=>'Keep OFF. When ON, phones get internet without the portal whenever the AP cannot reach this website.', 'data_over_slow'=>'Bando la data limeisha - unaendelea kwa kasi ndogo %s Mbps. Muda uliobaki: %s', 'p_data_slow_short_sw'=>'Imeisha - kasi ndogo %s Mbps', 'over_title'=>'When the data bundle is used up', 'over_cut'=>'Cut the internet', 'over_slow'=>'Slow down to', 'over_help'=>'With "Slow down" the customer stays online at this slow speed until the package time ends, instead of being cut off. Works on routers that take the RADIUS speed (Omada, MikroTik, Ruijie gateway); a Ruijie Enterprise AP on WiFiDog has no speed control, so there it still cuts.', 'over_badge'=>'After %s: %s/%s Mbps', 'over_need_limit'=>'"Slow down" needs a data limit: enter the data bundle (MB) of the package first.', 'spd_over'=>'Data used up', 'perf_title'=>'Capacity & speed (10,000+ sessions)', 'perf_online'=>'Sessions online now', 'perf_peak'=>'Peak (24 h)', 'perf_interval'=>'Accounting interval', 'perf_auto'=>'Auto (by sessions online)', 'perf_rate'=>'Accounting updates per second (approx.)', 'perf_workers'=>'RADIUS box login workers', 'perf_tx'=>'Batch accounting in database transactions', 'perf_saved'=>'Capacity settings saved.', 'perf_help'=>'Auto: 60 s up to 1,500 sessions online, 120 s up to 4,000, 180 s up to 8,000, 300 s above. A longer interval means fewer writes; time and data limits are then checked a little less often.', 'rj_wd_seamless'=>'MAC-Prioritized Portal Authentication', 'rj_wd_seamless_hint'=>'Keep OFF (also called "Seamless Online"). A returning phone with time left reconnects from the portal with one tap.', 'rj_wd_idle'=>'Idle Client Timeout', 'rj_wd_idle_hint'=>'A phone without traffic for this long must open the portal again (its voucher time is kept).', 'rj_wd_port_hint'=>'The port of the Redirect URL: 443 for https://, 80 for http://', 'rj_hc_wd_auth'=>'Voucher logins (WiFiDog)','rj_hc_wd_auth_wait'=>'No voucher login through WiFiDog yet — connect a phone to the portal SSID and enter a voucher.','rj_hc_wd_acct'=>'Usage counting (WiFiDog)','rj_hc_wd_acct_wait'=>'No usage report yet — the AP sends one every minute after a customer logs in.', 'rj_project'=>'Ruijie Cloud project', 'rj_auth_mode'=>'Login method', 'rj_nas_gw'=>'NAS ID / Gateway ID', 'rj_last_ap'=>'Last AP contact', 'rj_hc_wd_unk'=>'A phone redirect reached this website at %s but could not be matched to this router — set Gateway ID in the Ruijie policy to this router\'s NAS ID. Received: %s', 'rj_wd_dev_hint'=>'Reyee AP for a ReyeeOS access point (RG-RAP / RG-EAP, like the RAP6262G) — needs ReyeeOS 2.385 or newer. Ruijie Enterprise AP only for RGOS firmware. Never Reyee Gateway. The wrong type = the AP ignores the policy and phones get internet without the portal.', 'rj_hc_wd'=>'WiFiDog (AP → this website)', 'rj_hc_wd_ok'=>'The AP called this website at %s (%s).', 'rj_hc_wd_wait'=>'The AP has not called this website yet (ping / auth). In Ruijie Cloud (Auth & Accounts → Captive Portal) check: Redirect URL, Portal IP, Portal Port, Gateway ID, and that the policy\'s SSID is the one the phones use. The AP must reach this website without a login.', 'rj_wd_note'=>'Type these values into the Ruijie Cloud captive portal policy (Policy Mode External • Authentication Protocol WIFIDOG). The customer\'s phone is sent to this website; the AP asks this website whether the voucher is valid.', 'rj_wd_radius_link'=>'Show the RADIUS settings instead', 'rj_wd_back'=>'Use WiFiDog settings (Enterprise AP)', 'rj_wd_sec'=>'Captive portal policy — WiFiDog', 'rj_wd_url'=>'Redirect URL', 'rj_wd_url_hint'=>'Where phones without a login are sent, and where the AP sends its checks (Ruijie calls it "Post URL" in some versions). Copy exactly.', 'rj_wd_ip'=>'Portal IP', 'rj_wd_ip_hint'=>'IP address of this website', 'rj_wd_port'=>'Portal Port', 'rj_wd_blank'=>'Leave blank', 'rj_wd_gwid'=>'Gateway ID', 'rj_wd_gwid_hint'=>'NAS ID of this router — tells the system which router the AP is', 'rj_useap_title'=>'Use an Enterprise AP as the authentication device', 'rj_useap_hint'=>'No Reyee gateway and no MikroTik: the Ruijie Enterprise AP itself is the portal device. In Ruijie Cloud set Authentication Device = Ruijie Enterprise AP, Authentication Protocol = WIFIDOG, Policy Mode = External.', 'rj_useap_btn'=>'Use Enterprise AP', 'rj_useap_confirm'=>'Switch this router to Enterprise AP (direct) mode? The gateway will no longer be used as the portal device.', 'rj_ap_sn'=>'Enterprise AP S/N (optional)', 'rj_useap_done'=>'Authentication device is now the Enterprise AP (direct, WiFiDog, no gateway). Copy the settings below into Ruijie Cloud: Authentication Device = Ruijie Enterprise AP, Authentication Protocol = WIFIDOG, Policy Mode = External, then bind the policy to the SSID.', 'rj_useap_is_gw'=>'S/N %s is a gateway (Ruijie Cloud says: %s), not an access point. Enter the S/N of the access point.', 'rj_hc_reyee'=>'Captive portal support','rj_reyee_ap_msg'=>'This AP runs ReyeeOS (a Reyee AP). Since ReyeeOS 2.385 it can show this website\'s captive portal by itself (WiFiDog, no gateway, no MikroTik) — but ONLY when the Ruijie Cloud policy has Policy Mode = External and Authentication Device = Reyee AP. A policy made for "Ruijie Enterprise AP" is ignored by a Reyee AP: phones then get internet without the portal.','rj_reyee_ap_short'=>'This AP runs ReyeeOS: in the Ruijie Cloud captive portal policy choose Authentication Device = Reyee AP (not Ruijie Enterprise AP). See the steps on the router page.','rj_reyee_no_direct'=>'ReyeeOS firmware — External Portal may be refused by Ruijie Cloud (then use an Enterprise AP or an EG gateway).','rj_fix_title'=>'Phones get internet without the portal? Make this Reyee AP show the captive portal','rj_fix_why'=>'This AP runs ReyeeOS. It shows the portal only with a policy made for "Reyee AP" — a policy for "Ruijie Enterprise AP" does nothing on it. Do these steps in Ruijie Cloud (copy the values from the setup card below):','rj_fix1_title'=>'Fix 1 — Add a Reyee EG gateway (for example EG105G)','rj_fix1_a'=>'Connect the EG gateway to the internet and put the RAP6262(G) behind it (LAN cable from the gateway or a PoE switch to the AP).','rj_fix1_b'=>'In Ruijie Cloud add the gateway to the same project as the AP (Projects → Add device → its S/N).','rj_fix1_c'=>'Enter the gateway S/N below and press the button — this router becomes the gateway (model ruijie-reyee).','rj_fix1_d'=>'Then copy the settings of the Setup card into Ruijie Cloud on the GATEWAY (Authentication → Captive Portal → External) and bind the policy to the SSID.','rj_fix1_confirm'=>'Switch this router to the EG gateway you entered? The AP will no longer be the portal device.','rj_gw_sn'=>'Gateway S/N','rj_gw_switch'=>'Switch to this EG gateway','rj_gw_found'=>'Gateway found in the same Ruijie Cloud project: %s (%s)','rj_gw_bad_sn'=>'Enter the S/N of the EG gateway (at least 6 letters / numbers).','rj_gw_not_gateway'=>'S/N %s is not an EG gateway (Ruijie Cloud says: %s). Enter the S/N of the gateway.','rj_gw_unverified'=>'The S/N could not be checked in Ruijie Cloud yet — add the gateway to your Ruijie Cloud project and press "Sync now".','rj_gw_switched'=>'This router now uses the EG gateway S/N %s. Next: create the captive portal policy on the gateway in Ruijie Cloud with the settings below and bind it to the SSID.','rj_fix2_title'=>'Fix 2 — Use a Ruijie Enterprise AP (RGOS firmware, not Reyee)','rj_fix2_a'=>'Enterprise APs (RGOS) can be the portal device themselves — no gateway and no MikroTik needed.','rj_fix2_b'=>'Add the AP to Ruijie Cloud, then add it here as "Enterprise AP — direct" (model ruijie-ap).','rj_fix2_c'=>'In Ruijie Cloud set Authentication Device = AP, Policy Mode = External and bind the policy to the SSID.','rj_fix2_btn'=>'Add an Enterprise AP','wd_blocked_comm'=>'Withdrawal is blocked: you must pay your commission of %s first. After it is paid, you can withdraw again.','wd_blocked_btn'=>'Pay commission',
+ 'wd_fees_in'=>'incl. withdrawal fees', 'guard_paid_notify'=>'Phone %s was blocked by WiFi Guard and is connected again: %s.', 'p_guard_title_sw'=>'WiFi Guard: umekamatwa', 'p_guard_clone_sw'=>'Kifaa kingine kilikuwa kinatumia muunganisho wa simu hii (MAC imenakiliwa). Kama umelipia, ingiza namba ya vocha yako hapa chini ili uunganishwe tena. Kama hujalipia, nunua kifurushi ili upate intaneti.', 'guard_h_portal'=>'People on the captive portal (looking at packages, paying, typing a code) are NEVER touched — only phones that already have internet.', 'guard_fp_l'=>'Watch every paid phone: cloned MAC when its device name / system / IP changes', 'guard_scanned2'=>'Checked: %d online without paying, %d cloned MAC, %d paid phones checked (%d Omada sites).', 'guard_fp_host'=>'Device name', 'guard_fp_ip_warn'=>'other IP than its session', 'guard_rt_title'=>'Real-time protection', 'guard_rt_on'=>'ON — checks every %d s', 'guard_rt_off'=>'Interval mode — every %d min', 'guard_rt_last'=>'Last check %s ago (%d ms)', 'guard_rt_never'=>'No check yet', 'guard_rt_late'=>'The last check is late — keep the page open or add the cron below.', 'guard_rt_sens'=>'Sensitivity: %s', 'guard_rt_how'=>'Checks run after every RADIUS message, on every page visit and from the cron — the fastest wins. Cloned MACs are caught on every accounting packet.', 'guard_rt_cron'=>'Best: one cPanel cron every minute keeps the guard checking every few seconds even when nobody is online on the website:', 'guard_rt_auto'=>'Auto-refresh', 'guard_watch'=>'Paid phones under watch — their device name, system and IP must not change', 'guard_watch_none'=>'No paid phone online right now (or the controller does not give the client list).', 'guard_watch_portal'=>'opened the portal', 'guard_watch_noportal'=>'never opened the portal', 'guard_watch_limit'=>'limit', 'guard_used'=>'Used', 'guard_h_bypass_rt'=>'Not logged in and moving data: blocked at once above %1$s (it opened the portal) or %2$s (it never opened the portal — a tunnel), or when it moves %3$s between two checks (every %4$d s). A phone that is paying right now is left alone.', 'guard_h_unpaid_rt'=>'Blocked on the first catch after %d s online.', 'guard_rt_l'=>'Real time (check every few seconds)', 'guard_every_sec_l'=>'Check every (seconds)', 'guard_sens_l'=>'Sensitivity', 'guard_sens_instant'=>'Instant — caught after 45 s online without paying (recommended)', 'guard_sens_balanced'=>'Balanced — after 2 minutes', 'guard_sens_relaxed'=>'Relaxed — after 5 minutes or more', 'guard_mt_l'=>'MikroTik: log out phones logged in with a user that is not a voucher (REST API)', 'mt_no_model'=>'The MikroTik router model is missing — the administrator must add it under Router models.', 'mt_created_for'=>'%s was made for access point %s. Open it, make the script and paste it into the MikroTik of this access point.', 'mt_mode_on_ok'=>'MikroTik is on: every access point has its own MikroTik (%d changed). Open each MikroTik, copy its script and paste it into that MikroTik.', 'mt_mode_off_ok'=>'MikroTik is off: every access point (%d) runs its own captive portal again.', 'mt_must_have'=>'You use MikroTik, so every access point must have its own MikroTik. Turn MikroTik off on the MikroTik page to let access points run the portal themselves.', 'mt_gw_taken'=>'%s already serves access point %s — every access point needs its own MikroTik. Choose a free one or "New MikroTik for this access point".', 'mt_card_wait'=>'This access point gets its own MikroTik now — open the page again in a moment.', 'mt_shared_warn'=>'This MikroTik is shared with other access points (set up before v9.16). Every access point needs its own MikroTik — open the MikroTik and press "Give each access point its own MikroTik".', 'mt_new_for_ap'=>'+ New MikroTik for this access point', 'mt_free'=>'free', 'mt_per_ap_note'=>'You use MikroTik: every access point has its own MikroTik. Turn it off for all access points on the MikroTik page.', 'mt_hc_syncv'=>'Sync script', 'mt_hc_syncv_old'=>'The router runs an older sync script — press "Update the sync script" (or paste the setup script again).', 'mt_hc_api'=>'REST API', 'mt_hc_api_ok'=>'The website reached the router through its REST API (%s, %d ms).', 'mt_hc_api_fail'=>'Not reachable through the REST API: %s — the 1-minute sync still does everything.', 'mt_hc_api_v6'=>'RouterOS v6 has no REST API (v7 needed) — the 1-minute sync does everything.', 'mt_hc_api_wait'=>'Not tried yet — press "Test the connection" (RouterOS v7, public address or port forward).', 'mt_hc_ap_one'=>'Serves ONE access point: %s.', 'mt_hc_ap_shared'=>'%d access points share this MikroTik — each needs its own. Press "Give each access point its own MikroTik".', 'mtapi_timeout'=>'No answer (timeout) — the router is probably behind the ISP NAT or port 8443 is closed.', 'mtapi_refused'=>'Connection refused — the HTTPS service (www-ssl) is off or another port is used.', 'mtapi_dns'=>'The address could not be found (DNS).', 'mtapi_pin_bad'=>'The router\'s certificate is not the one it reported at its last sync — nothing was sent (possible man in the middle). If you made a new certificate, wait one minute for the next sync.', 'mtapi_no_host'=>'No address yet — the router reports its cloud name / public IP at its first sync, or type one.', 'mtapi_bad_host'=>'Address %s cannot be used: it must be a public IPv4 or a public name (private, local and carrier-NAT addresses are refused).', 'mtapi_401'=>'Wrong user name or password (401) — paste the setup script again (it makes the sky-api user) or check your own user.', 'mtapi_bad_user'=>'User name: letters, digits and _ . - only.', 'mt_split_ok'=>'%d access point(s) got their own MikroTik. Open each new MikroTik, copy its script and paste it into that MikroTik.', 'mtapi_saved'=>'REST API settings saved.', 'mtapi_ok'=>'Connected to %s • RouterOS %s • %d ms', 'mtapi_fail'=>'REST API:', 'mtapi_identity_bad'=>'Warning: the router at this address is not %s (its identity is different). Check the address — it may be another router.', 'mtapi_identity_x'=>'identity %s', 'mt_kick_ok'=>'The phone was logged out of the MikroTik.', 'mt_kick_queued'=>'The phone will be logged out at the next sync (within a minute).', 'mt_reboot_ok'=>'The MikroTik is restarting (about one minute).', 'mt_reboot_queued'=>'The MikroTik restarts at its next sync (within a minute).', 'mt_apply_ok'=>'The setup script was sent through the REST API — the router applies it now (phones may be logged out for a moment).', 'mt_apply_paste'=>'paste the script in Winbox instead.', 'mt_syncup_ok'=>'The newest sync script is installed on the router.', 'mt_syncup_queued'=>'The router installs the newest sync script at its next sync. A router with a script from before v9.16 needs the setup script pasted once.', 'mt_relogin_api'=>'The router downloaded login.html again (REST API).', 'mt_default_gone'=>'Every access point now gets its own MikroTik — use the MikroTik switch on the MikroTik page.', 'mt_rest_opt'=>'REST API for the website (RouterOS v7): user sky-api, HTTPS port 8443, MikroTik cloud name — live view, logouts and updates at once', 'mt_ap_title'=>'The access point of this MikroTik', 'mt_ap_none'=>'No access point yet — choose the ONE access point this MikroTik serves.', 'mt_shared_here'=>'Several access points share this MikroTik (set up before v9.16). Every access point needs its own MikroTik: the first keeps this one, the others get a free or a new MikroTik.', 'mt_split_btn'=>'Give each access point its own MikroTik', 'mt_split_q'=>'Give every extra access point its own MikroTik (a free one or a new one)?', 'mt_ap_pick'=>'Access point (without a MikroTik)', 'mt_ap_help1'=>'One MikroTik = one access point. Its MAC is allowed online for its own cloud / controller — paste the script again after changing the access point.', 'mtapi_title'=>'REST API (RouterOS v7)', 'mtapi_sub'=>'The website reads this MikroTik live and acts at once (log a phone out, reboot, login page, setup) through its REST API — HTTPS on port 8443, user sky-api made by the script, certificate pinned. When the router cannot be reached, the 1-minute sync does the same within a minute.', 'mtapi_using'=>'Address used', 'mtapi_from_typed'=>'typed', 'mtapi_from_cloud'=>'MikroTik cloud', 'mtapi_from_sync'=>'IP at last sync', 'mtapi_from_'=>'—', 'mtapi_cloud'=>'Cloud name / sync IP', 'mtapi_login'=>'Login', 'mtapi_auth_auto'=>'automatic (from the script)', 'mtapi_auth_custom'=>'your own user', 'mtapi_fp'=>'Certificate (SHA-256)', 'mtapi_last_error'=>'Last error', 'mtapi_router'=>'Router', 'mtapi_reachable'=>'Reachable', 'mtapi_unreachable'=>'Not reachable', 'mtapi_not_tried'=>'Not tried', 'mtapi_test'=>'Test the connection', 'mtapi_live_btn'=>'Live data', 'mt_syncup_btn'=>'Update the sync script', 'mt_reboot_btn'=>'Reboot', 'mt_reboot_q'=>'Restart this MikroTik? Every phone on its access point is offline for about one minute.', 'mtapi_settings'=>'Address & login settings', 'mtapi_host'=>'Address (public IP or name)', 'mtapi_host_h'=>'Empty = automatic: the MikroTik cloud name (…sn.mynetname.net) or the public IP of its last sync.', 'mtapi_port'=>'Port', 'mtapi_https'=>'Protocol', 'mtapi_test_only'=>'tests only', 'mtapi_verify'=>'Certificate check', 'mtapi_v_pin'=>'Pinned (the certificate the router reports) — recommended', 'mtapi_v_ca'=>'Public certificate (Let\'s Encrypt / a CA)', 'mtapi_v_off'=>'No check (not safe)', 'mtapi_user'=>'Own user (optional)', 'mtapi_user_h'=>'Empty = the sky-api user the script makes.', 'mtapi_pass'=>'Password of your own user', 'mtapi_clear'=>'Forget my own user', 'mtapi_save_test'=>'Save + test', 'mtapi_nat_help'=>'The REST API needs RouterOS v7 and an address the internet can reach: a public IP on the MikroTik, or a port forward of TCP 8443 on the ISP modem to the MikroTik. Behind 4G / carrier NAT it cannot be reached — that is fine: the 1-minute sync (the router asks the website) still logs phones out, reboots and updates.', 'mt_apply_btn'=>'Apply the script through the API', 'mt_apply_q'=>'Send the whole setup script to this MikroTik now? Phones may be logged out for a moment.', 'mt_apply_h'=>'after changing WAN / LAN / network — no Winbox needed.', 'mtapi_live'=>'Live from the MikroTik (REST API)', 'mtapi_uptime'=>'Uptime', 'mtapi_phones'=>'Phones logged in', 'mtapi_hosts'=>'Hotspot hosts', 'mtapi_authorized'=>'logged in', 'mtapi_bypassed'=>'bypassed', 'mtapi_unknown_b'=>'not from this system', 'mtapi_unknown_help'=>'Some phones are logged in with a user that is not a voucher of this system (for example a user made on the router). Log them out if you do not know them.', 'mtapi_user_col'=>'User / voucher', 'mtapi_left'=>'left', 'mtapi_if'=>'Interface', 'mt_kick_btn'=>'Log out', 'mt_kick_q'=>'Log this phone out of the MikroTik?', 'mt_mode_title'=>'Use MikroTik — every access point its own MikroTik', 'mt_mode_on_txt'=>'On: each access point has its OWN MikroTik (new access points get one automatically). Copy every MikroTik\'s script into that MikroTik.', 'mt_mode_off_txt'=>'Off: every access point runs its own captive portal. Turn it on and every access point gets its OWN MikroTik (made here, with its own script).', 'mt_mode_on_btn'=>'Use MikroTik for all access points', 'mt_mode_off_btn'=>'Stop using MikroTik', 'mt_mode_on_q'=>'Give EVERY access point its own MikroTik? A MikroTik is made here for each access point without one — then paste each script into that MikroTik.', 'mt_mode_off_q'=>'Stop using MikroTik? Every access point runs its own captive portal again (the MikroTik entries stay).', 'mt_pairs_title'=>'Access points and their own MikroTik', 'mt_col_ap'=>'Access point', 'mt_col_mt'=>'Its MikroTik', 'mt_col_change'=>'Change', 'mt_mts_title'=>'MikroTik routers', 'mt_free_badge'=>'free — no access point yet', 'mt_shared_badge'=>'shared', 'mt_api_allow_l'=>'REST API allowed only from (optional)', 'mt_api_allow_h'=>'IPs / networks that may use the REST API of every MikroTik (put in the next script). Empty = any address (password + pinned certificate). This website\'s internet address: %s', 'mt_allow_saved'=>'Saved — the next MikroTik script uses it (paste it again on existing routers).', 'mt_form_ap'=>'Access point of this MikroTik', 'mt_form_ap_none'=>'— choose later —', 'mt_form_ap_h'=>'One MikroTik serves ONE access point. Only access points without their own MikroTik are listed.', 'refresh'=>'Refresh', 'staff'=>'Staff & roles', 'staff_role'=>'Role', 'staff_perms'=>'Permissions', 'staff_sub'=>'Only you (super admin) create and manage staff. Admins, moderators and agents see only what their permissions allow — and never the overall platform earnings.', 'staff_super_note'=>'Everything, staff and platform earnings', 'staff_add'=>'Add a staff member', 'staff_create_btn'=>'Create staff account', 'staff_only_super'=>'Managing staff and seeing the overall platform earnings stay with the super admin — they cannot be given to anybody else.', 'staff_list'=>'Staff', 'staff_you'=>'You', 'staff_suspended'=>'Suspended', 'staff_active'=>'Active', 'staff_never'=>'Never signed in', 'staff_all_perms'=>'All permissions + staff + platform earnings', 'staff_no_perms'=>'No permissions — can only see own account pages', 'staff_new_pw'=>'New password (8+)', 'staff_remove'=>'Remove', 'staff_remove_q'=>'Remove %s from the staff? The account becomes a suspended seller account (its history stays).', 'staff_wait_db'=>'Staff roles are being installed — open any page again in a minute.', 'staff_need_name'=>'Full name is required.', 'staff_bad_email'=>'Enter a valid email address.', 'staff_bad_phone'=>'Enter a valid phone number.', 'staff_need_user'=>'Username: at least 3 letters / digits.', 'staff_short_pw'=>'Password: at least 8 characters.', 'staff_user_used'=>'This username is already used.', 'staff_email_used'=>'This email is already used by another account.', 'staff_phone_used'=>'This phone is already used by another account.', 'staff_last_super'=>'There must always be at least one active super admin.', 'staff_not_self'=>'You cannot suspend or remove your own account.', 'staff_saved'=>'%s saved as %s.', 'staff_created'=>'Staff account %s created as %s.', 'staff_pw_set'=>'New password set for %s — the app signs in again.', 'staff_removed'=>'%s removed from the staff.', 'staff_welcome_t'=>'Welcome to the team', 'staff_welcome_m'=>'You were added as %s. Your menu shows what you are allowed to manage.', 'role_no_perm'=>'You do not have permission for this.', 'role_no_perm_x'=>'Your role (%s) does not have permission for this action.', 'role_no_access'=>'Your role (%s) does not have access to that page.', 'perm_sellers'=>'Sellers & users', 'perm_chat'=>'Messages', 'perm_routers'=>'Routers & network', 'perm_vouchers'=>'Vouchers & sessions', 'perm_payments'=>'Payments & withdrawals', 'perm_commissions'=>'Commissions', 'perm_messaging'=>'SMS & email', 'perm_reports'=>'Reports', 'perm_settings'=>'Platform settings', 'perm_expenses'=>'Expenses', 'last_login'=>'Last login', 'mikrotik'=>'MikroTik', 'mt_bad_net'=>'Hotspot network must look like 10.5.50.1/24 (prefix 16–28).', 'mt_bad_pppoe'=>'PPPoE needs a user name and a password.', 'mt_bad_static'=>'Static WAN needs an address like 41.59.10.20/29 and a gateway like 41.59.10.17.', 'mt_bad_lan'=>'Give the LAN ports of the access points (e.g. ether2,ether3) or an existing interface.', 'mt_wait_db'=>'MikroTik support is being installed — open any page again in a minute.', 'mt_not_on_mt'=>'A MikroTik cannot use another MikroTik as its gateway.', 'mt_off_all'=>'MikroTik support is switched off by the administrator.', 'mt_bad_gw'=>'Choose one of this seller\'s MikroTik routers.', 'mt_gw_set'=>'%s now uses its own MikroTik %s for the captive portal. Set its WiFi OPEN with NO captive portal and plug it into that MikroTik.', 'mt_gw_own'=>'%s runs its own captive portal again.', 'mt_bulk_on'=>'%d router(s) / access point(s) now use MikroTik %s. Run the MikroTik script again so the access points stay online for their cloud.', 'mt_bulk_off'=>'%d router(s) / access point(s) run their own captive portal again.', 'mt_card_none'=>'Captive portal: this access point itself. You can give every access point its own MikroTik instead (no portal needed on the access points).', 'mt_add'=>'Add MikroTik', 'mt_card_title'=>'Who runs the captive portal of this router?', 'mt_own_portal'=>'This router itself', 'mt_card_on'=>'Its own MikroTik <b>%s</b> runs the captive portal, the voucher login, speed limits and accounting for the phones on this access point.', 'mt_ap_step1'=>'On this access point: WiFi OPEN (no password), NO captive portal / authentication / external portal.', 'mt_ap_step2'=>'Plug this access point into a LAN port of ITS MikroTik (the ports in the MikroTik script). It gets its address from the MikroTik.', 'mt_ap_step3'=>'The settings further down are only needed if this router runs the portal itself again.', 'mt_open_gw'=>'Open the MikroTik and its script', 'mt_card_off'=>'This access point shows the portal itself (its own settings below). Give it its own MikroTik to let the MikroTik do it.', 'mt_who_portal'=>'Captive portal by', 'mt_hc_attrs'=>'Speed limits on MikroTik', 'mt_hc_attrs_ok'=>'The RADIUS box sends Mikrotik-Rate-Limit (package speed) and Mikrotik-Total-Limit (data left).', 'mt_hc_attrs_old'=>'Update index.php on the RADIUS box (v6.4.0+) — until then MikroTik gets no package speed / data limit (time limits still work).', 'mt_hc_sync'=>'MikroTik → this website (sync)', 'mt_hc_sync_ok'=>'Last sync %s • RouterOS %s • %d phone(s) online • from %s', 'mt_hc_sync_late'=>'more than 5 minutes ago — is the router online?', 'mt_hc_sync_wait'=>'No sync yet — paste the script into the MikroTik (it calls this website every minute).', 'mt_hc_portal_wait'=>'No phone was sent here yet — connect a phone to the WiFi and open http://neverssl.com.', 'mt_hc_auth_wait'=>'No login yet from this MikroTik.', 'mt_hc_acct_wait'=>'No accounting yet from this MikroTik.', 'mt_hc_aps'=>'Access points behind it', 'mt_hc_aps_ok'=>'%d router(s) / access point(s) use this MikroTik.', 'mt_hc_aps_none'=>'No access point uses this MikroTik yet — choose its access point below.', 'mt_login_failed_sw'=>'MikroTik imekataa kuingia. Hakikisha vocha yako ni sahihi kisha jaribu tena.', 'mt_mac'=>'MikroTik MAC', 'mt_mac_where'=>'optional — Winbox → Interfaces → bridge / ether1', 'mt_sn'=>'Serial number (optional)', 'mt_form_card'=>'MikroTik gateway', 'mt_form_txt'=>'This MikroTik becomes the internet router and captive portal of ONE access point (Omada, Ruijie, Cudy or any brand). After saving you get ONE RouterOS script to paste into it — RADIUS, hotspot, portal, REST API and sync are all in it.', 'mt_form_all'=>'Use this MikroTik for ALL my routers / access points', 'mt_hiw_1'=>'Save — the website makes the RouterOS script for this MikroTik.', 'mt_hiw_2'=>'Paste the script in Winbox → New Terminal. Plug the access points into the LAN ports.', 'mt_hiw_3'=>'Access points: WiFi open, no portal. Phones are sent to this portal and log in with a voucher.', 'mt_saved'=>'MikroTik saved. Copy the script below into Winbox → New Terminal.', 'mt_opts_saved'=>'Script updated — paste it into the MikroTik again.', 'mt_setup_title'=>'Setup — one RouterOS script', 'mt_step_1'=>'Choose how the MikroTik gets internet (WAN) and which ports the access points use, then press "Make the script".', 'mt_step_2'=>'Winbox → New Terminal → paste the whole script (or Download → Files → /import). RouterOS v6.49+ or v7.', 'mt_step_3'=>'Plug THE access point of this MikroTik into its LAN port. On the access point: WiFi OPEN, NO captive portal.', 'mt_step_4'=>'Test: connect a phone, open http://neverssl.com → the SKY WIFI portal opens. The health checks turn green.', 'mt_wan'=>'Internet (WAN)', 'mt_wan_dhcp'=>'DHCP (ISP router / fibre box gives an address)', 'mt_wan_pppoe'=>'PPPoE (user + password from the ISP)', 'mt_wan_static'=>'Static IP', 'mt_wan_keep'=>'Keep my WAN (already set up on the MikroTik)', 'mt_wan_if'=>'WAN port', 'mt_pppoe_user'=>'PPPoE user', 'mt_pppoe_pass'=>'PPPoE password', 'mt_pass_keep'=>'unchanged', 'mt_static_ip'=>'WAN address', 'mt_static_gw'=>'WAN gateway', 'mt_lan'=>'LAN ports for the access points', 'mt_lan_hint'=>'Moved into a new hotspot bridge. Keep one port (e.g. ether5) out of the list to manage the MikroTik.', 'mt_hs_if'=>'OR an existing interface', 'mt_hs_if_hint'=>'Only when the LAN ports field is empty: the hotspot runs on this bridge / VLAN.', 'mt_net'=>'Hotspot network', 'mt_dns'=>'DNS servers', 'mt_make_script'=>'Make the script', 'mt_script'=>'RouterOS script', 'mt_copy'=>'Copy script', 'mt_download'=>'Download .rsc', 'mt_script_secret'=>'The script contains this router\'s RADIUS secret — do not share it.', 'mt_aps_title'=>'Access points that use this MikroTik', 'mt_aps_none'=>'None yet. Use this MikroTik for all your routers, or choose them one by one.', 'mt_use_all'=>'Use for ALL my routers', 'mt_manage'=>'Choose router by router', 'mt_aps_help'=>'Access points behind a MikroTik are allowed online by MAC (for their Omada / Ruijie / Cudy cloud) — run the script again after adding one.', 'mt_manual'=>'Values for a manual setup', 'mt_login_page'=>'login.html of the hotspot', 'mt_login_page_hint'=>'The script downloads it into the hotspot folder.', 'mt_relogin'=>'Send login.html to the router again', 'mt_relogin_ok'=>'The router downloads login.html again at its next sync (within a minute).', 'mt_live'=>'Phones online', 'mt_logins'=>'Last RADIUS requests', 'mt_page_sub'=>'MikroTik can run the captive portal, voucher login, speed limits and accounting for ANY access point (Omada, Ruijie, Cudy, any brand). If you use MikroTik, EVERY access point gets its OWN MikroTik: the access point plugs into that MikroTik only. The website talks to each MikroTik through its REST API (RouterOS v7) and its 1-minute sync.', 'mt_enable_all'=>'MikroTik support on (all sellers)', 'mt_on_saved'=>'MikroTik support is ON.', 'mt_off_saved'=>'MikroTik support is OFF — routers behind a MikroTik keep working until you change them.', 'mt_gateways'=>'MikroTik gateways', 'mt_no_gateways'=>'No MikroTik yet. Add one: Routers → Add router → MikroTik.', 'mt_routers_title'=>'Routers / access points — who runs the captive portal', 'mt_bulk_title'=>'All my routers at once', 'mt_bulk_need'=>'Add a MikroTik first, then you can put all your routers behind it with one click.', 'mt_bulk_l'=>'Captive portal of ALL routers / access points', 'mt_bulk_none'=>'Every router runs its own portal (no MikroTik)', 'mt_bulk_btn'=>'Apply to all', 'mt_bulk_q'=>'Change the captive portal of ALL routers / access points of this seller?', 'mt_default_l'=>'New routers start behind', 'mt_default_none'=>'No MikroTik (own portal)', 'mt_default_saved'=>'Saved — new routers use this choice.', 'mt_none_router'=>'No other router yet.', 'mt_no_gw_seller'=>'This seller has no MikroTik.', 'mt_sync_ago'=>'Sync %s', 'mt_never'=>'Never synced', 'mt_late'=>'Late', 'mt_phones'=>'phone(s) online', 'mt_aps_n'=>'access point(s)', 'mt_all_sellers'=>'All sellers', 'mt_filter'=>'Seller', 'mt_portal_col'=>'Captive portal by', 'mt_how'=>'How it works: phone → access point (open WiFi) → ITS MikroTik hotspot → this portal → voucher or payment → the phone logs in on the MikroTik → the MikroTik asks this RADIUS server. The website reaches each MikroTik through its REST API (HTTPS, pinned certificate) when the router has a public address, and through the router\'s own 1-minute sync always — ended or blocked vouchers, logouts, reboots and updates work even behind the ISP NAT.', 'none'=>'None', 'rj_wd_bypass'=>'Portal Bypass', 'rj_wd_bypass_hint'=>'Off. When On, phones get internet without the portal (free WiFi). Only the Reyee AP form has this switch.', 'rj_wd_reyee_fields'=>'A Reyee AP policy has no Portal IP, Portal Port or Gateway ID fields — they are not needed: the Redirect URL ends with the NAS ID of this router.', 'rj_hc_reyee_fw'=>'Reyee AP firmware (WiFiDog)', 'rj_rw_1'=>'Upgrade the AP to ReyeeOS 2.385 or newer (Ruijie Cloud → Devices → the AP → Upgrade). Older ReyeeOS has no WiFiDog for Reyee APs.', 'rj_rw_2'=>'Ruijie Cloud → Configuration → Wireless → SSID → edit your WiFi name: Encryption = <b>Open</b> (no password) → Save. A portal WiFi must be open — with WPA-PSK the cloud switches the portal off ("authentication: false" in the log). A Reyee AP has NO "Auth" switch on this page — that is normal.', 'rj_rw_3'=>'Add Captive Portal: Policy Mode = External • Authentication Device = <b>Reyee AP</b> • Auth Protocol = WIFIDOG. The form then shows only SSID, Redirect URL and Portal Bypass — that is correct for a Reyee AP.', 'rj_rw_4'=>'Redirect URL = the address from the setup card below (it ends with /r-YOUR-NAS-ID — this tells the website which router it is, so no Gateway ID is needed). Portal Bypass = <b>Off</b> (On lets phones use the internet without the portal).', 'rj_rw_5'=>'Auth & Accounts → Captive Portal: delete any old policy for "Ruijie Enterprise AP". In the Reyee AP policy pick your open WiFi name in the SSID field — this is what connects the WiFi to the portal on a Reyee AP. Save.', 'rj_rw_6'=>'Wait 1–2 minutes, then check the device log in Ruijie Cloud: the WiFi must show encryption mode [open] and SSID authentication enabled. If not, reboot the AP once.', 'rj_rw_7'=>'Test: forget the WiFi on the phone, connect again and open http://neverssl.com — the SKY WIFI portal must open. The health check "Last WiFiDog call" on this page turns green when the AP talks to this website.', 'rj_fix_other'=>'Other options (only if your AP cannot be upgraded to ReyeeOS 2.385)', 'rj_hc_reyee_fw_ok'=>'ReyeeOS 2.%d — WiFiDog for Reyee AP is supported. Authentication Device must be "Reyee AP".', 'rj_hc_reyee_fw_old'=>'ReyeeOS 2.%d is too old: WiFiDog for Reyee APs came in ReyeeOS 2.385. Upgrade the AP firmware in Ruijie Cloud first — until then it gives internet without the portal.', 'rj_hc_reyee_fw_unk'=>'ReyeeOS version not known yet (sync Ruijie Cloud). WiFiDog for Reyee APs needs ReyeeOS 2.385 or newer, with Authentication Device = "Reyee AP".', 'free2_badge_on'=>'ON — customers see it', 'free2_badge_off'=>'OFF — hidden from customers', 'free2_ssid_l'=>'Show free minutes only on this WiFi name', 'free2_ssid_help'=>'Only ONE WiFi name shows the free minutes. A phone that used them today will not see them again on any of your WiFi names until tomorrow.', 'free2_no_ssid'=>'No WiFi name yet — add your router and its WiFi name first.', 'free2_bad_ssid'=>'Choose one of your WiFi names.', 'free2_on_ssid'=>'Free on WiFi', 'free2_once_day'=>'once a day per phone', 'free2_saved_all'=>'Free minutes settings saved for the platform.', 'free2_now_on'=>'Free minutes ON: %d minutes, once a day, on "%s".', 'free2_now_off'=>'Free minutes OFF — customers no longer see them.', 'free2'=>'Dakika 2 za Bure', 'free_minutes'=>'Dakika 2 za Bure', 'free2_name_sw'=>'DAKIKA %d ZA BURE', 'free2_sub'=>'Every phone gets %d free minutes of internet ONCE A DAY, on ONE WiFi name you choose. Then the internet stops and the phone must buy a package.', 'free2_off_all'=>'Free minutes are switched off for all sellers by the administrator.', 'free2_state'=>'Free minutes', 'free2_today'=>'Free minutes given today', 'free2_paid'=>'Paid after', 'free2_conv'=>'Bought a package', 'free2_conv_s'=>'of phones that tried for free (7 days)', 'free2_my'=>'My WiFi', 'free2_on_l'=>'Free minutes on my WiFi', 'free2_all'=>'All sellers (administrator)', 'free2_all_l'=>'Free minutes on for the platform', 'free2_min_l'=>'Free minutes', 'free2_down_l'=>'Download speed (Mbps)', 'free2_up_l'=>'Upload speed (Mbps)', 'free2_h1'=>'The captive portal of the chosen WiFi name shows a green "DAKIKA %d ZA BURE" card. One tap and the phone is online.', 'free2_h2'=>'After %d minutes the internet stops and the portal shows the packages to buy. The card is gone for that phone for the rest of the day — on every WiFi name of yours — and comes back tomorrow.', 'free2_h3'=>'The free code works only on the phone that asked for it. It is not a sale and has no commission. Blocked phones (also by WiFi Guard) get no free minutes.', 'free2_sellers'=>'Sellers', 'free2_7d'=>'Free (7 days)', 'free2_turn_off'=>'Turn off', 'free2_turn_on'=>'Turn on', 'p_free2_title'=>'🎁 DAKIKA %d ZA BURE', 'p_free2_text'=>'Jaribu intaneti BURE kwa dakika %d (mara moja kwa siku). Muda ukiisha intaneti itasimama — chagua kifurushi na ulipie ili uendelee.', 'p_free2_btn'=>'ANZA DAKIKA %d BURE', 'p_free2_ok'=>'Dakika %d za bure zimeanza! Tunakuunganisha…', 'p_free2_used'=>'Umeshatumia dakika za bure leo. Chagua kifurushi na ulipie ili uendelee kutumia intaneti.', 'p_free2_over_sw'=>'Dakika zako %d za bure zimeisha. Chagua kifurushi hapa chini na ulipie ili uendelee kutumia intaneti.', 'p_free2_off'=>'Dakika za bure hazipatikani kwenye WiFi hii. Tafadhali chagua kifurushi na ulipie.', 'on'=>'On', 'off'=>'Off', 'guard'=>'WiFi Guard', 'guard_title'=>'WiFi Guard', 'guard_sub'=>'WiFi Guard watches, in real time, phones that USE THE INTERNET without paying: a neighbour who copied (cloned) the MAC of a customer who paid, or a phone online without any paid voucher. People on the captive portal are never touched. A caught phone is cut off and sent back to the portal with a message: it must pay — once it pays or types a valid voucher it is connected again.', 'guard_today'=>'Caught today', 'guard_7d'=>'in 7 days', 'guard_blocked_now'=>'Blocked until they pay', 'guard_paid'=>'Paid after being blocked', 'guard_last_scan'=>'Last scan', 'guard_scan_now'=>'Scan now', 'guard_blocks'=>'Blocked until they pay', 'guard_no_blocks'=>'No phone is blocked.', 'guard_events'=>'What WiFi Guard found', 'guard_none'=>'Nothing found — every phone online has paid.', 'guard_what'=>'What', 'guard_ctl_until'=>'Also blocked on the access point until %s', 'guard_unblock_q'=>'Unblock this phone without payment?', 'guard_unblocked'=>'Phone unblocked.', 'guard_k_bypass'=>'Using data without login', 'guard_k_unpaid_auth'=>'Online without paying', 'guard_k_clone'=>'Cloned MAC', 'guard_k_voucher_share'=>'Shared voucher', 'guard_a_flagged'=>'Reported', 'guard_a_blocked'=>'Blocked', 'guard_a_disconnected'=>'Disconnected', 'guard_how'=>'How it works', 'guard_h_bypass'=>'A phone that is NOT logged in but used more than %s MB (allowlist abuse, tunnels, portal tricks) is kicked off and blocked until it pays.', 'guard_h_unpaid'=>'The access point or MikroTik lets a phone online but this system has no paid session or voucher for it (copied authorisation, an old customer\'s MAC, a user made on the router). Caught after %d s online.', 'guard_h_clone'=>'A neighbour scanned the WiFi and copied the MAC of a customer who paid. Caught when that MAC is online on two routers / access points or with two IPs at once, or when the paid phone suddenly has another device name, system or IP. The MAC goes back to the portal: the real customer types his voucher code and is online again — the copier has no code.', 'guard_h_pay'=>'A caught phone is cut off the internet and sent back to the captive portal with a Swahili message that it was caught and must pay. As soon as it pays or types a valid voucher it is connected. It is never blocked on the access point, so it can always reach the portal.', 'guard_h_limits'=>'Omada: needs the controller\'s Open API keys (client list). MikroTik: needs its REST API. "Cloned MAC" by two sessions works on every router brand. A phone sharing its own paid internet (mobile hotspot) cannot be seen from the network.', 'guard_block_hand'=>'Block a phone by hand', 'guard_block_btn'=>'Block until it pays', 'guard_bad_mac'=>'Enter a valid MAC address.', 'guard_blocked_ok'=>'Phone blocked until it pays.', 'guard_enable'=>'WiFi Guard on (all sellers)', 'guard_mb'=>'MB without login → block', 'guard_hours'=>'Hours blocked on the AP', 'guard_repeat_l'=>'Times caught → AP block', 'guard_every'=>'Scan every (minutes)', 'guard_clone_disc'=>'Disconnect both (log in again)', 'guard_clone_flag'=>'Only report', 'guard_ua_l'=>'Catch phones online without paying', 'guard_mine'=>'WiFi Guard on for my routers', 'guard_off_all'=>'WiFi Guard is switched off by the administrator.', 'guard_wait_db'=>'WiFi Guard is being installed — open any page again in a minute.', 'guard_scanned'=>'Scan finished: %d using data without login, %d online without voucher, %d cloned MAC (%d Omada site(s) checked).', 'guard_notify'=>'Phone %s was caught on your WiFi: %s. It was sent back to the portal to pay.', 'p_guard_blocked_sw'=>'Umegunduliwa ukitumia intaneti ya WiFi hii bila kulipia. Ili uendelee kutumia intaneti lipia kifurushi hapa chini, au ingiza vocha halali — utaunganishwa mara moja.', 'since'=>'Since', 'when'=>'When', 'rj_hc_wd_any'=>'Last WiFiDog call from any AP: %s • Gateway ID "%s" • %s • from %s. If that Gateway ID is not %s, correct it in the Ruijie policy.', 'rj_hc_wd_none'=>'NO WiFiDog call from any access point has reached this website in the last 24 hours — the AP cannot reach it. Check Redirect URL, Portal IP and Portal Port (443 for https, 80 for http) in the Ruijie policy and that the policy is applied to the AP. If it still fails, try the Redirect URL with http:// and Portal Port 80.', 'rj_wd_escape'=>'Portal Escape', 'rj_wd_escape_hint'=>'Keep OFF. When ON, phones get internet without the portal whenever the AP cannot reach this website.', 'data_over_slow'=>'Bando la data limeisha - unaendelea kwa kasi ndogo %s Mbps. Muda uliobaki: %s', 'p_data_slow_short_sw'=>'Imeisha - kasi ndogo %s Mbps', 'over_title'=>'When the data bundle is used up', 'over_cut'=>'Cut the internet', 'over_slow'=>'Slow down to', 'over_help'=>'With "Slow down" the customer stays online at this slow speed until the package time ends, instead of being cut off. Works on routers that take the RADIUS speed (Omada, MikroTik, Ruijie gateway); a Ruijie Enterprise AP on WiFiDog has no speed control, so there it still cuts.', 'over_badge'=>'After %s: %s/%s Mbps', 'over_need_limit'=>'"Slow down" needs a data limit: enter the data bundle (MB) of the package first.', 'spd_over'=>'Data used up', 'perf_title'=>'Capacity & speed (10,000+ sessions)', 'perf_online'=>'Sessions online now', 'perf_peak'=>'Peak (24 h)', 'perf_interval'=>'Accounting interval', 'perf_auto'=>'Auto (by sessions online)', 'perf_rate'=>'Accounting updates per second (approx.)', 'perf_workers'=>'RADIUS box login workers', 'perf_tx'=>'Batch accounting in database transactions', 'perf_saved'=>'Capacity settings saved.', 'perf_help'=>'Auto: 60 s up to 1,500 sessions online, 120 s up to 4,000, 180 s up to 8,000, 300 s above. A longer interval means fewer writes; time and data limits are then checked a little less often.', 'rj_wd_seamless'=>'MAC-Prioritized Portal Authentication', 'rj_wd_seamless_hint'=>'Keep OFF (also called "Seamless Online"). A returning phone with time left reconnects from the portal with one tap.', 'rj_wd_idle'=>'Idle Client Timeout', 'rj_wd_idle_hint'=>'A phone without traffic for this long must open the portal again (its voucher time is kept).', 'rj_wd_port_hint'=>'The port of the Redirect URL: 443 for https://, 80 for http://', 'rj_hc_wd_auth'=>'Voucher logins (WiFiDog)','rj_hc_wd_auth_wait'=>'No voucher login through WiFiDog yet — connect a phone to the portal SSID and enter a voucher.','rj_hc_wd_acct'=>'Usage counting (WiFiDog)','rj_hc_wd_acct_wait'=>'No usage report yet — the AP sends one every minute after a customer logs in.', 'rj_project'=>'Ruijie Cloud project', 'rj_auth_mode'=>'Login method', 'rj_nas_gw'=>'NAS ID / Gateway ID', 'rj_last_ap'=>'Last AP contact', 'rj_hc_wd_unk'=>'A phone redirect reached this website at %s but could not be matched to this router — set Gateway ID in the Ruijie policy to this router\'s NAS ID. Received: %s', 'rj_wd_dev_hint'=>'Reyee AP for a ReyeeOS access point (RG-RAP / RG-EAP, like the RAP6262G) — needs ReyeeOS 2.385 or newer. Ruijie Enterprise AP only for RGOS firmware. Never Reyee Gateway. The wrong type = the AP ignores the policy and phones get internet without the portal.', 'rj_hc_wd'=>'WiFiDog (AP → this website)', 'rj_hc_wd_ok'=>'The AP called this website at %s (%s).', 'rj_hc_wd_wait'=>'The AP has not called this website yet (ping / auth). In Ruijie Cloud (Auth & Accounts → Captive Portal) check: Redirect URL, Portal IP, Portal Port, Gateway ID, and that the policy\'s SSID is the one the phones use. The AP must reach this website without a login.', 'rj_wd_note'=>'Type these values into the Ruijie Cloud captive portal policy (Policy Mode External • Authentication Protocol WIFIDOG). The customer\'s phone is sent to this website; the AP asks this website whether the voucher is valid.', 'rj_wd_radius_link'=>'Show the RADIUS settings instead', 'rj_wd_back'=>'Use WiFiDog settings (Enterprise AP)', 'rj_wd_sec'=>'Captive portal policy — WiFiDog', 'rj_wd_url'=>'Redirect URL', 'rj_wd_url_hint'=>'Where phones without a login are sent, and where the AP sends its checks (Ruijie calls it "Post URL" in some versions). Copy exactly.', 'rj_wd_ip'=>'Portal IP', 'rj_wd_ip_hint'=>'IP address of this website', 'rj_wd_port'=>'Portal Port', 'rj_wd_blank'=>'Leave blank', 'rj_wd_gwid'=>'Gateway ID', 'rj_wd_gwid_hint'=>'NAS ID of this router — tells the system which router the AP is', 'rj_useap_title'=>'Use an Enterprise AP as the authentication device', 'rj_useap_hint'=>'No Reyee gateway and no MikroTik: the Ruijie Enterprise AP itself is the portal device. In Ruijie Cloud set Authentication Device = Ruijie Enterprise AP, Authentication Protocol = WIFIDOG, Policy Mode = External.', 'rj_useap_btn'=>'Use Enterprise AP', 'rj_useap_confirm'=>'Switch this router to Enterprise AP (direct) mode? The gateway will no longer be used as the portal device.', 'rj_ap_sn'=>'Enterprise AP S/N (optional)', 'rj_useap_done'=>'Authentication device is now the Enterprise AP (direct, WiFiDog, no gateway). Copy the settings below into Ruijie Cloud: Authentication Device = Ruijie Enterprise AP, Authentication Protocol = WIFIDOG, Policy Mode = External, then bind the policy to the SSID.', 'rj_useap_is_gw'=>'S/N %s is a gateway (Ruijie Cloud says: %s), not an access point. Enter the S/N of the access point.', 'rj_hc_reyee'=>'Captive portal support','rj_reyee_ap_msg'=>'This AP runs ReyeeOS (a Reyee AP). Since ReyeeOS 2.385 it can show this website\'s captive portal by itself (WiFiDog, no gateway, no MikroTik) — but ONLY when the Ruijie Cloud policy has Policy Mode = External and Authentication Device = Reyee AP. A policy made for "Ruijie Enterprise AP" is ignored by a Reyee AP: phones then get internet without the portal.','rj_reyee_ap_short'=>'This AP runs ReyeeOS: in the Ruijie Cloud captive portal policy choose Authentication Device = Reyee AP (not Ruijie Enterprise AP). See the steps on the router page.','rj_reyee_no_direct'=>'ReyeeOS firmware — External Portal may be refused by Ruijie Cloud (then use an Enterprise AP or an EG gateway).','rj_fix_title'=>'Phones get internet without the portal? Make this Reyee AP show the captive portal','rj_fix_why'=>'This AP runs ReyeeOS. It shows the portal only with a policy made for "Reyee AP" — a policy for "Ruijie Enterprise AP" does nothing on it. Do these steps in Ruijie Cloud (copy the values from the setup card below):','rj_fix1_title'=>'Fix 1 — Add a Reyee EG gateway (for example EG105G)','rj_fix1_a'=>'Connect the EG gateway to the internet and put the RAP6262(G) behind it (LAN cable from the gateway or a PoE switch to the AP).','rj_fix1_b'=>'In Ruijie Cloud add the gateway to the same project as the AP (Projects → Add device → its S/N).','rj_fix1_c'=>'Enter the gateway S/N below and press the button — this router becomes the gateway (model ruijie-reyee).','rj_fix1_d'=>'Then copy the settings of the Setup card into Ruijie Cloud on the GATEWAY (Authentication → Captive Portal → External) and bind the policy to the SSID.','rj_fix1_confirm'=>'Switch this router to the EG gateway you entered? The AP will no longer be the portal device.','rj_gw_sn'=>'Gateway S/N','rj_gw_switch'=>'Switch to this EG gateway','rj_gw_found'=>'Gateway found in the same Ruijie Cloud project: %s (%s)','rj_gw_bad_sn'=>'Enter the S/N of the EG gateway (at least 6 letters / numbers).','rj_gw_not_gateway'=>'S/N %s is not an EG gateway (Ruijie Cloud says: %s). Enter the S/N of the gateway.','rj_gw_unverified'=>'The S/N could not be checked in Ruijie Cloud yet — add the gateway to your Ruijie Cloud project and press "Sync now".','rj_gw_switched'=>'This router now uses the EG gateway S/N %s. Next: create the captive portal policy on the gateway in Ruijie Cloud with the settings below and bind it to the SSID.','rj_fix2_title'=>'Fix 2 — Use a Ruijie Enterprise AP (RGOS firmware, not Reyee)','rj_fix2_a'=>'Enterprise APs (RGOS) can be the portal device themselves — no gateway and no MikroTik needed.','rj_fix2_b'=>'Add the AP to Ruijie Cloud, then add it here as "Enterprise AP — direct" (model ruijie-ap).','rj_fix2_c'=>'In Ruijie Cloud set Authentication Device = AP, Policy Mode = External and bind the policy to the SSID.','rj_fix2_btn'=>'Add an Enterprise AP','wd_blocked_comm'=>'Withdrawal is blocked: you must pay your commission of %s first. After it is paid, you can withdraw again.','wd_blocked_btn'=>'Pay commission',
  'sr_card'=>'My new WiFi names','sr_waiting'=>'Pending — waiting for administrator','sr_available'=>'Available','sr_denied'=>'Rejected','sr_open'=>'All requests',
  'ssid_requests'=>'WiFi Name Approvals','sr_title'=>'WiFi name requests','sr_pending'=>'Waiting for approval','sr_approved'=>'Approved','sr_rejected'=>'Rejected','sr_all'=>'All',
  'sr_sent'=>'Your WiFi name request was sent to the administrator. It is created in Omada after he approves it.','sr_dup'=>'You already have a pending request for this WiFi name.','sr_name'=>'WiFi name','sr_type'=>'Type','sr_router'=>'Router','sr_seller'=>'Seller','sr_when'=>'Requested','sr_status'=>'Status','sr_note'=>'Note',
@@ -5226,7 +5226,7 @@ final class FreeMinutes
     static function sellerOn(int $sid): bool { return $sid > 0 && self::on() && getSetting('free2_off_' . $sid, '0') !== '1'; }
     static function minutes(): int { return max(1, min(30, (int)getSetting('free2_minutes', '2'))); }
     static function speed(): array { return [max(0.5, min(100, (float)getSetting('free2_down', '2'))), max(0.5, min(100, (float)getSetting('free2_up', '1')))]; }
-    static function isFree(array $v): bool { return in_array((string)($v['batch'] ?? ''), [self::BATCH, 'ADREWARD'], true) && (float)($v['price'] ?? 1) <= 0; }   // v9.20: + ad reward minutes
+    static function isFree(array $v): bool { return (string)($v['batch'] ?? '') === self::BATCH && (float)($v['price'] ?? 1) <= 0; }
     static function name(): string { return sprintf(t('free2_name_sw'), self::minutes()); }
 
     /** v9.13.1 — every WiFi name of the seller (key => name as typed): routers' main + extra names, and names phones used on the portal (7 days). */
@@ -5361,7 +5361,7 @@ final class WifiGuard
     const SENS = ['instant' => 45, 'balanced' => 120, 'relaxed' => 300];
 
     static function on(): bool { return getSetting('guard_enabled', '1') === '1' && (int)getSetting('schema_version', '0') >= 49; }
-    static function sellerOn(int $sid): bool { return self::on() && getSetting('guard_off_' . $sid, '0') !== '1' && (!class_exists('Plans') || Plans::has($sid, 'guard')); }   // v9.20: plan feature
+    static function sellerOn(int $sid): bool { return self::on() && getSetting('guard_off_' . $sid, '0') !== '1'; }
     static function ready(): bool { return (int)getSetting('schema_version', '0') >= 53; }
     static function ready54(): bool { return (int)getSetting('schema_version', '0') >= 54; }
     static function cfg(): array {
@@ -6341,7 +6341,6 @@ final class MikroTik
         $ap = Device::get($apId);
         if (!$ap || RouterModels::isMikrotik($ap)) return ['ok' => false, 'msg' => 'Not found', 'id' => 0];
         if (!self::on()) return ['ok' => false, 'msg' => t('mt_off_all'), 'id' => 0];
-        if (!Plans::has((int)$ap['user_id'], 'mikrotik')) return ['ok' => false, 'msg' => Plans::lockedMsg('mikrotik'), 'id' => 0];   // v9.20
         $model = RouterModels::byCode(self::MODEL);
         if (!$model) return ['ok' => false, 'msg' => t('mt_no_model'), 'id' => 0];
         $name = 'MikroTik - ' . mb_substr(trim((string)$ap['device_name']), 0, 60);
@@ -6390,7 +6389,6 @@ final class MikroTik
     static function setMode(int $sid, bool $on, int $actor): array {
         if (!self::ready()) return ['ok' => false, 'msg' => t('mt_wait_db'), 'n' => 0];
         if ($on && !self::on()) return ['ok' => false, 'msg' => t('mt_off_all'), 'n' => 0];
-        if ($on && !Plans::has($sid, 'mikrotik')) return ['ok' => false, 'msg' => Plans::lockedMsg('mikrotik'), 'n' => 0];   // v9.20
         setSetting('mt_use_' . $sid, $on ? '1' : '0');
         if ($on) {
             $n = self::ensurePairs($sid, $actor, true);
@@ -7893,10 +7891,10 @@ final class Roles
     // ---------------------------------------------------------------- what each page / action / route needs (staff only)
     /** Website page → permission (null = every staff member: own account pages). Unknown pages need "settings". */
     static function pagePerm(string $page): ?string {
-        static $own = ['', 'dashboard', 'profile', 'settings', 'install_app', 'notifications', 'privacy', 'security', 'api_center', 'locked', 'portal', 'login', 'logout', 'register', 'forgot', 'reset', 'billing'];
+        static $own = ['', 'dashboard', 'profile', 'settings', 'install_app', 'notifications', 'privacy', 'security', 'api_center', 'locked', 'portal', 'login', 'logout', 'register', 'forgot', 'reset'];
         if (in_array($page, $own, true)) return null;
         static $map = [
-            'staff' => 'staff', 'admin' => 'sellers', 'messages' => 'chat', 'monetize' => 'settings',
+            'staff' => 'staff', 'admin' => 'sellers', 'messages' => 'chat',
             'routers' => 'routers', 'hotspot' => 'routers', 'omada' => 'routers', 'wifi_names' => 'routers', 'posters' => 'routers', 'map' => 'routers', 'sla' => 'routers',
             'ssid_requests' => 'routers', 'all_routers' => 'routers', 'omada_manager' => 'routers', 'mikrotik' => 'routers', 'bandwidth' => 'routers', 'netmon' => 'routers',
             'controller' => 'settings', 'radius' => 'settings', 'ruijie' => 'settings',
@@ -7912,7 +7910,7 @@ final class Roles
     /** Website action (POST act) → permission (null = own account). Unknown actions need "settings". */
     static function actPerm(string $a): ?string {
         static $own = ['', 'profile', 'password', 'prefs', 'notif_read_all', 'notif_delete_all', 'privacy_accept', 'tf_start', 'tf_enable', 'tf_disable', 'devkey_create', 'devkey_revoke',
-                       'goal_save', 'insights_goal', 'commission_pay', 'commission_pay_now', 'commission_pay_balance', 'sms_buy', 'bill_buy', 'bill_ads', 'brand_save'];
+                       'goal_save', 'insights_goal', 'commission_pay', 'commission_pay_now', 'commission_pay_balance', 'sms_buy'];
         if (in_array($a, $own, true)) return null;
         static $map = [
             'staff_save' => 'staff', 'staff_password' => 'staff', 'staff_delete' => 'staff',
@@ -7939,7 +7937,7 @@ final class Roles
             'admin/revenue' => 'platform_earnings', 'admin/expenses' => 'expenses', 'admin/radius' => 'settings', 'admin/ruijie' => 'settings', 'admin/controllers' => 'settings',
             'admin/radius_servers' => 'settings', 'admin/messaging' => 'messaging', 'admin/sms_after_sale' => 'messaging', 'admin/broadcast' => 'messaging', 'admin/sms_credit' => 'messaging',
             'admin/users' => 'sellers', 'admin/routers' => 'routers', 'admin/withdrawals' => 'payments', 'admin/commissions' => 'commissions', 'admin/visitors' => 'reports',
-            'admin/inbox' => 'chat', 'admin/staff' => 'staff', 'admin/monetize' => 'settings', 'admin/ads' => 'settings',
+            'admin/inbox' => 'chat', 'admin/staff' => 'staff',
         ];
         if (isset($map[$r])) return $map[$r];
         foreach (['routers' => 'routers', 'hotspot' => 'routers', 'wifi_names' => 'routers', 'ssid' => 'routers', 'mikrotik' => 'routers', 'monitor' => 'routers', 'analytics' => 'routers',
@@ -8068,7 +8066,6 @@ class Auth {
         $_SESSION['user_id'] = $uid; $_SESSION['username'] = $d['username']; $_SESSION['user_type'] = 'seller';
         $_SESSION['full_name'] = $d['full_name']; $_SESSION['logged_in'] = true; $_SESSION['login_time'] = time();
         logActivity($uid, 'register', 'Seller registered');
-        try { Billing::startTrial((int)$uid); } catch (Throwable $e) { error_log('trial: ' . $e->getMessage()); }   // v9.20 — trial plan for a new seller
         $_SESSION['sky_welcome_loader'] = 1;   // v9.5
         Notify::add($uid, 'Welcome', 'Step 1: Routers → Add router (Omada EAP225). Step 2: Hotspot → Provision & connect. Step 3: create packages and vouchers.', 'success', '?page=routers&add=1', 'wifi');
         return ['success' => true];
@@ -11940,525 +11937,6 @@ class SonicPesaPayout {
 // ============================================================
 // v6.4 — EARNINGS: mobile money + vouchers, withdrawals deducted from the total
 // ============================================================
-// ============================================================
-// v9.20 — MONETIZATION: seller PLANS (subscriptions) · paid ADD-ONS · ADS on the captive portal
-//   PLANS — Free / Pro / Business (prices, router limits, features and ad share set by the administrator). Paid monthly with mobile
-//     money (Sonic Pesa USSD push) or from the seller's available balance; 1, 3, 6 or 12 months. New sellers get a trial.
-//     What a plan decides (never breaks a running hotspot): how many access points may be ADDED, WiFi Guard, new MikroTiks,
-//     the Developer API, own branding on the portal, turning the portal ads off, priority support, the seller's share of ad money.
-//   ADD-ONS — one feature (or +5 access points) for a month at a time, on top of any plan.
-//   ADS — campaigns made by the administrator for advertisers (image banner, text, link, optional video): shown on the captive
-//     portal of every seller (or chosen sellers). Paid per 1000 views (CPM) and per completed "watch" — "Tazama tangazo upate
-//     dakika X bure": the phone watches the ad for N seconds and gets N free minutes (once a day). Each view / watch counts once
-//     per phone per day; the campaign stops by itself when its budget is used. The SELLER gets a share (by plan) every day in his
-//     available balance; the rest is platform revenue.
-// ============================================================
-final class Plans
-{
-    const FEATURES = ['guard' => 'WiFi Guard', 'mikrotik' => 'MikroTik', 'api' => 'Developer API', 'branding' => 'Own logo, no "powered by"', 'no_ads' => 'Portal without ads', 'priority' => 'Priority support'];
-    const DEFAULTS = [
-        'free'     => ['name' => 'Free',     'price' => 0,     'routers' => 2,  'ad_share' => 30, 'features' => []],
-        'pro'      => ['name' => 'Pro',      'price' => 15000, 'routers' => 10, 'ad_share' => 40, 'features' => ['guard', 'mikrotik', 'branding']],
-        'business' => ['name' => 'Business', 'price' => 40000, 'routers' => 0,  'ad_share' => 50, 'features' => ['guard', 'mikrotik', 'api', 'branding', 'no_ads', 'priority']],
-    ];
-    const ADDONS = [
-        'routers5' => ['name' => '+5 access points', 'price' => 5000, 'feature' => '', 'routers' => 5],
-        'guard'    => ['name' => 'WiFi Guard',       'price' => 5000, 'feature' => 'guard', 'routers' => 0],
-        'mikrotik' => ['name' => 'MikroTik',         'price' => 5000, 'feature' => 'mikrotik', 'routers' => 0],
-        'branding' => ['name' => 'Own logo, no "powered by"', 'price' => 4000, 'feature' => 'branding', 'routers' => 0],
-        'no_ads'   => ['name' => 'Portal without ads', 'price' => 3000, 'feature' => 'no_ads', 'routers' => 0],
-        'api'      => ['name' => 'Developer API',    'price' => 5000, 'feature' => 'api', 'routers' => 0],
-    ];
-    const MONTHS = [1, 3, 6, 12];
-    private static array $cache = [];
-
-    static function ready(): bool { static $r = null; if ($r === null) { try { $r = (int)getSetting('schema_version', '0') >= 55; } catch (Throwable $e) { $r = false; } } return $r; }
-    /** Plans are enforced (administrator switch). Off = every seller has everything (nothing is limited). */
-    static function on(): bool { return self::ready() && getSetting('plans_enforce', '1') === '1'; }
-    static function all(): array {
-        $cfg = json_decode((string)getSetting('plans_json'), true);
-        $out = [];
-        foreach (self::DEFAULTS as $k => $d) {
-            $c = is_array($cfg[$k] ?? null) ? $cfg[$k] : [];
-            $out[$k] = ['key' => $k, 'name' => trim((string)($c['name'] ?? $d['name'])) ?: $d['name'], 'price' => max(0, (float)($c['price'] ?? $d['price'])),
-                        'routers' => max(0, (int)($c['routers'] ?? $d['routers'])), 'ad_share' => max(0, min(100, (int)($c['ad_share'] ?? $d['ad_share']))),
-                        'features' => array_values(array_intersect(array_keys(self::FEATURES), (array)($c['features'] ?? $d['features'])))];
-        }
-        $out['free']['price'] = 0;
-        return $out;
-    }
-    static function addons(): array {
-        $cfg = json_decode((string)getSetting('addons_json'), true);
-        $out = [];
-        foreach (self::ADDONS as $k => $d) {
-            $c = is_array($cfg[$k] ?? null) ? $cfg[$k] : [];
-            if (isset($c['on']) && !$c['on']) continue;
-            $out[$k] = ['key' => $k, 'name' => $d['name'], 'price' => max(0, (float)($c['price'] ?? $d['price'])), 'feature' => $d['feature'], 'routers' => $d['routers']];
-        }
-        return $out;
-    }
-    static function trialDays(): int { return max(0, min(90, (int)getSetting('plans_trial_days', '14'))); }
-    private static function isAdminUser(int $sid): bool {
-        return (self::$cache['adm'][$sid] ??= ((string)val("SELECT user_type FROM users WHERE id=?", 'i', $sid) === 'admin'));
-    }
-    /** The plan a seller has right now: [key, name, until (timestamp or 0), trial, plan settings]. */
-    static function current(int $sid): array {
-        if (isset(self::$cache['cur'][$sid])) return self::$cache['cur'][$sid];
-        $all = self::all();
-        if (!self::ready() || self::isAdminUser($sid)) return self::$cache['cur'][$sid] = ['key' => 'business', 'until' => 0, 'trial' => false, 'platform' => true] + $all['business'];
-        $r = row("SELECT item, paid_via, UNIX_TIMESTAMP(ends_at) e FROM hs_billing WHERE seller_id=? AND kind='plan' AND status='paid' AND starts_at <= NOW() AND ends_at > NOW()
-                  ORDER BY FIELD(item,'business','pro','free') LIMIT 1", 'i', $sid);
-        $k = $r && isset($all[$r['item']]) ? (string)$r['item'] : 'free';
-        // the plan lasts until the LAST paid period of the same plan that follows without a gap
-        $until = $r ? (int)$r['e'] : 0;
-        if ($r) foreach (rows("SELECT UNIX_TIMESTAMP(starts_at) s, UNIX_TIMESTAMP(ends_at) e FROM hs_billing WHERE seller_id=? AND kind='plan' AND item=? AND status='paid' AND ends_at > NOW() ORDER BY starts_at", 'is', $sid, $k) as $p)
-            if ((int)$p['s'] <= $until + 60) $until = max($until, (int)$p['e']);
-        return self::$cache['cur'][$sid] = ['key' => $k, 'until' => $until, 'trial' => $r && $r['paid_via'] === 'trial', 'platform' => false] + $all[$k];
-    }
-    /** Add-ons running now: [item => until timestamp]. */
-    static function activeAddons(int $sid): array {
-        if (!self::ready()) return [];
-        if (isset(self::$cache['add'][$sid])) return self::$cache['add'][$sid];
-        $out = [];
-        foreach (rows("SELECT item, MAX(UNIX_TIMESTAMP(ends_at)) e, SUM(qty) q FROM hs_billing WHERE seller_id=? AND kind='addon' AND status='paid' AND starts_at <= NOW() AND ends_at > NOW() GROUP BY item", 'i', $sid) as $a)
-            $out[(string)$a['item']] = ['until' => (int)$a['e'], 'qty' => max(1, (int)$a['q'])];
-        return self::$cache['add'][$sid] = $out;
-    }
-    /** May this seller use this feature? (plan features + add-ons; everything when plans are off, and for the platform's administrators) */
-    static function has(int $sid, string $feature): bool {
-        if (!self::on() || $sid <= 0 || self::isAdminUser($sid)) return true;
-        if (in_array($feature, self::current($sid)['features'], true)) return true;
-        foreach (self::activeAddons($sid) as $item => $a) if ((self::ADDONS[$item]['feature'] ?? '') === $feature) return true;
-        return false;
-    }
-    /** How many access points the seller may have (0 = no limit). MikroTik gateways do not count. */
-    static function maxRouters(int $sid): int {
-        if (!self::on() || self::isAdminUser($sid)) return 0;
-        $base = (int)self::current($sid)['routers'];
-        if ($base === 0) return 0;
-        $extra = 0;
-        foreach (self::activeAddons($sid) as $item => $a) $extra += (int)(self::ADDONS[$item]['routers'] ?? 0) * (int)$a['qty'];
-        return $base + $extra;
-    }
-    static function routersUsed(int $sid): int {
-        $ids = class_exists('RouterModels') ? RouterModels::mikrotikIds() : [];
-        $not = $ids ? " AND (router_model_id IS NULL OR router_model_id NOT IN (" . implode(',', array_map('intval', $ids)) . "))" : '';
-        return (int)val("SELECT COUNT(*) FROM hs_devices WHERE user_id=?" . $not, 'i', $sid);
-    }
-    static function canAddRouter(int $sid): bool { $m = self::maxRouters($sid); return $m === 0 || self::routersUsed($sid) < $m; }
-    /** Seller's share of ad money (percent) on his plan. */
-    static function adShare(int $sid): int { $c = self::current($sid); return !empty($c['platform']) ? 0 : (int)$c['ad_share']; }   // the platform's own routers: all of it is platform money
-    /** Why something is locked (message for the page / API). */
-    static function lockedMsg(string $feature): string { return sprintf(t('plan_locked'), t('feat_' . $feature)); }
-    static function clearCache(): void { self::$cache = []; }
-    /** Everything the plan page / app needs. */
-    static function info(int $sid): array {
-        $c = self::current($sid);
-        $feat = [];
-        foreach (array_keys(self::FEATURES) as $f) $feat[$f] = self::has($sid, $f);
-        return ['enforced' => self::on(), 'plan' => $c['key'], 'name' => $c['name'], 'until' => $c['until'], 'trial' => $c['trial'], 'platform' => $c['platform'],
-                'days_left' => $c['until'] ? max(0, (int)ceil(($c['until'] - time()) / 86400)) : null, 'routers_max' => self::maxRouters($sid), 'routers_used' => self::routersUsed($sid),
-                'ad_share' => $c['ad_share'], 'features' => $feat, 'addons' => self::activeAddons($sid)];
-    }
-}
-
-final class Billing
-{
-    static function ready(): bool { return Plans::ready(); }
-    /** Price + label of a purchase. ['ok', 'amount', 'label', 'msg'] */
-    static function quote(string $kind, string $item, int $months): array {
-        $months = in_array($months, Plans::MONTHS, true) ? $months : 1;
-        if ($kind === 'plan') {
-            $p = Plans::all()[$item] ?? null;
-            if (!$p || $item === 'free' || $p['price'] <= 0) return ['ok' => false, 'msg' => t('bill_bad_item')];
-            $disc = self::discount($months);
-            return ['ok' => true, 'amount' => round($p['price'] * $months * (100 - $disc) / 100), 'label' => $p['name'] . ' • ' . $months . ' ' . t('bill_months'), 'months' => $months, 'discount' => $disc];
-        }
-        if ($kind === 'addon') {
-            $a = Plans::addons()[$item] ?? null;
-            if (!$a || $a['price'] <= 0) return ['ok' => false, 'msg' => t('bill_bad_item')];
-            return ['ok' => true, 'amount' => round($a['price'] * $months), 'label' => $a['name'] . ' • ' . $months . ' ' . t('bill_months'), 'months' => $months, 'discount' => 0];
-        }
-        return ['ok' => false, 'msg' => t('bill_bad_item')];
-    }
-    /** Discount (%) for paying several months at once (administrator setting "3=5,6=10,12=15"). */
-    static function discount(int $months): int {
-        foreach (preg_split('/[,;\s]+/', (string)getSetting('plans_discounts', '3=5,6=10,12=15')) ?: [] as $x)
-            if (preg_match('/^(\d+)=(\d+)$/', $x, $m) && (int)$m[1] === $months) return max(0, min(50, (int)$m[2]));
-        return 0;
-    }
-    private static function insert(int $sid, string $kind, string $item, int $months, float $amount, string $ref, string $phone, string $status, string $via): int {
-        q("INSERT INTO hs_billing (seller_id, kind, item, qty, months, amount, ref, phone, status, paid_via, created_at) VALUES (?,?,?,1,?,?,?,?,?,?,NOW())",
-            'issidssss', $sid, $kind, $item, $months, $amount, $ref, $phone, $status, $via);
-        return (int)db()->insert_id;
-    }
-    /** Pay with mobile money (USSD push to the seller's phone). */
-    static function startPurchase(int $sid, string $kind, string $item, int $months, string $phone): array {
-        if (!self::ready()) return ['ok' => false, 'msg' => t('bill_wait_db')];
-        $qt = self::quote($kind, $item, $months);
-        if (!$qt['ok']) return $qt;
-        if (!Payments::sonicConfigured()) return ['ok' => false, 'msg' => t('cm_no_sonic')];
-        $phone = normalizePhone($phone);
-        if (!preg_match('/^0[67]\d{8}$/', $phone)) return ['ok' => false, 'msg' => t('p_invalid_phone')];
-        if (!rateLimitCheck('bill' . $sid, 'bill_buy', 8, 900)) return ['ok' => false, 'msg' => t('rate_limited')];
-        $ref = 'BL' . $sid . strtoupper(bin2hex(random_bytes(4)));
-        $id = self::insert($sid, $kind, $item, $qt['months'], (float)$qt['amount'], $ref, $phone, 'pending', 'sonicpesa');
-        $r = Payments::collect($ref, (float)$qt['amount'], $phone, $qt['label'], $sid);
-        if (empty($r['success'])) {
-            run("UPDATE hs_billing SET status='failed', response=? WHERE id=?", 'si', substr((string)($r['raw'] ?? ''), 0, 2000), $id);
-            return ['ok' => false, 'msg' => t('cm_push_failed') . ' ' . substr((string)($r['raw'] ?? ''), 0, 200)];
-        }
-        run("UPDATE hs_billing SET gateway_ref=?, response=? WHERE id=?", 'ssi', (string)$r['gateway_ref'], substr((string)($r['raw'] ?? ''), 0, 2000), $id);
-        logActivity($sid, 'bill_start', $ref . ' ' . $qt['label'] . ' ' . money($qt['amount']) . ' ' . $phone);
-        return ['ok' => true, 'msg' => sprintf(t('bill_push_sent'), money($qt['amount']), $phone), 'ref' => $ref];
-    }
-    /** Pay from the seller's AVAILABLE balance (withdrawable mobile money earnings) — at once, in one transaction. */
-    static function buyFromBalance(int $sid, string $kind, string $item, int $months): array {
-        if (!self::ready()) return ['ok' => false, 'msg' => t('bill_wait_db'), 'code' => 'error'];
-        $qt = self::quote($kind, $item, $months);
-        if (!$qt['ok']) return $qt + ['code' => 'error'];
-        if (!rateLimitCheck('billbal' . $sid, 'bill_balance', 10, 900)) return ['ok' => false, 'msg' => t('rate_limited'), 'code' => 'error'];
-        $price = (float)$qt['amount'];
-        $ref = 'BLB' . $sid . strtoupper(bin2hex(random_bytes(4)));
-        db()->begin_transaction();
-        try {
-            $bal = (float)val("SELECT balance FROM users WHERE id=? FOR UPDATE", 'i', $sid);
-            if ($bal + 0.001 < $price) { db()->rollback(); return ['ok' => false, 'msg' => sprintf(t('bill_bal_low'), money($bal), money($price)), 'code' => 'low_money']; }
-            run("UPDATE users SET balance=balance-? WHERE id=?", 'di', $price, $sid);
-            $id = self::insert($sid, $kind, $item, $qt['months'], $price, $ref, '', 'pending', 'balance');
-            q("INSERT INTO transactions (user_id, seller_id, transaction_ref, amount, payment_method, type, status, completed_at, notes) VALUES (?,?,?,?,'billing','adjustment','completed',NOW(),?)",
-                'iisds', $sid, $sid, $ref, $price, substr($qt['label'] . ' — paid from the available balance', 0, 250));
-            db()->commit();
-        } catch (Throwable $e) {
-            try { db()->rollback(); } catch (Throwable $t) {}
-            error_log('Billing::buyFromBalance: ' . $e->getMessage());
-            return ['ok' => false, 'msg' => 'Error: ' . $e->getMessage(), 'code' => 'error'];
-        }
-        self::markPaid($id, '', 'balance');
-        return ['ok' => true, 'msg' => sprintf(t('bill_done'), $qt['label'], money($price)), 'code' => 'ok', 'ref' => $ref];
-    }
-    static function checkPurchase(array $p): ?bool {
-        if ($p['status'] !== 'pending' || (string)($p['gateway_ref'] ?? '') === '' || !Payments::sonicConfigured()) return $p['status'] === 'paid' ? true : null;
-        [$http, $err, $d, $res] = Payments::sonicPost(sonicStatusEndpoint(), ['order_id' => (string)$p['gateway_ref']], 15);
-        if ($err !== '' || $http < 200 || $http >= 300 || !$d) return null;
-        $state = Payments::paidState($d);
-        run("UPDATE hs_billing SET sp_status=?, checked_at=NOW(), response=? WHERE id=?", 'ssi', Payments::rawState($d), substr($res, 0, 2000), (int)$p['id']);
-        $amt = $d['transaction']['amount'] ?? ($d['data']['amount'] ?? ($d['amount'] ?? null));
-        if ($state === true && is_numeric($amt) && (float)$amt > 0 && (float)$amt + 0.5 < (float)$p['amount']) return null;   // underpaid — never auto-confirmed
-        if ($state === true) return self::markPaid((int)$p['id'], Payments::txIdOf($d), 'sonicpesa');
-        if ($state === false) run("UPDATE hs_billing SET status='failed' WHERE id=? AND status='pending'", 'i', (int)$p['id']);
-        return $state;
-    }
-    static function pollPurchases(int $limit = 5): int {
-        if (!self::ready() || !Payments::sonicConfigured()) return 0;
-        $n = 0;
-        foreach (rows("SELECT * FROM hs_billing WHERE status='pending' AND paid_via='sonicpesa' AND gateway_ref IS NOT NULL AND gateway_ref<>'' AND created_at > DATE_SUB(NOW(), INTERVAL 3 HOUR)
-                       AND (checked_at IS NULL OR checked_at < DATE_SUB(NOW(), INTERVAL 20 SECOND)) ORDER BY id LIMIT ?", 'i', $limit) as $p)
-            if (self::checkPurchase($p) === true) $n++;
-        run("UPDATE hs_billing SET status='expired' WHERE status='pending' AND paid_via='sonicpesa' AND created_at < DATE_SUB(NOW(), INTERVAL 3 HOUR)");
-        return $n;
-    }
-    /** Payment received → the plan / add-on runs (after the same one still running, or from now) — exactly once. */
-    static function markPaid(int $id, string $txid = '', string $method = 'sonicpesa'): bool {
-        db()->begin_transaction();
-        try {
-            $p = row("SELECT * FROM hs_billing WHERE id=? FOR UPDATE", 'i', $id);
-            if (!$p || ($p['status'] === 'paid' && $p['starts_at'])) { db()->commit(); return (bool)$p; }
-            $sid = (int)$p['seller_id'];
-            // same plan / add-on still running → the new months follow it; another plan → starts now (upgrade / downgrade today)
-            $after = (string)(val("SELECT MAX(ends_at) FROM hs_billing WHERE seller_id=? AND kind=? AND item=? AND status='paid' AND ends_at > NOW() AND id<>?", 'issi', $sid, (string)$p['kind'], (string)$p['item'], $id) ?? '');
-            $start = $after !== '' ? $after : date('Y-m-d H:i:s');
-            run("UPDATE hs_billing SET status='paid', paid_at=NOW(), paid_via=?, sp_transid=IF(?<>'', ?, sp_transid), starts_at=?, ends_at=? + INTERVAL months MONTH WHERE id=?",
-                'sssssi', $method, $txid, $txid, $start, $start, $id);
-            if ((string)$p['kind'] === 'plan' && $after === '')   // a running trial / other plan ends now (no two plans at once)
-                run("UPDATE hs_billing SET ends_at=NOW() WHERE seller_id=? AND kind='plan' AND status='paid' AND id<>? AND ends_at > NOW() AND item<>?", 'iis', $sid, $id, (string)$p['item']);
-            db()->commit();
-        } catch (Throwable $e) {
-            try { db()->rollback(); } catch (Throwable $t) {}
-            error_log('Billing::markPaid: ' . $e->getMessage());
-            return false;
-        }
-        Plans::clearCache();
-        $label = self::label($p);
-        if ($method !== 'trial') {
-            Notify::add($sid, t('bill_paid_title'), sprintf(t('bill_paid_msg'), $label, money($p['amount'])), 'success', '?page=billing', 'crown');
-            foreach (rows("SELECT id FROM users WHERE user_type='admin' AND status='active'") as $a)
-                if ((int)$a['id'] !== $sid) Notify::add((int)$a['id'], t('bill_paid_admin'), (string)val("SELECT username FROM users WHERE id=?", 'i', $sid) . ' • ' . $label . ' • ' . money($p['amount']) . ' (' . $method . ')', 'payment', '?page=monetize', 'crown');
-        }
-        logActivity($sid, 'bill_paid', $p['ref'] . ' ' . $label . ' ' . money($p['amount']) . ' via ' . $method);
-        return true;
-    }
-    /** Sonic Pesa callback for a plan / add-on (ref BL…). true when the callback belonged to one. */
-    static function webhook(array $d, string $spId, string $ref, bool $trusted, string $txid): bool {
-        if (!self::ready()) return false;
-        $p = $spId !== '' ? row("SELECT * FROM hs_billing WHERE gateway_ref=? ORDER BY id DESC LIMIT 1", 's', $spId) : null;
-        if (!$p && strncmp($ref, 'BL', 2) === 0) $p = row("SELECT * FROM hs_billing WHERE ref=?", 's', $ref);
-        if (!$p) return false;
-        $state = Payments::paidState($d);
-        $amt = $d['data']['amount'] ?? ($d['amount'] ?? ($d['transaction']['amount'] ?? null));
-        if ($state === true && is_numeric($amt) && (float)$amt > 0 && (float)$amt + 0.5 < (float)$p['amount']) $state = null;
-        if ($p['status'] === 'pending') {
-            if ($trusted && $state === true) self::markPaid((int)$p['id'], $txid, 'sonicpesa');
-            elseif ($trusted && $state === false) run("UPDATE hs_billing SET status='failed' WHERE id=? AND status='pending'", 'i', (int)$p['id']);
-            else self::checkPurchase($p);
-        }
-        return true;
-    }
-    /** Administrator: give a plan / add-on (cash received, gift, trial) — free or with the amount received. */
-    static function grant(int $sid, string $kind, string $item, int $months, float $amount, string $via, int $actor): array {
-        if (!self::ready()) return ['ok' => false, 'msg' => t('bill_wait_db')];
-        $ok = $kind === 'plan' ? isset(Plans::all()[$item]) && $item !== 'free' : isset(Plans::ADDONS[$item]);
-        if (!$ok || !(int)val("SELECT 1 FROM users WHERE id=?", 'i', $sid)) return ['ok' => false, 'msg' => t('bill_bad_item')];
-        $months = max(1, min(24, $months));
-        $via = in_array($via, ['cash', 'gift', 'trial'], true) ? $via : 'gift';
-        $ref = 'BLG' . $sid . strtoupper(bin2hex(random_bytes(3)));
-        $id = self::insert($sid, $kind, $item, $months, $via === 'cash' ? max(0, $amount) : 0.0, $ref, '', 'pending', $via);
-        run("UPDATE hs_billing SET note=? WHERE id=?", 'si', 'Given by #' . $actor, $id);
-        self::markPaid($id, '', $via);
-        logActivity($actor, 'bill_grant', '#' . $sid . ' ' . $kind . ' ' . $item . ' ' . $months . 'm ' . $via . ' ' . money($amount));
-        return ['ok' => true, 'msg' => sprintf(t('bill_granted'), self::label(['kind' => $kind, 'item' => $item, 'months' => $months]))];
-    }
-    /** New seller: the trial plan (once). */
-    static function startTrial(int $sid): void {
-        if (!self::ready() || Plans::trialDays() <= 0 || (int)val("SELECT 1 FROM hs_billing WHERE seller_id=? AND kind='plan' LIMIT 1", 'i', $sid)) return;
-        $plan = isset(Plans::all()[getSetting('plans_trial_plan', 'pro')]) ? getSetting('plans_trial_plan', 'pro') : 'pro';
-        q("INSERT INTO hs_billing (seller_id, kind, item, qty, months, amount, ref, phone, status, paid_via, created_at, paid_at, starts_at, ends_at, note)
-           VALUES (?,'plan',?,1,0,0,?,'', 'paid','trial',NOW(),NOW(),NOW(),NOW() + INTERVAL ? DAY,'Trial')", 'issi', $sid, $plan, 'BLT' . $sid . strtoupper(bin2hex(random_bytes(3))), Plans::trialDays());
-        Plans::clearCache();
-    }
-    static function label(array $p): string {
-        $name = $p['kind'] === 'plan' ? (Plans::all()[$p['item']]['name'] ?? $p['item']) : (Plans::ADDONS[$p['item']]['name'] ?? $p['item']);
-        return $name . ((int)($p['months'] ?? 0) > 0 ? ' • ' . (int)$p['months'] . ' ' . t('bill_months') : '');
-    }
-    static function history(int $sid, int $limit = 50): array {
-        return rows("SELECT b.*, u.username FROM hs_billing b LEFT JOIN users u ON u.id=b.seller_id WHERE " . ($sid ? "b.seller_id=" . (int)$sid : "1=1") . " AND b.status IN ('paid','pending') ORDER BY b.id DESC LIMIT " . max(1, min(500, $limit)));
-    }
-    /** Reminders: 3 days before the end and on the end of a paid plan / add-on (once each). */
-    static function remind(): int {
-        if (!self::ready()) return 0;
-        $n = 0;
-        foreach (rows("SELECT * FROM hs_billing WHERE status='paid' AND reminded=0 AND paid_via<>'gift' AND ends_at BETWEEN NOW() AND NOW() + INTERVAL 3 DAY LIMIT 50") as $p) {
-            if (val("SELECT 1 FROM hs_billing WHERE seller_id=? AND kind=? AND item=? AND status='paid' AND starts_at >= ? LIMIT 1", 'isss', (int)$p['seller_id'], $p['kind'], $p['item'], $p['ends_at'])) { run("UPDATE hs_billing SET reminded=2 WHERE id=?", 'i', (int)$p['id']); continue; }   // already renewed
-            Notify::add((int)$p['seller_id'], t('bill_soon_title'), sprintf(t('bill_soon_msg'), self::label($p), date('d M Y', strtotime((string)$p['ends_at']))), 'warning', '?page=billing', 'crown');
-            run("UPDATE hs_billing SET reminded=1 WHERE id=?", 'i', (int)$p['id']); $n++;
-        }
-        foreach (rows("SELECT * FROM hs_billing WHERE status='paid' AND reminded<2 AND ends_at < NOW() AND ends_at > NOW() - INTERVAL 2 DAY LIMIT 50") as $p) {
-            if (!val("SELECT 1 FROM hs_billing WHERE seller_id=? AND kind=? AND item=? AND status='paid' AND ends_at > NOW() LIMIT 1", 'iss', (int)$p['seller_id'], $p['kind'], $p['item']))
-                Notify::add((int)$p['seller_id'], t('bill_ended_title'), sprintf(t('bill_ended_msg'), self::label($p)), 'danger', '?page=billing', 'crown');
-            run("UPDATE hs_billing SET reminded=2 WHERE id=?", 'i', (int)$p['id']); $n++;
-        }
-        return $n;
-    }
-}
-
-final class Ads
-{
-    const BATCH = 'ADREWARD';
-    static function ready(): bool { return Plans::ready(); }
-    static function on(): bool { return self::ready() && getSetting('ads_enabled', '1') === '1'; }
-    /** Ads are shown on this seller's portal: always on Free; a plan / add-on with "Portal without ads" may switch them off. */
-    static function sellerShows(int $sid): bool {
-        if (!self::on()) return false;
-        if (Plans::has($sid, 'no_ads') && getSetting('ads_off_' . $sid, '0') === '1') return false;
-        return true;
-    }
-    /** Running campaigns for this seller (budget left, inside its dates). $reward = only "watch → free minutes" ads. */
-    static function pick(int $sid, bool $reward = false, int $n = 1): array {
-        if (!self::sellerShows($sid)) return [];
-        $list = rows("SELECT id, title, advertiser, text, link_url, video_url, image_mime, reward_minutes, watch_seconds, sellers FROM hs_ads
-                      WHERE status='active' AND spent < budget AND (starts_at IS NULL OR starts_at <= CURDATE()) AND (ends_at IS NULL OR ends_at >= CURDATE())"
-                     . ($reward ? " AND reward_minutes > 0" : " AND image_mime IS NOT NULL") . " ORDER BY RAND() LIMIT 20");
-        $out = [];
-        foreach ($list as $a) {
-            $t = trim((string)$a['sellers']);
-            if ($t !== '' && !in_array((string)$sid, array_map('trim', explode(',', $t)), true)) continue;
-            $out[] = $a;
-            if (count($out) >= $n) break;
-        }
-        return $out;
-    }
-    /** Count a view (v) / click (c) / completed watch (w) — once per phone per day per ad — and the money it earns. */
-    static function count(int $adId, int $sid, string $mac, string $kind): bool {
-        $mac = normMac($mac);
-        if (!self::ready() || $mac === '' || !in_array($kind, ['v', 'c', 'w'], true)) return false;
-        $a = row("SELECT id, cpm, cpw, budget, spent, status FROM hs_ads WHERE id=?", 'i', $adId);
-        if (!$a || $a['status'] !== 'active') return false;
-        if (run("INSERT IGNORE INTO hs_ad_seen (ad_id, mac, day, kind) VALUES (?,?,CURDATE(),?)", 'iss', $adId, $mac, $kind) !== 1) return false;
-        $price = $kind === 'v' ? (float)$a['cpm'] / 1000 : ($kind === 'w' ? (float)$a['cpw'] : 0.0);
-        $price = min($price, max(0, (float)$a['budget'] - (float)$a['spent']));
-        $share = round($price * Plans::adShare($sid) / 100, 4);
-        $col = ['v' => 'views', 'c' => 'clicks', 'w' => 'watches'][$kind];
-        run("INSERT INTO hs_ad_stats (ad_id, seller_id, day, $col, revenue, seller_share) VALUES (?,?,CURDATE(),1,?,?)
-             ON DUPLICATE KEY UPDATE $col=$col+1, revenue=revenue+VALUES(revenue), seller_share=seller_share+VALUES(seller_share)", 'iidd', $adId, $sid, $price, $share);
-        if ($price > 0) {
-            run("UPDATE hs_ads SET spent=spent+? WHERE id=?", 'di', $price, $adId);
-            run("UPDATE hs_ads SET status='ended' WHERE id=? AND budget > 0 AND spent >= budget - 0.0001", 'i', $adId);
-        }
-        return true;
-    }
-    static function token(int $adId, string $mac, int $ts): string { return substr(hash_hmac('sha256', 'ad|' . $adId . '|' . normMac($mac) . '|' . $ts, APP_SECRET), 0, 24); }
-    static function rewardedToday(string $mac): bool { return (bool)val("SELECT 1 FROM hs_ad_seen WHERE mac=? AND day=CURDATE() AND kind='r' LIMIT 1", 's', normMac($mac)); }
-    /** "Watch → free minutes": the phone watched the ad long enough → a free voucher for this phone only (once a day). */
-    static function reward(array $dev, string $mac, int $adId, int $ts, string $tok, string $ssid = ''): array {
-        $sid = (int)$dev['user_id']; $mac = normMac($mac);
-        if (!self::ready() || $mac === '') return ['ok' => false, 'msg' => t('p_no_ctx')];
-        $a = row("SELECT * FROM hs_ads WHERE id=? AND status='active' AND reward_minutes > 0", 'i', $adId);
-        if (!$a || !self::sellerShows($sid)) return ['ok' => false, 'msg' => t('p_ad_gone')];
-        if (!hash_equals(self::token($adId, $mac, $ts), $tok) || $ts > time() || $ts < time() - 900) return ['ok' => false, 'msg' => t('p_ad_again')];
-        if (time() - $ts < max(5, (int)$a['watch_seconds']) - 1) return ['ok' => false, 'msg' => t('p_ad_watch_all')];
-        if (macBlocked($sid, $mac, true)) return ['ok' => false, 'msg' => t('p_blocked')];
-        if (class_exists('WifiGuard') && WifiGuard::blocked($sid, $mac)) return ['ok' => false, 'msg' => t('p_guard_blocked_sw')];
-        if (self::rewardedToday($mac)) return ['ok' => false, 'msg' => t('p_ad_used')];
-        if (run("INSERT IGNORE INTO hs_ad_seen (ad_id, mac, day, kind) VALUES (?,?,CURDATE(),'r')", 'is', $adId, $mac) !== 1) return ['ok' => false, 'msg' => t('p_ad_used')];
-        self::count($adId, $sid, $mac, 'w');
-        $mins = max(1, min(240, (int)$a['reward_minutes']));
-        [$dn, $up] = FreeMinutes::speed();
-        $len = max(6, min(12, (int)getSetting('voucher_length', '8')));
-        $ssid = ssidClean($ssid) !== '' ? ssidClean($ssid) : ssidClean((string)($dev['ssid'] ?? ''));
-        $vid = 0; $code = '';
-        for ($try = 0; $try < 8 && !$vid; $try++) {
-            $code = genCode($len);
-            try {
-                q("INSERT INTO hs_vouchers (package_id,seller_id,device_id,code,batch,price,duration_minutes,time_mode,data_limit_mb,speed_down_mbps,speed_up_mbps,max_devices,status,source,sold_at,valid_until)
-                   VALUES (NULL,?,?,?,?,0,?,'continuous',0,?,?,1,'sold','manual',NOW(),NOW() + INTERVAL 1 HOUR)", 'iissidd', $sid, (int)$dev['id'], $code, self::BATCH, $mins, $dn, $up);
-                $vid = (int)db()->insert_id;
-            } catch (mysqli_sql_exception $e) { if ($e->getCode() != 1062) throw $e; }
-        }
-        if (!$vid) return ['ok' => false, 'msg' => 'Error'];
-        try { run("UPDATE hs_vouchers SET qr_mac=?, ssid_lock=IF(?<>'',?,ssid_lock) WHERE id=?", 'sssi', $mac, $ssid, $ssid, $vid); } catch (Throwable $e) {}
-        return ['ok' => true, 'code' => $code, 'minutes' => $mins];
-    }
-    /** Every day: the seller's share of yesterday's (and older) ad money goes into his available balance — once. */
-    static function settle(): int {
-        if (!self::ready()) return 0;
-        $n = 0;
-        foreach (rows("SELECT s.*, u.user_type FROM hs_ad_stats s JOIN users u ON u.id=s.seller_id WHERE s.day < CURDATE() AND s.settled=0 LIMIT 300") as $s) {
-            db()->begin_transaction();
-            try {
-                if (run("UPDATE hs_ad_stats SET settled=1 WHERE ad_id=? AND seller_id=? AND day=? AND settled=0", 'iis', (int)$s['ad_id'], (int)$s['seller_id'], (string)$s['day']) !== 1) { db()->rollback(); continue; }
-                $amt = round((float)$s['seller_share'], 2);
-                if ($amt >= 0.01 && $s['user_type'] !== 'admin') {
-                    run("UPDATE users SET balance=balance+? WHERE id=?", 'di', $amt, (int)$s['seller_id']);
-                    q("INSERT IGNORE INTO transactions (user_id, seller_id, transaction_ref, amount, payment_method, type, status, completed_at, notes) VALUES (?,?,?,?,'ad_share','adjustment','completed',NOW(),?)",
-                        'iisds', (int)$s['seller_id'], (int)$s['seller_id'], 'AD' . (int)$s['ad_id'] . '-' . str_replace('-', '', (string)$s['day']) . '-' . (int)$s['seller_id'], $amt,
-                        'Ad money ' . $s['day'] . ': ' . (int)$s['views'] . ' views, ' . (int)$s['watches'] . ' watches');
-                }
-                db()->commit(); $n++;
-            } catch (Throwable $e) { try { db()->rollback(); } catch (Throwable $t) {} error_log('Ads::settle: ' . $e->getMessage()); }
-        }
-        if (mt_rand(1, 10) === 1) run("DELETE FROM hs_ad_seen WHERE day < CURDATE() - INTERVAL 3 DAY");
-        return $n;
-    }
-    /** Seller: what the ads on his portal earned him. */
-    static function sellerStats(int $sid): array {
-        $r = row("SELECT COALESCE(SUM(views),0) v, COALESCE(SUM(clicks),0) c, COALESCE(SUM(watches),0) w, COALESCE(SUM(seller_share),0) s,
-                         COALESCE(SUM(CASE WHEN day >= DATE_FORMAT(CURDATE(),'%Y-%m-01') THEN seller_share END),0) sm,
-                         COALESCE(SUM(CASE WHEN day >= DATE_FORMAT(CURDATE(),'%Y-%m-01') THEN views END),0) vm,
-                         COALESCE(SUM(CASE WHEN settled=0 THEN seller_share END),0) due FROM hs_ad_stats WHERE seller_id=?", 'i', $sid) ?: [];
-        return ['views' => (int)($r['v'] ?? 0), 'clicks' => (int)($r['c'] ?? 0), 'watches' => (int)($r['w'] ?? 0), 'earned' => round((float)($r['s'] ?? 0), 2),
-                'earned_month' => round((float)($r['sm'] ?? 0), 2), 'views_month' => (int)($r['vm'] ?? 0), 'pending' => round((float)($r['due'] ?? 0), 2),
-                'share' => Plans::adShare($sid), 'shown' => self::sellerShows($sid), 'can_off' => Plans::has($sid, 'no_ads'), 'off' => getSetting('ads_off_' . $sid, '0') === '1'];
-    }
-    /** Administrator: every campaign with its numbers. */
-    static function campaigns(): array {
-        $out = [];
-        foreach (rows("SELECT a.id, a.title, a.advertiser, a.phone, a.text, a.link_url, a.video_url, a.image_mime, a.cpm, a.cpw, a.budget, a.spent, a.paid, a.reward_minutes, a.watch_seconds,
-                              a.sellers, a.starts_at, a.ends_at, a.status, a.created_at, COALESCE(SUM(s.views),0) views, COALESCE(SUM(s.clicks),0) clicks, COALESCE(SUM(s.watches),0) watches,
-                              COALESCE(SUM(s.seller_share),0) share
-                       FROM hs_ads a LEFT JOIN hs_ad_stats s ON s.ad_id=a.id GROUP BY a.id ORDER BY a.status='active' DESC, a.id DESC LIMIT 200") as $a) {
-            $a['has_image'] = !empty($a['image_mime']);
-            unset($a['image_mime']);
-            foreach (['cpm', 'cpw', 'budget', 'spent', 'paid', 'share'] as $k) $a[$k] = round((float)$a[$k], 2);
-            foreach (['id', 'views', 'clicks', 'watches', 'reward_minutes', 'watch_seconds'] as $k) $a[$k] = (int)$a[$k];
-            $out[] = $a;
-        }
-        return $out;
-    }
-    /** A picture from the form (upload) or the app (base64) → [bytes, mime] (PNG / JPEG / WebP / GIF, max 700 KB). */
-    static function imageFrom(?array $file, string $b64): array {
-        $bin = '';
-        if ($file && !empty($file['tmp_name']) && is_uploaded_file($file['tmp_name']) && (int)$file['size'] <= 700 * 1024) $bin = (string)file_get_contents($file['tmp_name']);
-        elseif ($b64 !== '') { $b64 = (string)preg_replace('#^data:image/[a-z]+;base64,#i', '', $b64); $bin = (string)base64_decode($b64, true); }
-        if ($bin === '' || strlen($bin) > 700 * 1024) return ['', ''];
-        $info = @getimagesizefromstring($bin);
-        $mime = is_array($info) ? (string)($info['mime'] ?? '') : '';
-        return in_array($mime, ['image/png', 'image/jpeg', 'image/webp', 'image/gif'], true) ? [$bin, $mime] : ['', ''];
-    }
-    /** Save a campaign (administrator). */
-    static function save(array $P, ?array $file, int $actor): array {
-        if (!self::ready()) return ['ok' => false, 'msg' => t('bill_wait_db')];
-        $id = (int)($P['id'] ?? 0);
-        $title = trim(mb_substr((string)($P['title'] ?? ''), 0, 80));
-        if ($title === '') return ['ok' => false, 'msg' => t('ad_need_title')];
-        $link = trim((string)($P['link_url'] ?? ''));
-        if ($link !== '' && !preg_match('#^https?://#i', $link)) $link = 'https://' . $link;
-        if ($link !== '' && !filter_var($link, FILTER_VALIDATE_URL)) return ['ok' => false, 'msg' => t('ad_bad_link')];
-        $video = trim((string)($P['video_url'] ?? ''));
-        if ($video !== '' && (!filter_var($video, FILTER_VALIDATE_URL) || !preg_match('#^https://.+\.(mp4|webm)(\?.*)?$#i', $video))) return ['ok' => false, 'msg' => t('ad_bad_video')];
-        $sellers = implode(',', array_filter(array_map('intval', preg_split('/[\s,;]+/', (string)($P['sellers'] ?? '')) ?: [])));
-        $st = in_array($P['status'] ?? '', ['active', 'paused', 'ended'], true) ? (string)$P['status'] : 'active';
-        $d1 = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($P['starts_at'] ?? '')) ? (string)$P['starts_at'] : null;
-        $d2 = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($P['ends_at'] ?? '')) ? (string)$P['ends_at'] : null;
-        $vals = [$title, trim(mb_substr((string)($P['advertiser'] ?? ''), 0, 80)), trim(mb_substr((string)($P['phone'] ?? ''), 0, 20)), trim(mb_substr((string)($P['text'] ?? ''), 0, 160)), $link, $video,
-                 max(0, (float)($P['cpm'] ?? 2000)), max(0, (float)($P['cpw'] ?? 50)), max(0, (float)($P['budget'] ?? 0)), max(0, (float)($P['paid'] ?? 0)),
-                 max(0, min(240, (int)($P['reward_minutes'] ?? 0))), max(5, min(60, (int)($P['watch_seconds'] ?? 15))), $sellers !== '' ? $sellers : null, $d1, $d2, $st];
-        [$img, $mime] = self::imageFrom($file, (string)($P['image_b64'] ?? ''));
-        if ($id > 0) {
-            if (!val("SELECT 1 FROM hs_ads WHERE id=?", 'i', $id)) return ['ok' => false, 'msg' => 'Not found'];
-            run("UPDATE hs_ads SET title=?, advertiser=?, phone=?, text=?, link_url=?, video_url=?, cpm=?, cpw=?, budget=?, paid=?, reward_minutes=?, watch_seconds=?, sellers=?, starts_at=?, ends_at=?, status=?, updated_at=NOW() WHERE id=?",
-                'ssssssddddiissssi', ...array_merge($vals, [$id]));
-            if ($st === 'active') run("UPDATE hs_ads SET status='ended' WHERE id=? AND budget > 0 AND spent >= budget", 'i', $id);
-        } else {
-            if ($img === '' && $vals[10] <= 0) return ['ok' => false, 'msg' => t('ad_need_image')];
-            q("INSERT INTO hs_ads (title, advertiser, phone, text, link_url, video_url, cpm, cpw, budget, paid, reward_minutes, watch_seconds, sellers, starts_at, ends_at, status, created_by, created_at)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW())", 'ssssssddddiissssi', ...array_merge($vals, [$actor]));
-            $id = (int)db()->insert_id;
-        }
-        if ($img !== '') { $st2 = db()->prepare("UPDATE hs_ads SET image=?, image_mime=? WHERE id=?"); $nul = null; $st2->bind_param('bsi', $nul, $mime, $id); $st2->send_long_data(0, $img); $st2->execute(); $st2->close(); }
-        logActivity($actor, 'ad_save', '#' . $id . ' ' . $title);
-        return ['ok' => true, 'msg' => t('ad_saved'), 'id' => $id];
-    }
-    /** Serve a campaign picture or a seller's logo (cached by the browser). */
-    static function serveImage(string $what, int $id): void {
-        $r = !self::ready() ? null : ($what === 'ad' ? row("SELECT image b, image_mime m FROM hs_ads WHERE id=?", 'i', $id) : row("SELECT logo b, logo_mime m FROM hs_brand WHERE seller_id=?", 'i', $id));
-        if (!$r || (string)$r['b'] === '' || !in_array((string)$r['m'], ['image/png', 'image/jpeg', 'image/webp', 'image/gif'], true)) { http_response_code(404); exit; }
-        header('Content-Type: ' . $r['m']);
-        header('Cache-Control: public, max-age=3600');
-        header('X-Content-Type-Options: nosniff');
-        echo $r['b'];
-        exit;
-    }
-}
-
-/** v9.20 — the platform's money from plans, add-ons and ads (for Earnings::platform / platformPeriod and the Monetization page). */
-final class Monetize
-{
-    static function revenue(?string $from = null, ?string $to = null): array {
-        if (!Plans::ready()) return ['plans' => 0.0, 'addons' => 0.0, 'ads' => 0.0, 'total' => 0.0];
-        $w = ''; $ty = ''; $a = [];
-        if ($from !== null) { $w .= " AND paid_at >= ?"; $ty .= 's'; $a[] = $from; }
-        if ($to !== null) { $w .= " AND paid_at < ?"; $ty .= 's'; $a[] = $to; }
-        $b = row("SELECT COALESCE(SUM(CASE WHEN kind='plan' THEN amount END),0) p, COALESCE(SUM(CASE WHEN kind='addon' THEN amount END),0) d FROM hs_billing WHERE status='paid' AND paid_via NOT IN ('trial','gift')" . $w, $ty, ...$a) ?: [];
-        $w2 = ''; $ty2 = ''; $a2 = [];
-        if ($from !== null) { $w2 .= " AND day >= ?"; $ty2 .= 's'; $a2[] = substr($from, 0, 10); }
-        if ($to !== null) { $w2 .= " AND day < ?"; $ty2 .= 's'; $a2[] = substr($to, 0, 10); }
-        $ads = (float)val("SELECT COALESCE(SUM(revenue - seller_share),0) FROM hs_ad_stats WHERE 1=1" . $w2, $ty2, ...$a2);
-        $p = round((float)($b['p'] ?? 0), 2); $d = round((float)($b['d'] ?? 0), 2); $ads = round($ads, 2);
-        return ['plans' => $p, 'addons' => $d, 'ads' => $ads, 'total' => round($p + $d + $ads, 2)];
-    }
-    /** Administrator page / API. */
-    static function data(): array {
-        $now = self::revenue(); $m = self::revenue(date('Y-m-01 00:00:00')); $t = self::revenue(date('Y-m-d 00:00:00'));
-        $plans = [];
-        foreach (Plans::all() as $k => $p) $plans[$k] = $p + ['sellers' => 0];
-        $users = rows("SELECT id FROM users WHERE user_type<>'admin' AND status='active'");
-        foreach ($users as $u) { $c = Plans::current((int)$u['id']); $plans[$c['key']]['sellers']++; }
-        return ['enforced' => Plans::on(), 'trial_days' => Plans::trialDays(), 'trial_plan' => getSetting('plans_trial_plan', 'pro'), 'discounts' => getSetting('plans_discounts', '3=5,6=10,12=15'),
-                'ads_on' => Ads::on(), 'plans' => $plans, 'addons' => Plans::addons(), 'addons_all' => Plans::ADDONS, 'addon_cfg' => json_decode((string)getSetting('addons_json'), true) ?: [],
-                'features' => Plans::FEATURES, 'revenue' => ['all' => $now, 'month' => $m, 'today' => $t], 'purchases' => Billing::history(0, 100), 'ads' => Ads::campaigns()];
-    }
-}
-
 final class Earnings
 {
     static function commissionPercent(): float { return max(0, min(100, (float)getSetting('platform_commission_percent', '0'))); }
@@ -12613,9 +12091,7 @@ final class Earnings
         try { $wd = (float)val("SELECT COALESCE(SUM(GREATEST(fee - COALESCE(sonic_pesa_fee,0), 0)),0) FROM withdrawals WHERE status IN ('processing','completed')" . $w, $ty, ...$a); }
         catch (Throwable $e) { $wd = 0.0; }
         $sms = class_exists('Sms') ? (float)Sms::profit($from, $to)['profit'] : 0.0;   // v8.0
-        $mon = class_exists('Monetize') ? Monetize::revenue($from, $to) : ['total' => 0.0, 'plans' => 0.0, 'addons' => 0.0, 'ads' => 0.0];   // v9.20 — plans, add-ons, ads
-        return ['commission' => $p['commission'], 'wd' => round($wd, 2), 'sms' => $sms, 'plans' => $mon['plans'], 'addons' => $mon['addons'], 'ads' => $mon['ads'],
-                'total' => round($p['commission'] + $wd + $sms + $mon['total'], 2), 'gross' => $p['gross']];
+        return ['commission' => $p['commission'], 'wd' => round($wd, 2), 'sms' => $sms, 'total' => round($p['commission'] + $wd + $sms, 2), 'gross' => $p['gross']];
     }
     /** v7.6 — what the platform earns: commission on mobile money + voucher commission + platform part of the withdrawal fees. */
     static function platform(): array {
@@ -12631,10 +12107,9 @@ final class Earnings
         $wd = (float)($w['a'] ?? 0);
         // v8.0 — profit on SMS credits sold to sellers (price − NEXT SMS cost)
         $smsA = class_exists('Sms') ? Sms::profit() : ['profit' => 0]; $smsT = class_exists('Sms') ? Sms::profit(date('Y-m-d 00:00:00')) : ['profit' => 0]; $smsM = class_exists('Sms') ? Sms::profit(date('Y-m-01 00:00:00')) : ['profit' => 0];
-        $monA = Monetize::revenue(); $monT = Monetize::revenue(date('Y-m-d 00:00:00')); $monM = Monetize::revenue(date('Y-m-01 00:00:00'));   // v9.20 — plans, add-ons, ads
-        return ['mm' => $mm, 'vc' => $vc, 'mm_today' => $mmT, 'vc_today' => (float)($s['voucher_commission_today'] ?? 0), 'wd' => $wd, 'wd_today' => (float)($w['t'] ?? 0), 'sms' => (float)$smsA['profit'], 'plans' => $monA['plans'], 'addons' => $monA['addons'], 'ads' => $monA['ads'], 'monetize' => $monA['total'], 'total' => round($mm + $vc + $wd + (float)$smsA['profit'] + $monA['total'], 2),
-                'today' => round($mmT + (float)($s['voucher_commission_today'] ?? 0) + (float)($w['t'] ?? 0) + (float)$smsT['profit'] + $monT['total'], 2),
-                'month' => round($mmM + (float)($s['voucher_commission_month'] ?? 0) + (float)($w['m'] ?? 0) + (float)$smsM['profit'] + $monM['total'], 2),
+        return ['mm' => $mm, 'vc' => $vc, 'mm_today' => $mmT, 'vc_today' => (float)($s['voucher_commission_today'] ?? 0), 'wd' => $wd, 'wd_today' => (float)($w['t'] ?? 0), 'sms' => (float)$smsA['profit'], 'total' => round($mm + $vc + $wd + (float)$smsA['profit'], 2),
+                'today' => round($mmT + (float)($s['voucher_commission_today'] ?? 0) + (float)($w['t'] ?? 0) + (float)$smsT['profit'], 2),
+                'month' => round($mmM + (float)($s['voucher_commission_month'] ?? 0) + (float)($w['m'] ?? 0) + (float)$smsM['profit'], 2),
                 'vc_paid' => (float)($s['voucher_commission_paid'] ?? 0), 'vc_due' => (float)($s['voucher_commission_due'] ?? 0)];
     }
 }
@@ -15905,8 +15380,6 @@ class Housekeeping {
             }
         } catch (Throwable $e) { error_log('Housekeeping perf: ' . $e->getMessage()); }
         try { $r['guard'] = WifiGuard::maybeScan(15); } catch (Throwable $e) { error_log('WifiGuard: ' . $e->getMessage()); }   // v9.12 — WiFi Guard
-        try { if (Plans::ready()) { $r['bill_paid'] = Billing::pollPurchases(5); $r['bill_remind'] = Billing::remind(); $r['ads_settled'] = Ads::settle(); } }   // v9.20 — monetization
-        catch (Throwable $e) { error_log('Housekeeping monetize: ' . $e->getMessage()); }
         $staleAfter = radiusInterimMax() * 3 + 120;
         try { $r['outages'] = Outage::detect($staleAfter); Outage::sweep(); } catch (Throwable $e) { error_log('Housekeeping outages: ' . $e->getMessage()); }   // v7.7 — before the sessions go stale
         try {   // v8.0 — SMS purchases (Sonic Pesa), SMS queue (NEXT SMS), e-mail queue (PHPMailer), old reset links
@@ -16042,7 +15515,6 @@ try { $sv = (int)getSetting('schema_version', '0'); if ($sv >= 50 && $sv < 51) m
 try { $sv = (int)getSetting('schema_version', '0'); if ($sv >= 51 && $sv < 52) migrateDatabaseV52(); } catch (Throwable $e) { error_log('Migration v52: ' . $e->getMessage()); }
 try { $sv = (int)getSetting('schema_version', '0'); if ($sv >= 52 && $sv < 53) migrateDatabaseV53(); } catch (Throwable $e) { error_log('Migration v53: ' . $e->getMessage()); }
 try { $sv = (int)getSetting('schema_version', '0'); if ($sv >= 53 && $sv < 54) migrateDatabaseV54(); } catch (Throwable $e) { error_log('Migration v54: ' . $e->getMessage()); }
-try { $sv = (int)getSetting('schema_version', '0'); if ($sv >= 54 && $sv < 55) migrateDatabaseV55(); } catch (Throwable $e) { error_log('Migration v55: ' . $e->getMessage()); }
 if (isset($_GET['sso']) && is_string($_GET['sso']) && !defined('SKY_API')) WebSso::consume((string)$_GET['sso'], (string)($_GET['go'] ?? 'dashboard'));   // v9.11 — sign-in link from the app
 /**
  * v44 → v45 (v9.8.26): TP-Link Omada EAP215 (indoor) and EAP215-Outdoor become selectable under Routers → Add router → TP-Link Omada.
@@ -16073,38 +15545,6 @@ function migrateDatabaseV45(): void {
  * v47 → v48 (v9.10): (1) package option "when the data bundle is used up: cut the internet / slow down to X/Y Mbps" + the voucher flag
  * that the slow speed was applied; (2) indexes for 10 000+ sessions online (phone → voucher lookups on every login, disconnect queue).
  */
-/** v54 → v55 (v9.20): monetization — seller plans & add-ons (hs_billing), portal ads (hs_ads, hs_ad_stats, hs_ad_seen), seller logo (hs_brand).
- *  Every seller who already uses the platform gets a 30-day trial of Pro, so nothing he uses stops on the day of the update. */
-function migrateDatabaseV55(): void {
-    extendTimeLimit(300);
-    db()->query("CREATE TABLE IF NOT EXISTS hs_billing (
-        id INT AUTO_INCREMENT PRIMARY KEY, seller_id INT NOT NULL, kind VARCHAR(10) NOT NULL, item VARCHAR(20) NOT NULL, qty INT NOT NULL DEFAULT 1, months INT NOT NULL DEFAULT 1,
-        amount DECIMAL(12,2) NOT NULL DEFAULT 0, ref VARCHAR(40) NOT NULL, gateway_ref VARCHAR(100) NULL, phone VARCHAR(20) NULL, status VARCHAR(12) NOT NULL DEFAULT 'pending',
-        paid_via VARCHAR(12) NULL, sp_status VARCHAR(40) NULL, sp_transid VARCHAR(100) NULL, response TEXT NULL, checked_at DATETIME NULL, reminded TINYINT NOT NULL DEFAULT 0,
-        note VARCHAR(200) NULL, created_at DATETIME NULL, paid_at DATETIME NULL, starts_at DATETIME NULL, ends_at DATETIME NULL,
-        UNIQUE KEY uq_ref (ref), INDEX idx_seller (seller_id, kind, status, ends_at), INDEX idx_gw (gateway_ref), INDEX idx_status (status, created_at)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-    db()->query("CREATE TABLE IF NOT EXISTS hs_ads (
-        id INT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(80) NOT NULL, advertiser VARCHAR(80) NULL, phone VARCHAR(20) NULL, text VARCHAR(160) NULL, link_url VARCHAR(400) NULL,
-        video_url VARCHAR(400) NULL, image MEDIUMBLOB NULL, image_mime VARCHAR(30) NULL, cpm DECIMAL(10,2) NOT NULL DEFAULT 2000, cpw DECIMAL(10,2) NOT NULL DEFAULT 50,
-        budget DECIMAL(12,2) NOT NULL DEFAULT 0, spent DECIMAL(14,4) NOT NULL DEFAULT 0, paid DECIMAL(12,2) NOT NULL DEFAULT 0, reward_minutes INT NOT NULL DEFAULT 0,
-        watch_seconds INT NOT NULL DEFAULT 15, sellers TEXT NULL, starts_at DATE NULL, ends_at DATE NULL, status VARCHAR(10) NOT NULL DEFAULT 'active', created_by INT NULL,
-        created_at DATETIME NULL, updated_at DATETIME NULL, INDEX idx_status (status)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-    db()->query("CREATE TABLE IF NOT EXISTS hs_ad_stats (
-        ad_id INT NOT NULL, seller_id INT NOT NULL, day DATE NOT NULL, views INT NOT NULL DEFAULT 0, clicks INT NOT NULL DEFAULT 0, watches INT NOT NULL DEFAULT 0,
-        revenue DECIMAL(14,4) NOT NULL DEFAULT 0, seller_share DECIMAL(14,4) NOT NULL DEFAULT 0, settled TINYINT(1) NOT NULL DEFAULT 0,
-        PRIMARY KEY (ad_id, seller_id, day), INDEX idx_settle (settled, day), INDEX idx_seller (seller_id, day)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-    db()->query("CREATE TABLE IF NOT EXISTS hs_ad_seen (ad_id INT NOT NULL, mac VARCHAR(17) NOT NULL, day DATE NOT NULL, kind CHAR(1) NOT NULL,
-        PRIMARY KEY (ad_id, mac, day, kind), INDEX idx_mac (mac, day, kind)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-    db()->query("CREATE TABLE IF NOT EXISTS hs_brand (seller_id INT PRIMARY KEY, name VARCHAR(80) NULL, logo MEDIUMBLOB NULL, logo_mime VARCHAR(30) NULL, updated_at DATETIME NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-    // sellers who already use the platform: 30 days of Pro to try everything (once)
-    foreach (rows("SELECT u.id FROM users u WHERE u.user_type<>'admin' AND NOT EXISTS (SELECT 1 FROM hs_billing b WHERE b.seller_id=u.id AND b.kind='plan')") as $u)
-        q("INSERT INTO hs_billing (seller_id, kind, item, qty, months, amount, ref, phone, status, paid_via, created_at, paid_at, starts_at, ends_at, note)
-           VALUES (?,'plan','pro',1,0,0,?,'','paid','trial',NOW(),NOW(),NOW(),NOW() + INTERVAL 30 DAY,'Trial (update v9.20)')", 'is', (int)$u['id'], 'BLT' . (int)$u['id'] . strtoupper(bin2hex(random_bytes(3))));
-    setSetting('schema_version', '55');
-}
 /** v53 → v54 (v9.19): when a caught phone paid / typed a valid voucher (it is never caught again while its login reaches the system). */
 function migrateDatabaseV54(): void {
     if (db()->query("SHOW COLUMNS FROM hs_guard_seen LIKE 'released_at'")->num_rows === 0) db()->query("ALTER TABLE hs_guard_seen ADD COLUMN released_at DATETIME NULL");
@@ -16861,7 +16301,6 @@ if (($_GET['webhook'] ?? '') === 'sonicpesa') {
         // v7.4 — the callback of a seller's commission payment (ref CM…) is handled by VoucherCommission
         if (VoucherCommission::webhook($d, $spId, $ref, $trusted, Payments::txIdOf($d))) jsonOut(['success' => true, 'kind' => 'commission']);
         if (class_exists('Sms') && Sms::webhook($d, $spId, $ref, $trusted, Payments::txIdOf($d))) jsonOut(['success' => true, 'kind' => 'sms']);   // v8.0 — SMS purchase (ref SM…)
-        if (class_exists('Billing') && Billing::webhook($d, $spId, $ref, $trusted, Payments::txIdOf($d))) jsonOut(['success' => true, 'kind' => 'billing']);   // v9.20 — plan / add-on (ref BL…)
         $o = $spId !== '' ? row("SELECT * FROM hs_orders WHERE gateway_ref=? ORDER BY id DESC LIMIT 1", 's', $spId) : null;
         if (!$o && $ref !== '') $o = row("SELECT * FROM hs_orders WHERE order_ref=?", 's', $ref);
         $state = Payments::paidState($d);
@@ -16956,18 +16395,6 @@ if (PHP_SAPI === 'cli') {
 // --- Logout ---
 if (($_GET['action'] ?? '') === 'logout') { $auth->logout(); redirectTo('?page=login'); }
 
-// v9.20 — ad pictures, seller logos (captive portal) and ad clicks
-if (isset($_GET['ad_img'])) Ads::serveImage('ad', (int)$_GET['ad_img']);
-if (isset($_GET['brand_logo'])) Ads::serveImage('logo', (int)$_GET['brand_logo']);
-if (isset($_GET['ad_go'])) {
-    $agA = Plans::ready() ? row("SELECT id, link_url FROM hs_ads WHERE id=?", 'i', (int)$_GET['ad_go']) : null;
-    $agC = $_SESSION['portal_ctx'] ?? [];
-    if ($agA && !empty($agC['clientMac']) && ($agD = Device::byApMac(normMac((string)($agC['apMac'] ?? ''))))) { try { Ads::count((int)$agA['id'], (int)$agD['user_id'], (string)$agC['clientMac'], 'c'); } catch (Throwable $e) {} }
-    $agL = $agA ? (string)$agA['link_url'] : '';
-    header('Location: ' . ($agL !== '' && preg_match('#^https?://#i', $agL) ? $agL : '?page=portal'), true, 302);
-    exit;
-}
-
 // ============================================================
 // AJAX
 // ============================================================
@@ -16977,13 +16404,6 @@ if (isset($_GET['ajax'])) {
     $ctxMac = normMac($ctx['clientMac'] ?? '');
     $ctxAp = normMac($ctx['apMac'] ?? '');
 
-    if ($ajax === 'bill_status' && $auth->isLoggedIn()) {   // v9.20 — the seller's plan / add-on payment (mobile money)
-        $bsR = preg_replace('/[^A-Z0-9]/', '', strtoupper((string)($_GET['ref'] ?? '')));
-        $bsP = Plans::ready() ? row("SELECT * FROM hs_billing WHERE ref=? AND seller_id=?", 'si', $bsR, (int)$_SESSION['user_id']) : null;
-        if (!$bsP) jsonOut(['status' => 'unknown', 'message' => 'Not found']);
-        if ($bsP['status'] === 'pending') { try { Billing::checkPurchase($bsP); } catch (Throwable $e) {} $bsP = row("SELECT * FROM hs_billing WHERE id=?", 'i', (int)$bsP['id']) ?: $bsP; }
-        jsonOut(['status' => (string)$bsP['status'], 'message' => $bsP['status'] === 'paid' ? sprintf(t('bill_paid_msg'), Billing::label($bsP), money($bsP['amount'])) : ($bsP['status'] === 'pending' ? t('bill_waiting') : t('bill_failed'))]);
-    }
     // ---------- Public (captive portal) ----------
     if (str_starts_with($ajax, 'portal_')) {
         $ctxMacTrusted = $ctxMac;   // v7.8.1 — MAC from the router redirect (session), not from the request body
@@ -17014,7 +16434,7 @@ if (isset($_GET['ajax'])) {
             jsonOut(['success' => true, 'result' => $wl['result'] ?? '', 'message' => (string)preg_replace('/\s*\[[^\]]*\]$/', '', (string)($wl['message'] ?? ''))]);
         }
         // v7.4 — the seller's account is locked (unpaid voucher commission): no login, no purchase, no free trial on his portal
-        if (in_array($ajax, ['portal_check', 'portal_buy', 'portal_free', 'portal_free2', 'portal_ad_start', 'portal_ad_reward'], true) && ($lkDev = Device::byApMac($ctxAp)) && (VoucherCommission::isLocked((int)$lkDev['user_id']) || AdminLock::hotspotBlocked((int)$lkDev['user_id'])))   // v8.6: + admin lock
+        if (in_array($ajax, ['portal_check', 'portal_buy', 'portal_free', 'portal_free2'], true) && ($lkDev = Device::byApMac($ctxAp)) && (VoucherCommission::isLocked((int)$lkDev['user_id']) || AdminLock::hotspotBlocked((int)$lkDev['user_id'])))   // v8.6: + admin lock
             jsonOut(['success' => false, 'message' => t('p_suspended')]);
         if ($ajax === 'portal_check') {
             if (!rateLimitCheck(clientIp() . '|' . $ctxMac, 'portal_check', 15, 300)) jsonOut(['success' => false, 'message' => t('rate_limited')]);
@@ -17059,23 +16479,6 @@ if (isset($_GET['ajax'])) {
             $r = Payments::createOrder($pkg, $dev, (string)($_POST['phone'] ?? ''), $ctxMac, (string)($ctx['ssidName'] ?? '') !== '' ? (string)$ctx['ssidName'] : $ctxSsid);
             if (!empty($r['success'])) $_SESSION['portal_orders'][] = $r['ref'];
             jsonOut($r);
-        }
-        if ($ajax === 'portal_ad_view' || $ajax === 'portal_ad_start' || $ajax === 'portal_ad_reward') {   // v9.20 — portal ads
-            $adDev = Device::byApMac($ctxAp);
-            $adId = (int)($_POST['ad'] ?? 0);
-            if (!$adDev || $ctxMac === '' || !Plans::ready()) jsonOut(['success' => false, 'message' => t('p_no_ctx')]);
-            if ($ajax === 'portal_ad_view') jsonOut(['success' => Ads::count($adId, (int)$adDev['user_id'], $ctxMac, 'v')]);
-            if (!rateLimitCheck(clientIp() . '|' . $ctxMac, 'portal_ad', 12, 900)) jsonOut(['success' => false, 'message' => t('rate_limited')]);
-            $adRow = row("SELECT id, watch_seconds, reward_minutes FROM hs_ads WHERE id=? AND status='active' AND reward_minutes > 0", 'i', $adId);
-            if (!$adRow || !Ads::sellerShows((int)$adDev['user_id'])) jsonOut(['success' => false, 'message' => t('p_ad_gone')]);
-            if (Ads::rewardedToday($ctxMac)) jsonOut(['success' => false, 'message' => t('p_ad_used')]);
-            if ($ajax === 'portal_ad_start') { $adTs = time(); jsonOut(['success' => true, 'ts' => $adTs, 'tok' => Ads::token($adId, $ctxMac, $adTs), 'seconds' => max(5, (int)$adRow['watch_seconds'])]); }
-            $adSsid = ssidClean((string)($ctx['ssidName'] ?? '') !== '' ? (string)$ctx['ssidName'] : $ctxSsid);
-            if ($ov = Vouchers::otherValidForMac($ctxMac, (int)$adDev['user_id'], $adSsid)) jsonOut(['success' => false, 'one_active' => true, 'code' => (string)$ov['code'], 'message' => Vouchers::oneActiveMsg($ov)]);
-            $adR = Ads::reward($adDev, $ctxMac, $adId, (int)($_POST['ts'] ?? 0), (string)($_POST['tok'] ?? ''), $adSsid);
-            if (empty($adR['ok'])) jsonOut(['success' => false, 'message' => (string)$adR['msg']]);
-            logActivity((int)$adDev['user_id'], 'ad_reward', dashMac($ctxMac) . ' • ad #' . $adId . ' • ' . (string)$adR['code']);
-            jsonOut(['success' => true, 'code' => $adR['code'], 'message' => sprintf(t('p_ad_ok'), (int)$adR['minutes'])]);
         }
         if ($ajax === 'portal_free2') {   // v9.13 — DAKIKA 2 ZA BURE
             if (!rateLimitCheck(clientIp() . '|' . $ctxMac, 'portal_free2', 6, 900)) jsonOut(['success' => false, 'message' => t('rate_limited')]);
@@ -17543,18 +16946,6 @@ if ($page === 'portal') {
     $free2Offer = $dev && $hasCtx && !$done && !$macAuto && !$isBlockedDev && empty($guardBlocked) && !$sellerLocked && !empty($ctx['clientMac'])
         && FreeMinutes::eligible((int)$dev['user_id'], (string)$ctx['clientMac'], (string)($ctx['ssidName'] ?? ''), $dev);   // v9.13.1 — once a day, ONE WiFi name
     $free2Min = FreeMinutes::minutes();
-    // v9.20 — ads on the portal (banner + "watch → free minutes") and the seller's own branding
-    $adBanner = null; $adReward = null; $brandOn = false; $brandLogo = false;
-    if ($dev && Plans::ready()) {
-        try {
-            $brandOn = Plans::has((int)$dev['user_id'], 'branding');
-            $brandLogo = $brandOn && (bool)val("SELECT 1 FROM hs_brand WHERE seller_id=? AND logo_mime IS NOT NULL", 'i', (int)$dev['user_id']);
-            if ($hasCtx && !$done && !$sellerLocked && !$isBlockedDev) {
-                $adBanner = Ads::pick((int)$dev['user_id'])[0] ?? null;
-                if (empty($guardBlocked) && !$macAuto && !empty($ctx['clientMac']) && !Ads::rewardedToday((string)$ctx['clientMac'])) $adReward = Ads::pick((int)$dev['user_id'], true)[0] ?? null;
-            }
-        } catch (Throwable $e) { error_log('portal ads: ' . $e->getMessage()); }
-    }
     // v7.0 — seller announcement banner + WhatsApp numbers (seller care / SKY TANZANIA TECHNOLOGY)
     $announce = $dev ? trim(getSetting('portal_msg_' . (int)$dev['user_id'])) : '';
     $care255 = preg_match('/^0\d{9}$/', $care) ? '255' . substr($care, 1) : '';
@@ -17700,8 +17091,7 @@ details.vbox .in{padding:0 18px 18px}
 <body>
 <div class="wrap">
   <div class="brand">
-    <?php if (!empty($brandLogo)): ?><div class="logo" style="background:none;box-shadow:none;padding:0;width:auto;max-width:180px"><img src="?brand_logo=<?= (int)$dev['user_id'] ?>" alt="" style="max-height:64px;max-width:180px;object-fit:contain"></div><?php else: ?>
-    <div class="logo wlogo"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path class="wd" d="M12 18.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/><path class="wv w1" d="M7.4 14.5a6.5 6.5 0 0 1 9.2 0L15 16.1a4.2 4.2 0 0 0-6 0z"/><path class="wv w2" d="M4.2 11.3a11 11 0 0 1 15.6 0l-1.6 1.6a8.7 8.7 0 0 0-12.4 0z"/><path class="wv w3" d="M1 8.1a15.6 15.6 0 0 1 22 0l-1.6 1.6a13.3 13.3 0 0 0-18.8 0z"/></svg></div><?php endif; ?>
+    <div class="logo wlogo"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path class="wd" d="M12 18.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/><path class="wv w1" d="M7.4 14.5a6.5 6.5 0 0 1 9.2 0L15 16.1a4.2 4.2 0 0 0-6 0z"/><path class="wv w2" d="M4.2 11.3a11 11 0 0 1 15.6 0l-1.6 1.6a8.7 8.7 0 0 0-12.4 0z"/><path class="wv w3" d="M1 8.1a15.6 15.6 0 0 1 22 0l-1.6 1.6a13.3 13.3 0 0 0-18.8 0z"/></svg></div>
     <h1><?= h($title ?: SITE_NAME) ?></h1>
     <p class="sub"><?= t('p_title') ?></p>
     <?php if ($joinedSsid !== ''): ?><div class="mm" style="background:rgba(91,140,255,.12);border-color:rgba(91,140,255,.35);color:#c7d7ff">📶 <?= t('p_on_ssid') ?>: <b><?= h($joinedSsid) ?></b></div><br><?php endif; ?>
@@ -17746,29 +17136,6 @@ details.vbox .in{padding:0 18px 18px}
     <button type="button" class="btn ok" style="width:100%" onclick="free2(this)"><?= h(sprintf(t('p_free2_btn'), $free2Min)) ?></button>
   </div>
   <?php endif; ?>
-  <?php if ($adReward): /* v9.20 — "watch an ad → free minutes" */ ?>
-  <div class="card" id="adRwCard" style="text-align:center;border-color:rgba(245,158,11,.55);background:linear-gradient(180deg,rgba(245,158,11,.14),var(--card))">
-    <div style="font-size:2rem;line-height:1">🎬</div>
-    <div style="font-weight:900;font-size:1.15rem;margin:.35rem 0 .3rem;color:#fbbf24"><?= h(sprintf(t('p_ad_title'), (int)$adReward['reward_minutes'])) ?></div>
-    <div class="mut" style="font-size:.88rem;line-height:1.45;margin-bottom:.8rem"><?= h(sprintf(t('p_ad_text'), max(5, (int)$adReward['watch_seconds']), (int)$adReward['reward_minutes'])) ?></div>
-    <button type="button" class="btn ok" style="width:100%" onclick="adWatch(this)">▶ <?= t('p_ad_btn') ?></button>
-  </div>
-  <div class="ov hide" id="adSheet" role="dialog" aria-modal="true"><div class="sheet">
-    <div class="sh-h"><h3><?= h((string)$adReward['title']) ?></h3><span class="badge" style="background:#f59e0b;color:#111;border-radius:10px;padding:6px 10px;font-weight:900" id="adCount"></span></div>
-    <?php if ((string)$adReward['video_url'] !== ''): ?><video id="adVid" src="<?= h((string)$adReward['video_url']) ?>" playsinline muted preload="auto" style="width:100%;border-radius:14px;background:#000;max-height:260px"></video>
-    <?php elseif (!empty($adReward['image_mime'])): ?><img src="?ad_img=<?= (int)$adReward['id'] ?>" alt="" style="width:100%;border-radius:14px;display:block"><?php endif; ?>
-    <?php if ((string)$adReward['text'] !== ''): ?><div class="mut" style="margin:.6rem 0 0;font-size:.9rem"><?= h((string)$adReward['text']) ?></div><?php endif; ?>
-    <div style="height:8px;background:var(--card-2);border-radius:8px;margin-top:12px;overflow:hidden"><div id="adBar" style="height:100%;width:0;background:linear-gradient(90deg,#f59e0b,#22c55e);transition:width 1s linear"></div></div>
-    <div class="mut" style="text-align:center;font-size:.78rem;margin-top:8px"><?= t('p_ad_wait') ?></div>
-  </div></div>
-  <?php endif; ?>
-  <?php if ($adBanner): /* v9.20 — sponsored banner */ ?>
-  <div class="card" id="adCard" style="padding:10px">
-    <div style="font-size:.66rem;letter-spacing:1.2px;text-transform:uppercase;color:#94a3b8;margin:0 0 6px 2px"><?= t('p_ad_label') ?><?= (string)$adBanner['advertiser'] !== '' ? ' • ' . h((string)$adBanner['advertiser']) : '' ?></div>
-    <a href="?ad_go=<?= (int)$adBanner['id'] ?>" target="_blank" rel="noopener sponsored" style="display:block;text-decoration:none;color:inherit"><img src="?ad_img=<?= (int)$adBanner['id'] ?>" alt="<?= h((string)$adBanner['title']) ?>" loading="lazy" style="width:100%;border-radius:12px;display:block">
-    <?php if ((string)$adBanner['text'] !== ''): ?><div style="font-weight:700;margin-top:8px;font-size:.92rem"><?= h((string)$adBanner['title']) ?></div><div class="mut" style="font-size:.84rem"><?= h((string)$adBanner['text']) ?></div><?php endif; ?></a>
-  </div>
-  <?php endif; ?>
   <?php if ($pkgs): ?>
   <div class="sec"><?= t('p_choose_pkg_sw') ?></div>
   <div class="plist" style="margin-bottom:16px">
@@ -17808,9 +17175,9 @@ details.vbox .in{padding:0 18px 18px}
   <div class="foot">
     <?php if ($care !== ''): ?><a class="care" href="tel:<?= h($care) ?>">📞 <?= t('p_customer_care') ?>: <b><?= h($care) ?></b></a><?php endif; ?>
     <?php /* v7.2.2 — the seller's "WhatsApp huduma kwa wateja" button is removed; the company WhatsApp below stays */ ?>
-    <?php if (empty($brandOn)): /* v9.20 — own branding: no SKY WIFI promotion on the seller's portal */ ?><button type="button" class="want" onclick="showSheet('wantSheet')">💡 <?= t('p_want_system') ?></button><?php endif; ?>
+    <button type="button" class="want" onclick="showSheet('wantSheet')">💡 <?= t('p_want_system') ?></button>
     <?php /* v7.3.1 — "powered by" is plain text: not a link, not clickable */ ?>
-    <?php if (empty($brandOn)): ?><div class="pw-wa pw-static" role="note" aria-label="<?= h(BRAND_POWERED) ?>"><span><?= h(BRAND_POWERED) ?></span></div><?php endif; ?>
+    <div class="pw-wa pw-static" role="note" aria-label="<?= h(BRAND_POWERED) ?>"><span><?= h(BRAND_POWERED) ?></span></div>
     <?php /* v7.8 — Privacy Policy (separate small link; the "powered by" line above stays plain text) */ ?>
     <a href="?page=privacy" style="display:block;text-align:center;margin-top:10px;font-size:.72rem;color:#94a3b8;text-decoration:underline">🔒 <?= t('p_privacy') ?></a>
   </div>
@@ -18163,19 +17530,6 @@ function freeTry(el){clearMsg();if(!HAS_CTX){msg(L.noCtx,'err');return}el.disabl
 function free2(el){clearMsg();if(!HAS_CTX){msg(L.noCtx,'err');return}el.disabled=true;
   api('portal_free2',{}).then(d=>{el.disabled=false;if(!d.success&&d.one_active){msg(d.message,'ok');if(d.code)setTimeout(()=>connect(d.code),2500);return}if(!d.success){msg(d.message,'err');return}
     msg(d.message,'ok');const fc=$('free2Card');if(fc)fc.classList.add('hide');try{localStorage.setItem('sky_voucher',d.code)}catch(e){}setTimeout(()=>connect(d.code),900)}).catch(()=>{el.disabled=false;msg(L.net,'err')})}
-<?php if (!empty($adBanner) || !empty($adReward)): /* v9.20 — portal ads */ ?>
-var AD_BN=<?= (int)($adBanner['id'] ?? 0) ?>,AD_RW=<?= (int)($adReward['id'] ?? 0) ?>,adT=null;
-if(AD_BN&&HAS_CTX)setTimeout(function(){api('portal_ad_view',{ad:AD_BN}).catch(function(){})},1500);
-function adWatch(el){clearMsg();if(!HAS_CTX){msg(L.noCtx,'err');return}el.disabled=true;
-  api('portal_ad_start',{ad:AD_RW}).then(function(d){el.disabled=false;if(!d.success){msg(d.message,'err');return}
-    var s=$('adSheet'),c=$('adCount'),bar=$('adBar'),v=$('adVid'),left=d.seconds;s.classList.remove('hide');c.textContent=left+'s';bar.style.width='0';
-    if(v){try{v.currentTime=0;var pp=v.play();if(pp&&pp.catch)pp.catch(function(){})}catch(e){}}
-    clearInterval(adT);adT=setInterval(function(){left--;c.textContent=Math.max(0,left)+'s';bar.style.width=Math.min(100,100-left*100/d.seconds)+'%';
-      if(left<=0){clearInterval(adT);api('portal_ad_reward',{ad:AD_RW,ts:d.ts,tok:d.tok}).then(function(r){s.classList.add('hide');if(v){try{v.pause()}catch(e){}}
-        if(!r.success&&r.one_active){msg(r.message,'ok');if(r.code)setTimeout(function(){connect(r.code)},2500);return}
-        if(!r.success){msg(r.message,'err');return}msg(r.message,'ok');var cd=$('adRwCard');if(cd)cd.classList.add('hide');try{localStorage.setItem('sky_voucher',r.code)}catch(e){}setTimeout(function(){connect(r.code)},900)})
-        .catch(function(){s.classList.add('hide');msg(L.net,'err')})}},1000)}).catch(function(){el.disabled=false;msg(L.net,'err')})}
-<?php endif; ?>
 resumeOrder();
 if(saved&&$('doneCard')){api('portal_check',{code:saved}).then(d=>{if(d.success){$('doneLeft').textContent=d.remaining_text;$('doneData').textContent='Data: '+d.data_left}})}
 </script>
@@ -19145,9 +18499,6 @@ if ($isPost && $auth->isLoggedIn()) {
             if ($isNew && $rModel && !RouterModels::isMikrotikModel($rModel) && MikroTik::perAp($uid))   // v9.16 — every new access point gets its own MikroTik
                 register_shutdown_function(function () use ($uid): void { try { MikroTik::ensurePairs($uid, $uid, true); } catch (Throwable $e) { error_log('MikroTik pairs: ' . $e->getMessage()); } });
             if ($isNew && !$rModel) back('?page=routers&add=1', 'danger', t('choose_model'));
-            // v9.20 — plan: a new access point within the plan's limit · a new MikroTik needs the MikroTik feature
-            if ($isNew && !$isAdm && RouterModels::isMikrotikModel($rModel) && !Plans::has($uid, 'mikrotik')) back('?page=billing', 'warning', h(Plans::lockedMsg('mikrotik')));
-            if ($isNew && !$isAdm && !RouterModels::isMikrotikModel($rModel) && !Plans::canAddRouter($uid)) back('?page=billing', 'warning', h(sprintf(t('plan_routers_full'), Plans::maxRouters($uid))));
             $ret = $isNew ? '?page=routers&add=1&model=' . urlencode((string)$rModel['code']) : '?page=routers&edit=' . (int)$P['id'];
             $keepForm = function () use ($P): void { $_SESSION['router_form'] = array_diff_key($P, array_flip(['csrf', 'dev_pass', 'act', 'new_client_secret'])); };
             $ctrlNote = '';
@@ -20062,68 +19413,6 @@ if ($isPost && $auth->isLoggedIn()) {
             $auth->requireSeller();
             setSetting('goal_target_' . $uid, (string)max(0, (int)preg_replace('/\D/', '', (string)($P['target'] ?? '0'))));
             back('?page=goals', 'success', h(t('goal_saved')));
-        case 'bill_buy':   // v9.20 — seller buys a plan / add-on (mobile money push or the available balance)
-            $auth->requireSeller();
-            $bk = (string)($P['kind'] ?? ''); $bi = (string)($P['item'] ?? ''); $bm = (int)($P['months'] ?? 1);
-            if (($P['method'] ?? '') === 'balance') { $br = Billing::buyFromBalance($uid, $bk, $bi, $bm); back('?page=billing', $br['ok'] ? 'success' : 'danger', h($br['msg'])); }
-            $br = Billing::startPurchase($uid, $bk, $bi, $bm, (string)($P['phone'] ?? ''));
-            back('?page=billing' . ($br['ok'] ? '&ref=' . rawurlencode((string)$br['ref']) : ''), $br['ok'] ? 'info' : 'danger', h($br['msg']));
-        case 'bill_ads':   // v9.20 — seller with "Portal without ads": ads on / off
-            $auth->requireSeller();
-            if (!Plans::has($uid, 'no_ads')) back('?page=billing', 'warning', h(Plans::lockedMsg('no_ads')));
-            setSetting('ads_off_' . $uid, !empty($P['on']) ? '0' : '1');
-            back('?page=billing', 'success', h(!empty($P['on']) ? t('bill_ads_on_ok') : t('bill_ads_off_ok')));
-        case 'brand_save':   // v9.20 — seller's own logo on the captive portal (plan / add-on "branding")
-            $auth->requireSeller();
-            if (!Plans::has($uid, 'branding')) back('?page=billing', 'warning', h(Plans::lockedMsg('branding')));
-            if (!empty($P['remove'])) { run("UPDATE hs_brand SET logo=NULL, logo_mime=NULL, updated_at=NOW() WHERE seller_id=?", 'i', $uid); back('?page=billing#brand', 'success', h(t('bill_brand_removed'))); }
-            [$lgB, $lgM] = Ads::imageFrom($_FILES['logo'] ?? null, (string)($P['logo_b64'] ?? ''));
-            if ($lgB === '') back('?page=billing#brand', 'danger', h(t('bill_brand_bad')));
-            run("INSERT INTO hs_brand (seller_id, updated_at) VALUES (?, NOW()) ON DUPLICATE KEY UPDATE updated_at=NOW()", 'i', $uid);
-            $lgS = db()->prepare("UPDATE hs_brand SET logo=?, logo_mime=? WHERE seller_id=?"); $lgN = null; $lgS->bind_param('bsi', $lgN, $lgM, $uid); $lgS->send_long_data(0, $lgB); $lgS->execute(); $lgS->close();
-            logActivity($uid, 'brand_save', 'portal logo');
-            back('?page=billing#brand', 'success', h(t('bill_brand_saved')));
-        case 'mon_settings':   // v9.20 — administrator: plans, add-ons, trial, discounts, ads
-            $auth->requireAdmin();
-            setSetting('plans_enforce', !empty($P['plans_enforce']) ? '1' : '0');
-            setSetting('ads_enabled', !empty($P['ads_enabled']) ? '1' : '0');
-            setSetting('plans_trial_days', (string)max(0, min(90, (int)($P['plans_trial_days'] ?? 14))));
-            setSetting('plans_trial_plan', in_array($P['plans_trial_plan'] ?? '', ['pro', 'business'], true) ? (string)$P['plans_trial_plan'] : 'pro');
-            $mDisc = []; foreach (preg_split('/[,;\s]+/', (string)($P['plans_discounts'] ?? '')) ?: [] as $x) if (preg_match('/^(\d{1,2})=(\d{1,2})$/', trim($x), $mm)) $mDisc[] = (int)$mm[1] . '=' . min(50, (int)$mm[2]);
-            setSetting('plans_discounts', implode(',', $mDisc));
-            if (isset($P['plan']) && is_array($P['plan'])) {
-                $mPl = [];
-                foreach (Plans::DEFAULTS as $pk => $pd) { $x = (array)($P['plan'][$pk] ?? []);
-                    $mPl[$pk] = ['name' => mb_substr(trim((string)($x['name'] ?? $pd['name'])), 0, 30) ?: $pd['name'], 'price' => $pk === 'free' ? 0 : max(0, (float)($x['price'] ?? $pd['price'])),
-                                 'routers' => max(0, (int)($x['routers'] ?? $pd['routers'])), 'ad_share' => max(0, min(100, (int)($x['ad_share'] ?? $pd['ad_share']))),
-                                 'features' => array_values(array_intersect(array_keys(Plans::FEATURES), (array)($x['features'] ?? [])))]; }
-                setSetting('plans_json', json_encode($mPl, JSON_UNESCAPED_UNICODE));
-            }
-            if (isset($P['addon']) && is_array($P['addon'])) {
-                $mAd = [];
-                foreach (Plans::ADDONS as $ak => $ad) { $x = (array)($P['addon'][$ak] ?? []); $mAd[$ak] = ['on' => !empty($x['on']), 'price' => max(0, (float)($x['price'] ?? $ad['price']))]; }
-                setSetting('addons_json', json_encode($mAd));
-            }
-            Plans::clearCache();
-            logActivity($uid, 'mon_settings', 'plans / add-ons / ads');
-            back('?page=monetize', 'success', h(t('saved')));
-        case 'mon_grant':   // v9.20 — administrator gives a plan / add-on (cash or gift)
-            $auth->requireAdmin();
-            [$mk, $mi] = array_pad(explode(':', (string)($P['item'] ?? ''), 2), 2, '');
-            $mr = Billing::grant((int)($P['seller'] ?? 0), $mk, $mi, (int)($P['months'] ?? 1), (float)($P['amount'] ?? 0), (string)($P['via'] ?? 'gift'), $uid);
-            back('?page=monetize', $mr['ok'] ? 'success' : 'danger', h($mr['msg']));
-        case 'ad_save':   // v9.20 — administrator: portal ad campaign
-            $auth->requireAdmin();
-            if (isset($P['sellers_sel']) || !isset($P['sellers'])) $P['sellers'] = implode(',', array_map('intval', (array)($P['sellers_sel'] ?? [])));
-            $ar = Ads::save($P, $_FILES['image'] ?? null, $uid);
-            back('?page=monetize' . ($ar['ok'] ? '#ads' : '&ad=' . (int)($P['id'] ?? 0) . '#adform'), $ar['ok'] ? 'success' : 'danger', h($ar['msg']));
-        case 'ad_delete':
-            $auth->requireAdmin();
-            $adId = (int)($P['id'] ?? 0);
-            if ((int)val("SELECT COUNT(*) FROM hs_ad_stats WHERE ad_id=?", 'i', $adId) > 0) run("UPDATE hs_ads SET status='ended', image=NULL, image_mime=NULL WHERE id=?", 'i', $adId);   // keeps the money history
-            else run("DELETE FROM hs_ads WHERE id=?", 'i', $adId);
-            logActivity($uid, 'ad_delete', '#' . $adId);
-            back('?page=monetize#ads', 'success', h(t('ad_deleted')));
         case 'staff_save':   // v9.15 — super admin: create / edit an admin, moderator or agent
             $auth->requireAdmin();
             [$stOk, $stMsg] = Roles::save($P, $uid);
@@ -20450,7 +19739,6 @@ if ($isPost && $auth->isLoggedIn()) {
             back('?page=netmon', 'success', h(t('saved')));
         case 'devkey_create':   // v9.8.21 — Developer API Center
             $auth->requireSeller();
-            if (!Plans::has($uid, 'api')) back('?page=billing', 'warning', h(Plans::lockedMsg('api')));   // v9.20 — plan feature
             $dkR = DevKeys::create($uid, (string)($P['name'] ?? ''));
             if ($dkR['ok']) { $_SESSION['devkey_new'] = $dkR['token']; logActivity($uid, 'devkey_create', (string)($P['name'] ?? '')); }
             back('?page=api_center', $dkR['ok'] ? 'success' : 'danger', h($dkR['msg']));
@@ -20707,9 +19995,8 @@ foreach ($nav as $nk => [$nsec]) if ($nsec === 'main_menu') { $nav[$nk][1][] = [
 foreach ($nav as $nk => [$nsec]) if ($nsec === 'account_menu') $nav[$nk][1][] = ['api_center', 'code'];   // v9.8.21 — Developer API Center
 foreach ($nav as $nk => [$nsec]) if ($nsec === 'wifi_menu') $nav[$nk][1][] = ['portal_theme', 'palette'];   // v9.8.16 — captive portal themes
 foreach ($nav as $nk => [$nsec]) if ($nsec === 'main_menu') $nav[$nk][1][] = ['reports', 'chart-column'];   // v9.1 — router / seller reports
-foreach ($nav as $nk => [$nsec]) if ($nsec === 'account_menu') array_unshift($nav[$nk][1], ['billing', 'crown']);   // v9.20 — Plan & billing
 if ($auth->isAdmin()) $nav[] = ['admin_menu', [['admin', 'shield-halved'], ['all_routers', 'server'], ['controller', 'cloud'], ['omada_manager', 'sitemap'], ['radius', 'network-wired'],
-    ['ruijie', 'satellite-dish'], ['portal_visitors', 'users'], ['commissions', 'file-invoice-dollar'], ['expenses', 'receipt'], ['messaging', 'envelope-open-text'], ['monetize', 'sack-dollar']]];   // v8.0: SMS & Email   // v7.3: Ruijie Cloud + captive portal visitors · v7.4: Commissions
+    ['ruijie', 'satellite-dish'], ['portal_visitors', 'users'], ['commissions', 'file-invoice-dollar'], ['expenses', 'receipt'], ['messaging', 'envelope-open-text']]];   // v8.0: SMS & Email   // v7.3: Ruijie Cloud + captive portal visitors · v7.4: Commissions
 if ($auth->isAdmin() && Roles::ready()) {   // v9.15 — staff roles
     foreach ($nav as $nk => [$nsec]) if ($nsec === 'admin_menu' && Roles::can('staff')) array_unshift($nav[$nk][1], ['staff', 'user-gear']);
     foreach ($nav as $nk => [$nsec, $nitems]) $nav[$nk][1] = array_values(array_filter($nitems, fn($it) => Roles::staffCan(Roles::pagePerm((string)$it[0]))));
@@ -24777,243 +24064,6 @@ case 'staff':   // v9.15 — super admin: admins, moderators and agents with the
       document.querySelectorAll('.st-form').forEach(function(f){var sel=f.querySelector('.st-role');if(!sel)return;
         sel.addEventListener('change',function(){var r=sel.value,d=D[r]||[];f.querySelectorAll('.st-perms input[type=checkbox]').forEach(function(c){c.checked=r==='super_admin'||d.indexOf(c.value)>=0;c.disabled=r==='super_admin'})})})})();
     </script>
-    <?php break;
-case 'billing':   // v9.20 — the seller's plan, add-ons, portal ads money and own branding
-    if (!Plans::ready()) { echo '<div class="alert alert-warning">' . t('bill_wait_db') . '</div>'; break; }
-    $bUid = (int)$user['id'];
-    $bInfo = Plans::info($bUid);
-    $bPlans = Plans::all();
-    $bAdd = Plans::addons();
-    $bAds = Ads::sellerStats($bUid);
-    $bBal = (float)val("SELECT balance FROM users WHERE id=?", 'i', $bUid);
-    $bHist = Billing::history($bUid, 30);
-    $bBrand = row("SELECT name, logo_mime, updated_at FROM hs_brand WHERE seller_id=?", 'i', $bUid);
-    $bPhone = (string)($user['phone'] ?? '');
-    $bRef = preg_replace('/[^A-Z0-9]/', '', strtoupper((string)($_GET['ref'] ?? '')));
-    $bDisc = []; foreach (Plans::MONTHS as $bm) $bDisc[$bm] = Billing::discount($bm);
-    ?>
-    <p class="text-muted small mb-3"><?= t('bill_sub') ?></p>
-    <?php if (!$bInfo['enforced']): ?><div class="alert alert-info small"><i class="fa-solid fa-circle-info me-2"></i><?= t('bill_not_enforced') ?></div><?php endif; ?>
-    <?php if ($bRef !== ''): ?>
-    <div class="alert alert-info d-flex align-items-center gap-2" id="billWait"><span class="spinner-border spinner-border-sm"></span><span><?= h(t('bill_waiting')) ?> <b class="mono"><?= h($bRef) ?></b></span></div>
-    <script>(function(){var n=0;function chk(){n++;fetch('?ajax=bill_status&ref=<?= rawurlencode($bRef) ?>',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
-      var b=document.getElementById('billWait');if(d.status==='paid'){b.className='alert alert-success';b.innerHTML='<i class="fa-solid fa-circle-check me-2"></i>'+d.message;setTimeout(function(){location.href='?page=billing'},2500);return}
-      if(d.status==='failed'||d.status==='expired'){b.className='alert alert-danger';b.textContent=d.message;return}if(n<60)setTimeout(chk,5000)}).catch(function(){if(n<60)setTimeout(chk,6000)})}setTimeout(chk,4000)})();</script>
-    <?php endif; ?>
-
-    <div class="row g-3 mb-3">
-      <div class="col-lg-5"><div class="card h-100 border-primary-subtle"><div class="card-body">
-        <div class="d-flex align-items-center gap-2 mb-2"><i class="fa-solid fa-crown fa-lg text-warning"></i><h5 class="mb-0"><?= h($bInfo['name']) ?></h5>
-          <?php if ($bInfo['trial']): ?><span class="badge text-bg-info"><?= t('bill_trial') ?></span><?php endif; ?></div>
-        <div class="small text-secondary mb-2"><?= $bInfo['platform'] ? t('bill_platform') : ($bInfo['until'] ? h(sprintf(t('bill_until'), date('d M Y', $bInfo['until']), (int)$bInfo['days_left'])) : t('bill_free_forever')) ?></div>
-        <div class="mb-2"><span class="small text-secondary"><?= t('bill_routers') ?>:</span> <b><?= (int)$bInfo['routers_used'] ?> / <?= $bInfo['routers_max'] ? (int)$bInfo['routers_max'] : '∞' ?></b>
-          <?php if ($bInfo['routers_max']): $bp = min(100, (int)round($bInfo['routers_used'] * 100 / max(1, $bInfo['routers_max']))); ?><div class="progress mt-1" style="height:6px"><div class="progress-bar bg-<?= $bp >= 100 ? 'danger' : ($bp >= 80 ? 'warning' : 'success') ?>" style="width:<?= $bp ?>%"></div></div><?php endif; ?></div>
-        <div class="row g-1 small">
-          <?php foreach (Plans::FEATURES as $fk => $fl): ?><div class="col-6"><i class="fa-solid <?= $bInfo['features'][$fk] ? 'fa-circle-check text-success' : 'fa-lock text-secondary' ?> me-1"></i><?= h(t('feat_' . $fk)) ?></div><?php endforeach; ?>
-        </div>
-        <div class="small mt-2"><i class="fa-solid fa-rectangle-ad me-1 text-info"></i><?= h(sprintf(t('bill_ad_share'), (int)$bInfo['ad_share'])) ?></div>
-      </div></div></div>
-      <div class="col-lg-7"><div class="card h-100"><div class="card-header"><i class="fa-solid fa-rectangle-ad me-2"></i><?= t('bill_ads_title') ?></div><div class="card-body">
-        <div class="row g-2 mb-2">
-          <div class="col-4"><div class="p-2 rounded-3 text-center" style="background:var(--surface-2)"><div class="small text-secondary"><?= t('bill_ads_month') ?></div><b><?= h(money($bAds['earned_month'])) ?></b></div></div>
-          <div class="col-4"><div class="p-2 rounded-3 text-center" style="background:var(--surface-2)"><div class="small text-secondary"><?= t('bill_ads_total') ?></div><b><?= h(money($bAds['earned'])) ?></b></div></div>
-          <div class="col-4"><div class="p-2 rounded-3 text-center" style="background:var(--surface-2)"><div class="small text-secondary"><?= t('bill_ads_views') ?></div><b><?= number_format($bAds['views_month']) ?></b></div></div>
-        </div>
-        <div class="small text-secondary mb-2"><?= h(sprintf(t('bill_ads_how'), (int)$bAds['share'], money($bAds['pending']))) ?></div>
-        <?php if ($bAds['can_off']): ?>
-        <form method="POST" class="d-flex align-items-center gap-2"><?= csrf_field() ?><input type="hidden" name="act" value="bill_ads">
-          <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" name="on" value="1" id="bAdsOn" <?= $bAds['off'] ? '' : 'checked' ?> onchange="this.form.submit()"><label class="form-check-label" for="bAdsOn"><?= t('bill_ads_show') ?></label></div></form>
-        <?php else: ?><div class="small"><i class="fa-solid fa-lock me-1 text-secondary"></i><?= t('bill_ads_always') ?></div><?php endif; ?>
-      </div></div></div>
-    </div>
-
-    <h6 class="mb-2"><i class="fa-solid fa-layer-group me-2 text-primary"></i><?= t('bill_plans') ?></h6>
-    <div class="row g-3 mb-4">
-      <?php foreach ($bPlans as $pk => $pl): $isCur = $bInfo['plan'] === $pk; ?>
-      <div class="col-md-4"><div class="card h-100 <?= $isCur ? 'border-success' : ($pk === 'pro' ? 'border-primary' : '') ?>"><div class="card-body d-flex flex-column">
-        <div class="d-flex justify-content-between align-items-start"><h5 class="mb-1"><?= h($pl['name']) ?></h5><?php if ($isCur): ?><span class="badge text-bg-success"><?= t('bill_current') ?></span><?php elseif ($pk === 'pro'): ?><span class="badge text-bg-primary"><?= t('bill_popular') ?></span><?php endif; ?></div>
-        <div class="fs-4 fw-bold mb-2"><?= $pl['price'] > 0 ? h(money($pl['price'])) . '<span class="fs-6 text-secondary fw-normal"> / ' . t('bill_month') . '</span>' : t('bill_free') ?></div>
-        <ul class="list-unstyled small mb-3 flex-grow-1">
-          <li><i class="fa-solid fa-tower-broadcast me-2 text-info"></i><?= $pl['routers'] ? h(sprintf(t('bill_n_routers'), $pl['routers'])) : t('bill_unl_routers') ?></li>
-          <li><i class="fa-solid fa-rectangle-ad me-2 text-info"></i><?= h(sprintf(t('bill_ad_share'), $pl['ad_share'])) ?></li>
-          <?php foreach (Plans::FEATURES as $fk => $fl): $hasF = in_array($fk, $pl['features'], true); ?><li class="<?= $hasF ? '' : 'text-secondary text-decoration-line-through' ?>"><i class="fa-solid <?= $hasF ? 'fa-check text-success' : 'fa-xmark' ?> me-2"></i><?= h(t('feat_' . $fk)) ?></li><?php endforeach; ?>
-        </ul>
-        <?php if ($pl['price'] > 0): ?><button type="button" class="btn <?= $isCur ? 'btn-outline-success' : 'btn-primary' ?> w-100" onclick="billPick('plan','<?= $pk ?>',<?= h(json_encode($pl['name'])) ?>,<?= (float)$pl['price'] ?>,true)"><i class="fa-solid fa-<?= $isCur ? 'rotate' : 'crown' ?> me-1"></i><?= $isCur ? t('bill_renew') : t('bill_choose') ?></button><?php endif; ?>
-      </div></div></div>
-      <?php endforeach; ?>
-    </div>
-
-    <?php if ($bAdd): ?>
-    <h6 class="mb-2"><i class="fa-solid fa-puzzle-piece me-2 text-primary"></i><?= t('bill_addons') ?></h6>
-    <div class="row g-3 mb-4">
-      <?php foreach ($bAdd as $ak => $ad): $aOn = $bInfo['addons'][$ak] ?? null; ?>
-      <div class="col-md-6 col-xl-4"><div class="card h-100 <?= $aOn ? 'border-success' : '' ?>"><div class="card-body d-flex align-items-center gap-3">
-        <div class="flex-grow-1"><div class="fw-semibold"><?= h(t('addon_' . $ak)) ?></div><div class="small text-secondary"><?= h(money($ad['price'])) ?> / <?= t('bill_month') ?></div>
-          <?php if ($aOn): ?><div class="small text-success"><i class="fa-solid fa-circle-check me-1"></i><?= h(sprintf(t('bill_addon_until'), date('d M Y', $aOn['until']))) ?></div><?php endif; ?></div>
-        <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" onclick="billPick('addon','<?= $ak ?>',<?= h(json_encode(t('addon_' . $ak))) ?>,<?= (float)$ad['price'] ?>,false)"><?= $aOn ? t('bill_renew') : t('bill_buy') ?></button>
-      </div></div></div>
-      <?php endforeach; ?>
-    </div>
-    <?php endif; ?>
-
-    <div class="card mb-4" id="brand"><div class="card-header"><i class="fa-solid fa-palette me-2"></i><?= t('bill_brand_title') ?></div><div class="card-body">
-      <?php if (!Plans::has($bUid, 'branding')): ?><p class="small mb-0"><i class="fa-solid fa-lock me-1 text-secondary"></i><?= h(Plans::lockedMsg('branding')) ?></p>
-      <?php else: ?>
-      <div class="d-flex flex-wrap align-items-center gap-3">
-        <?php if ($bBrand && $bBrand['logo_mime']): ?><img src="?brand_logo=<?= $bUid ?>&v=<?= strtotime((string)$bBrand['updated_at']) ?>" alt="" style="height:64px;max-width:200px;object-fit:contain;background:#0b1220;border-radius:12px;padding:6px"><?php endif; ?>
-        <form method="POST" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-end"><?= csrf_field() ?><input type="hidden" name="act" value="brand_save">
-          <div><label class="form-label small mb-1"><?= t('bill_brand_logo') ?></label><input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="form-control form-control-sm"></div>
-          <button class="btn btn-sm btn-primary"><i class="fa-solid fa-upload me-1"></i><?= t('save') ?></button>
-          <?php if ($bBrand && $bBrand['logo_mime']): ?><button class="btn btn-sm btn-outline-danger" name="remove" value="1"><?= t('delete') ?></button><?php endif; ?>
-        </form>
-      </div>
-      <div class="small text-secondary mt-2"><?= t('bill_brand_help') ?></div>
-      <?php endif; ?>
-    </div></div>
-
-    <div class="card"><div class="card-header"><i class="fa-solid fa-receipt me-2"></i><?= t('bill_history') ?></div><div class="card-body p-0">
-      <?php if (!$bHist): ?><p class="p-3 mb-0 small text-secondary"><?= t('none') ?></p><?php else: ?>
-      <div class="table-responsive"><table class="table table-sm mb-0 align-middle small"><thead><tr><th class="ps-3"><?= t('date') ?></th><th><?= t('bill_item') ?></th><th><?= t('amount') ?></th><th><?= t('bill_via') ?></th><th class="pe-3"><?= t('bill_period') ?></th></tr></thead><tbody>
-      <?php foreach ($bHist as $bh): ?><tr><td class="ps-3"><?= h(date('d M Y H:i', strtotime((string)$bh['created_at']))) ?></td><td><?= h(Billing::label($bh)) ?></td><td><?= h(money($bh['amount'])) ?></td>
-        <td><span class="badge text-bg-<?= $bh['status'] === 'paid' ? 'success' : 'warning' ?>"><?= h($bh['status'] === 'paid' ? t('bill_via_' . $bh['paid_via']) : t('bill_pending')) ?></span></td>
-        <td class="pe-3"><?= $bh['starts_at'] ? h(date('d M', strtotime((string)$bh['starts_at'])) . ' → ' . date('d M Y', strtotime((string)$bh['ends_at']))) : '—' ?></td></tr><?php endforeach; ?>
-      </tbody></table></div><?php endif; ?>
-    </div></div>
-
-    <div class="modal fade" id="billModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-      <form method="POST" onsubmit="this.querySelector('[type=submit]').disabled=true"><?= csrf_field() ?><input type="hidden" name="act" value="bill_buy"><input type="hidden" name="kind" id="bmKind"><input type="hidden" name="item" id="bmItem">
-      <div class="modal-header"><h5 class="modal-title" id="bmTitle"></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-      <div class="modal-body">
-        <label class="form-label small mb-1"><?= t('bill_months_l') ?></label>
-        <select name="months" id="bmMonths" class="form-select mb-3" onchange="billTotal()"><?php foreach (Plans::MONTHS as $bm): ?><option value="<?= $bm ?>"><?= $bm ?> <?= t('bill_months') ?><?= $bDisc[$bm] ? ' (−' . $bDisc[$bm] . '%)' : '' ?></option><?php endforeach; ?></select>
-        <div class="d-flex justify-content-between align-items-center p-3 rounded-3 mb-3" style="background:var(--surface-2)"><span class="text-secondary"><?= t('cm_pm_total') ?></span><b class="fs-4" id="bmTotal"></b></div>
-        <div class="btn-group w-100 mb-3" role="group">
-          <input type="radio" class="btn-check" name="method" value="mobile" id="bmMob" checked onchange="billTotal()"><label class="btn btn-outline-primary" for="bmMob"><i class="fa-solid fa-mobile-screen me-1"></i><?= t('cm_pm_momo') ?></label>
-          <input type="radio" class="btn-check" name="method" value="balance" id="bmBal" onchange="billTotal()"><label class="btn btn-outline-primary" for="bmBal"><i class="fa-solid fa-wallet me-1"></i><?= t('cm_pm_bal') ?></label>
-        </div>
-        <div id="bmPhoneBox"><label class="form-label small mb-1"><?= t('cm_pm_phone') ?></label><input name="phone" class="form-control mono" inputmode="numeric" maxlength="13" placeholder="07XXXXXXXX" value="<?= h($bPhone) ?>"><div class="form-text"><?= t('cm_pm_push') ?></div></div>
-        <div id="bmBalBox" class="small" style="display:none"><?= t('bill_balance') ?>: <b><?= h(money($bBal)) ?></b> <span id="bmLow" class="text-danger"></span></div>
-      </div>
-      <div class="modal-footer"><button type="submit" class="btn btn-success w-100" id="bmPay"><i class="fa-solid fa-lock me-1"></i><?= t('bill_pay') ?></button></div>
-      </form>
-    </div></div></div>
-    <script>
-    var BM={price:0,plan:false,disc:<?= json_encode($bDisc) ?>,bal:<?= json_encode(round($bBal, 2)) ?>,cur:<?= json_encode(CURRENCY) ?>};
-    function billPick(k,i,n,p,plan){BM.price=p;BM.plan=plan;document.getElementById('bmKind').value=k;document.getElementById('bmItem').value=i;document.getElementById('bmTitle').textContent=n;billTotal();bootstrap.Modal.getOrCreateInstance(document.getElementById('billModal')).show()}
-    function billTotal(){var m=+document.getElementById('bmMonths').value,d=BM.plan?(BM.disc[m]||0):0,t=Math.round(BM.price*m*(100-d)/100),bal=document.getElementById('bmBal').checked;
-      document.getElementById('bmTotal').textContent=BM.cur+' '+t.toLocaleString();document.getElementById('bmPhoneBox').style.display=bal?'none':'';document.getElementById('bmBalBox').style.display=bal?'':'none';
-      document.getElementById('bmLow').textContent=bal&&BM.bal<t?<?= json_encode(' — ' . t('cm_pm_bal_short')) ?>:'';document.getElementById('bmPay').disabled=bal&&BM.bal<t}
-    </script>
-    <?php break;
-case 'monetize':   // v9.20 — administrator: plans, add-ons, purchases, portal ad campaigns
-    $auth->requireAdmin();
-    if (!Plans::ready()) { echo '<div class="alert alert-warning">' . t('bill_wait_db') . '</div>'; break; }
-    $mD = Monetize::data();
-    $mSee = Roles::seesPlatformEarnings();
-    $mSellers = rows("SELECT id, username, full_name FROM users WHERE user_type<>'admin' ORDER BY username LIMIT 2000");
-    $mEdit = (int)($_GET['ad'] ?? 0);
-    $mAdEdit = $mEdit ? (array)(row("SELECT * FROM hs_ads WHERE id=?", 'i', $mEdit) ?: []) : [];
-    unset($mAdEdit['image']);
-    $mV = fn(string $k, $d = '') => h((string)($mAdEdit[$k] ?? $d));
-    ?>
-    <p class="text-muted small mb-3"><?= t('mon_sub') ?></p>
-    <?php if ($mSee): $rv = $mD['revenue']; ?>
-    <div class="row g-3 mb-3">
-      <?php foreach ([['plans', 'crown', 's1'], ['addons', 'puzzle-piece', 's2'], ['ads', 'rectangle-ad', 's3'], ['total', 'sack-dollar', 's5']] as [$rk, $ri, $rs]): ?>
-      <div class="col-6 col-lg-3"><div class="card stat <?= $rs ?> p-3"><h6><i class="fa-solid fa-<?= $ri ?> me-1"></i><?= t('mon_rev_' . $rk) ?></h6><h4 class="mb-0 fw-bold"><?= h(money($rv['month'][$rk])) ?></h4>
-        <div class="small text-secondary"><?= t('today') ?> <?= h(money($rv['today'][$rk])) ?> • <?= t('mon_all') ?> <?= h(money($rv['all'][$rk])) ?></div></div></div>
-      <?php endforeach; ?>
-    </div>
-    <?php endif; ?>
-
-    <div class="row g-3 mb-3">
-      <div class="col-xl-7"><div class="card h-100"><div class="card-header"><i class="fa-solid fa-layer-group me-2"></i><?= t('mon_plans') ?></div><div class="card-body">
-        <form method="POST"><?= csrf_field() ?><input type="hidden" name="act" value="mon_settings">
-          <div class="row g-2 mb-3">
-            <div class="col-md-4 form-check form-switch ms-2"><input class="form-check-input" type="checkbox" name="plans_enforce" value="1" id="mEnf" <?= $mD['enforced'] ? 'checked' : '' ?>><label class="form-check-label small" for="mEnf"><b><?= t('mon_enforce') ?></b></label></div>
-            <div class="col-md-4 form-check form-switch ms-2"><input class="form-check-input" type="checkbox" name="ads_enabled" value="1" id="mAds" <?= $mD['ads_on'] ? 'checked' : '' ?>><label class="form-check-label small" for="mAds"><b><?= t('mon_ads_on') ?></b></label></div>
-            <div class="col-md-3"><label class="form-label small mb-1"><?= t('mon_trial') ?></label><div class="input-group input-group-sm"><input type="number" min="0" max="90" name="plans_trial_days" class="form-control" value="<?= (int)$mD['trial_days'] ?>">
-              <select name="plans_trial_plan" class="form-select"><?php foreach (['pro', 'business'] as $tp): ?><option value="<?= $tp ?>" <?= $mD['trial_plan'] === $tp ? 'selected' : '' ?>><?= h($mD['plans'][$tp]['name']) ?></option><?php endforeach; ?></select></div></div>
-            <div class="col-md-4"><label class="form-label small mb-1"><?= t('mon_discounts') ?></label><input name="plans_discounts" class="form-control form-control-sm mono" value="<?= h($mD['discounts']) ?>"></div>
-          </div>
-          <div class="table-responsive"><table class="table table-sm align-middle small"><thead><tr><th><?= t('mon_plan') ?></th><th><?= t('mon_price') ?></th><th><?= t('bill_routers') ?></th><th><?= t('mon_share') ?></th><th><?= t('mon_features') ?></th><th><?= t('mon_sellers') ?></th></tr></thead><tbody>
-          <?php foreach ($mD['plans'] as $pk => $pl): ?><tr>
-            <td><input name="plan[<?= $pk ?>][name]" class="form-control form-control-sm" value="<?= h($pl['name']) ?>" style="min-width:90px"></td>
-            <td><input name="plan[<?= $pk ?>][price]" type="number" min="0" class="form-control form-control-sm" value="<?= (float)$pl['price'] ?>" <?= $pk === 'free' ? 'readonly' : '' ?> style="min-width:90px"></td>
-            <td><input name="plan[<?= $pk ?>][routers]" type="number" min="0" class="form-control form-control-sm" value="<?= (int)$pl['routers'] ?>" title="0 = no limit" style="min-width:70px"></td>
-            <td><input name="plan[<?= $pk ?>][ad_share]" type="number" min="0" max="100" class="form-control form-control-sm" value="<?= (int)$pl['ad_share'] ?>" style="min-width:64px"></td>
-            <td><?php foreach (Plans::FEATURES as $fk => $fl): ?><div class="form-check form-check-inline small m-0 me-2"><input class="form-check-input" type="checkbox" name="plan[<?= $pk ?>][features][]" value="<?= $fk ?>" id="pf<?= $pk . $fk ?>" <?= in_array($fk, $pl['features'], true) ? 'checked' : '' ?>><label class="form-check-label" for="pf<?= $pk . $fk ?>"><?= h(t('feat_' . $fk)) ?></label></div><?php endforeach; ?></td>
-            <td class="text-center"><b><?= (int)$pl['sellers'] ?></b></td></tr><?php endforeach; ?>
-          </tbody></table></div>
-          <h6 class="mt-2 small fw-bold"><?= t('bill_addons') ?></h6>
-          <div class="row g-2 mb-3"><?php foreach ($mD['addons_all'] as $ak => $ad): $ac = $mD['addon_cfg'][$ak] ?? []; ?>
-            <div class="col-md-6 col-xxl-4"><div class="input-group input-group-sm"><span class="input-group-text"><input class="form-check-input mt-0 me-2" type="checkbox" name="addon[<?= $ak ?>][on]" value="1" <?= !isset($ac['on']) || $ac['on'] ? 'checked' : '' ?>><?= h(t('addon_' . $ak)) ?></span>
-              <input type="number" min="0" name="addon[<?= $ak ?>][price]" class="form-control" value="<?= (float)($ac['price'] ?? $ad['price']) ?>"></div></div><?php endforeach; ?></div>
-          <button class="btn btn-primary btn-sm"><i class="fa-solid fa-floppy-disk me-1"></i><?= t('save') ?></button>
-        </form>
-      </div></div></div>
-      <div class="col-xl-5"><div class="card h-100"><div class="card-header"><i class="fa-solid fa-gift me-2"></i><?= t('mon_grant') ?></div><div class="card-body">
-        <form method="POST" class="row g-2"><?= csrf_field() ?><input type="hidden" name="act" value="mon_grant">
-          <div class="col-12"><label class="form-label small mb-1"><?= t('seller') ?></label><select name="seller" class="form-select form-select-sm" required><option value=""></option><?php foreach ($mSellers as $ms): ?><option value="<?= (int)$ms['id'] ?>"><?= h($ms['username'] . ' — ' . $ms['full_name']) ?></option><?php endforeach; ?></select></div>
-          <div class="col-md-7"><label class="form-label small mb-1"><?= t('bill_item') ?></label><select name="item" class="form-select form-select-sm">
-            <?php foreach ($mD['plans'] as $pk => $pl) if ($pk !== 'free'): ?><option value="plan:<?= $pk ?>"><?= t('mon_plan') ?>: <?= h($pl['name']) ?></option><?php endif; ?>
-            <?php foreach ($mD['addons_all'] as $ak => $ad): ?><option value="addon:<?= $ak ?>"><?= t('mon_addon') ?>: <?= h(t('addon_' . $ak)) ?></option><?php endforeach; ?></select></div>
-          <div class="col-md-5"><label class="form-label small mb-1"><?= t('bill_months_l') ?></label><input type="number" min="1" max="24" name="months" value="1" class="form-control form-control-sm"></div>
-          <div class="col-md-6"><label class="form-label small mb-1"><?= t('bill_via') ?></label><select name="via" class="form-select form-select-sm"><option value="cash"><?= t('bill_via_cash') ?></option><option value="gift"><?= t('bill_via_gift') ?></option></select></div>
-          <div class="col-md-6"><label class="form-label small mb-1"><?= t('mon_received') ?></label><input type="number" min="0" name="amount" class="form-control form-control-sm" value="0"></div>
-          <div class="col-12"><button class="btn btn-success btn-sm w-100"><i class="fa-solid fa-check me-1"></i><?= t('mon_grant_btn') ?></button></div>
-        </form>
-      </div></div></div>
-    </div>
-
-    <div class="card mb-3" id="ads"><div class="card-header d-flex align-items-center"><span><i class="fa-solid fa-rectangle-ad me-2"></i><?= t('mon_ads') ?> (<?= count($mD['ads']) ?>)</span><a class="btn btn-sm btn-primary ms-auto" href="?page=monetize&ad=0#adform"><i class="fa-solid fa-plus me-1"></i><?= t('mon_ad_new') ?></a></div><div class="card-body p-0">
-      <?php if (!$mD['ads']): ?><p class="p-3 mb-0 small text-secondary"><?= t('mon_ads_none') ?></p><?php else: ?>
-      <div class="table-responsive"><table class="table table-sm mb-0 align-middle small"><thead><tr><th class="ps-3"><?= t('mon_ad') ?></th><th><?= t('status') ?></th><th><?= t('mon_ad_views') ?></th><th><?= t('mon_ad_watch') ?></th><th><?= t('mon_ad_budget') ?></th><th class="pe-3"></th></tr></thead><tbody>
-      <?php foreach ($mD['ads'] as $a): $ap = $a['budget'] > 0 ? min(100, (int)round($a['spent'] * 100 / $a['budget'])) : 0; ?><tr>
-        <td class="ps-3"><div class="d-flex align-items-center gap-2"><?php if ($a['has_image']): ?><img src="?ad_img=<?= $a['id'] ?>" alt="" style="width:56px;height:36px;object-fit:cover;border-radius:6px"><?php endif; ?>
-          <div><b><?= h($a['title']) ?></b><div class="text-secondary"><?= h($a['advertiser']) ?><?= $a['reward_minutes'] ? ' • 🎬 ' . (int)$a['reward_minutes'] . ' min' : '' ?></div></div></div></td>
-        <td><span class="badge text-bg-<?= ['active' => 'success', 'paused' => 'warning', 'ended' => 'secondary'][$a['status']] ?? 'secondary' ?>"><?= h(t('mon_st_' . $a['status'])) ?></span></td>
-        <td><?= number_format($a['views']) ?><div class="text-secondary"><?= number_format($a['clicks']) ?> <?= t('mon_ad_clicks') ?></div></td>
-        <td><?= number_format($a['watches']) ?></td>
-        <td><?= h(money($a['spent'])) ?> / <?= h(money($a['budget'])) ?><div class="progress mt-1" style="height:4px"><div class="progress-bar" style="width:<?= $ap ?>%"></div></div><?= $mSee ? '<div class="text-secondary">' . t('mon_sellers_got') . ' ' . h(money($a['share'])) . '</div>' : '' ?></td>
-        <td class="pe-3 text-end text-nowrap"><a class="btn btn-sm btn-outline-primary" href="?page=monetize&ad=<?= $a['id'] ?>#adform"><i class="fa-solid fa-pen"></i></a>
-          <form method="POST" class="d-inline" onsubmit="return confirm(<?= h(json_encode(t('mon_ad_del_q'))) ?>)"><?= csrf_field() ?><input type="hidden" name="act" value="ad_delete"><input type="hidden" name="id" value="<?= $a['id'] ?>"><button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button></form></td>
-      </tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
-    </div></div>
-
-    <?php if (isset($_GET['ad'])): ?>
-    <div class="card mb-3 border-primary" id="adform"><div class="card-header"><i class="fa-solid fa-pen-to-square me-2"></i><?= $mEdit ? t('mon_ad_edit') : t('mon_ad_new') ?></div><div class="card-body">
-      <form method="POST" enctype="multipart/form-data" class="row g-2"><?= csrf_field() ?><input type="hidden" name="act" value="ad_save"><input type="hidden" name="id" value="<?= $mEdit ?>">
-        <div class="col-md-6"><label class="form-label small mb-1"><?= t('mon_ad_title') ?> *</label><input name="title" class="form-control form-control-sm" maxlength="80" required value="<?= $mV('title') ?>"></div>
-        <div class="col-md-3"><label class="form-label small mb-1"><?= t('mon_ad_advertiser') ?></label><input name="advertiser" class="form-control form-control-sm" maxlength="80" value="<?= $mV('advertiser') ?>"></div>
-        <div class="col-md-3"><label class="form-label small mb-1"><?= t('phone') ?></label><input name="phone" class="form-control form-control-sm" maxlength="20" value="<?= $mV('phone') ?>"></div>
-        <div class="col-12"><label class="form-label small mb-1"><?= t('mon_ad_text') ?> <span class="text-secondary">(<?= t('mon_ad_sw') ?>)</span></label><input name="text" class="form-control form-control-sm" maxlength="160" value="<?= $mV('text') ?>"></div>
-        <div class="col-md-6"><label class="form-label small mb-1"><?= t('mon_ad_image') ?><?= $mEdit ? '' : ' *' ?></label><input type="file" name="image" accept="image/png,image/jpeg,image/webp,image/gif" class="form-control form-control-sm"><div class="form-text"><?= t('mon_ad_image_h') ?></div></div>
-        <div class="col-md-6"><label class="form-label small mb-1"><?= t('mon_ad_link') ?></label><input name="link_url" class="form-control form-control-sm" placeholder="https://" value="<?= $mV('link_url') ?>"></div>
-        <div class="col-md-6"><label class="form-label small mb-1"><?= t('mon_ad_video') ?></label><input name="video_url" class="form-control form-control-sm" placeholder="https://…/ad.mp4" value="<?= $mV('video_url') ?>"><div class="form-text"><?= t('mon_ad_video_h') ?></div></div>
-        <div class="col-md-3"><label class="form-label small mb-1"><?= t('mon_ad_reward') ?></label><input type="number" min="0" max="240" name="reward_minutes" class="form-control form-control-sm" value="<?= $mV('reward_minutes', '0') ?>"></div>
-        <div class="col-md-3"><label class="form-label small mb-1"><?= t('mon_ad_seconds') ?></label><input type="number" min="5" max="60" name="watch_seconds" class="form-control form-control-sm" value="<?= $mV('watch_seconds', '15') ?>"></div>
-        <div class="col-md-3"><label class="form-label small mb-1"><?= t('mon_ad_cpm') ?></label><input type="number" min="0" step="0.01" name="cpm" class="form-control form-control-sm" value="<?= $mV('cpm', '2000') ?>"></div>
-        <div class="col-md-3"><label class="form-label small mb-1"><?= t('mon_ad_cpw') ?></label><input type="number" min="0" step="0.01" name="cpw" class="form-control form-control-sm" value="<?= $mV('cpw', '50') ?>"></div>
-        <div class="col-md-3"><label class="form-label small mb-1"><?= t('mon_ad_budget') ?> *</label><input type="number" min="0" name="budget" class="form-control form-control-sm" required value="<?= $mV('budget', '100000') ?>"></div>
-        <div class="col-md-3"><label class="form-label small mb-1"><?= t('mon_ad_paid') ?></label><input type="number" min="0" name="paid" class="form-control form-control-sm" value="<?= $mV('paid', '0') ?>"></div>
-        <div class="col-md-3"><label class="form-label small mb-1"><?= t('mon_ad_from') ?></label><input type="date" name="starts_at" class="form-control form-control-sm" value="<?= $mV('starts_at') ?>"></div>
-        <div class="col-md-3"><label class="form-label small mb-1"><?= t('mon_ad_to') ?></label><input type="date" name="ends_at" class="form-control form-control-sm" value="<?= $mV('ends_at') ?>"></div>
-        <div class="col-md-3"><label class="form-label small mb-1"><?= t('status') ?></label><select name="status" class="form-select form-select-sm"><?php foreach (['active', 'paused', 'ended'] as $as): ?><option value="<?= $as ?>" <?= ($mAdEdit['status'] ?? 'active') === $as ? 'selected' : '' ?>><?= t('mon_st_' . $as) ?></option><?php endforeach; ?></select></div>
-        <div class="col-md-9"><label class="form-label small mb-1"><?= t('mon_ad_sellers') ?></label><select name="sellers_sel[]" multiple class="form-select form-select-sm" size="4"><?php $selS = array_filter(explode(',', (string)($mAdEdit['sellers'] ?? ''))); foreach ($mSellers as $ms): ?><option value="<?= (int)$ms['id'] ?>" <?= in_array((string)$ms['id'], $selS, true) ? 'selected' : '' ?>><?= h($ms['username']) ?></option><?php endforeach; ?></select><div class="form-text"><?= t('mon_ad_sellers_h') ?></div></div>
-        <div class="col-12"><button class="btn btn-primary btn-sm"><i class="fa-solid fa-floppy-disk me-1"></i><?= t('save') ?></button> <a class="btn btn-sm btn-outline-secondary" href="?page=monetize#ads"><?= t('cancel') ?></a></div>
-      </form>
-    </div></div>
-    <?php endif; ?>
-
-    <div class="card"><div class="card-header"><i class="fa-solid fa-receipt me-2"></i><?= t('mon_purchases') ?></div><div class="card-body p-0">
-      <?php if (!$mD['purchases']): ?><p class="p-3 mb-0 small text-secondary"><?= t('none') ?></p><?php else: ?>
-      <div class="table-responsive"><table class="table table-sm mb-0 align-middle small"><thead><tr><th class="ps-3"><?= t('date') ?></th><th><?= t('seller') ?></th><th><?= t('bill_item') ?></th><th><?= t('amount') ?></th><th><?= t('bill_via') ?></th><th class="pe-3"><?= t('bill_period') ?></th></tr></thead><tbody>
-      <?php foreach ($mD['purchases'] as $bh): ?><tr><td class="ps-3"><?= h(date('d M H:i', strtotime((string)$bh['created_at']))) ?></td><td><?= h((string)$bh['username']) ?></td><td><?= h(Billing::label($bh)) ?></td><td><?= h(money($bh['amount'])) ?></td>
-        <td><span class="badge text-bg-<?= $bh['status'] === 'paid' ? 'success' : 'warning' ?>"><?= h($bh['status'] === 'paid' ? t('bill_via_' . $bh['paid_via']) : t('bill_pending')) ?></span></td>
-        <td class="pe-3"><?= $bh['starts_at'] ? h(date('d M', strtotime((string)$bh['starts_at'])) . ' → ' . date('d M Y', strtotime((string)$bh['ends_at']))) : '—' ?></td></tr><?php endforeach; ?>
-      </tbody></table></div><?php endif; ?>
-    </div></div>
     <?php break;
 case 'mikrotik':   // v9.14 / v9.16 — the seller's choice (MikroTik or not) + EVERY access point with its OWN MikroTik (seller: own · admin: everybody)
     $auth->requireSeller();

@@ -81,7 +81,7 @@
  *  • v1.13 — the same modern page loader as the dashboard (index.php v9.4+), shown while a page opens or a form is sent.
  * ============================================================================
  */
-define('SKY_ADMIN_PANEL', '1.19');   // v1.19 — Firebase push settings (index.php v9.22) · v1.18 — withdrawal fees set by the administrator (index.php v9.21) · v1.16 — staff roles (index.php v9.15)
+define('SKY_ADMIN_PANEL', '1.21');   // v1.21 — TV devices page + TV / Happy New Year switches in Settings (index.php v9.24) · v1.20 — Load balance page (Sonic Pesa top-up) · v1.19 — Firebase push settings (index.php v9.22) · v1.18 — withdrawal fees set by the administrator (index.php v9.21) · v1.16 — staff roles (index.php v9.15)
 
 $__idx = __DIR__ . '/index.php';
 if (!is_file($__idx) || strpos((string)file_get_contents($__idx), "defined('SKY_ADMIN_PANEL')") === false) {
@@ -400,14 +400,42 @@ function a_pagePerm(string $p): ?string {
     $m = ['dashboard' => null, 'search' => null, 'profile' => null, 'users' => 'sellers', 'user' => 'sellers', 'sellers' => 'sellers', 'clients' => 'payments', 'client' => 'payments',
           'routers' => 'routers', 'sessions' => 'vouchers', 'visitors' => 'reports', 'blocked' => 'vouchers', 'outages' => 'routers', 'controllers' => 'settings', 'ruijie' => 'settings',
           'models' => 'routers', 'packages' => 'vouchers', 'vouchers' => 'vouchers', 'orders' => 'payments', 'order' => 'payments', 'earnings' => 'platform_earnings',
-          'transactions' => 'payments', 'withdrawals' => 'payments', 'commissions' => 'commissions', 'notifications' => 'messaging', 'logs' => 'settings',
+          'transactions' => 'payments', 'withdrawals' => 'payments', 'loadbalance' => 'payments', 'tv' => 'vouchers', 'commissions' => 'commissions', 'notifications' => 'messaging', 'logs' => 'settings',
           'settings' => 'settings', 'privacy' => 'settings', 'system' => 'settings'];
     return array_key_exists($p, $m) ? $m[$p] : 'settings';
+}
+// ---------------- v1.20 — LOAD BALANCE: the administrator pays money INTO the Sonic Pesa account (USSD push) so sellers' withdrawals can be paid ----------------
+function a_lbSchema(): void {
+    static $d = false; if ($d) return; $d = true;
+    try { db()->query("CREATE TABLE IF NOT EXISTS hs_balance_loads (
+        id INT AUTO_INCREMENT PRIMARY KEY, admin_id INT NOT NULL, amount DECIMAL(15,2) NOT NULL, phone VARCHAR(20) NOT NULL, order_ref VARCHAR(40) NOT NULL,
+        gateway_ref VARCHAR(100) NULL, status ENUM('pending','paid','failed') NOT NULL DEFAULT 'pending', sp_state VARCHAR(30) NULL, sp_transid VARCHAR(100) NULL,
+        note VARCHAR(500) NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, paid_at DATETIME NULL, checked_at DATETIME NULL, check_count INT DEFAULT 0,
+        UNIQUE KEY uq_lb_ref (order_ref), KEY idx_lb_status (status)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); }
+    catch (Throwable $e) { error_log('load balance schema: ' . $e->getMessage()); }
+}
+/** Ask Sonic Pesa about one load: paid → status paid, cancelled/failed → failed, otherwise still pending. Returns the new status. */
+function a_lbCheck(array $l): string {
+    if ($l['status'] !== 'pending' || (string)$l['gateway_ref'] === '' || !Payments::sonicConfigured()) return (string)$l['status'];
+    [$http, $err, $d, $res] = Payments::sonicPost(sonicStatusEndpoint(), ['order_id' => (string)$l['gateway_ref']], 15);
+    run("UPDATE hs_balance_loads SET checked_at=NOW(), check_count=check_count+1 WHERE id=?", 'i', (int)$l['id']);
+    if ($err !== '' || $http < 200 || $http >= 300 || !$d) return 'pending';
+    $paid = Payments::paidState($d); $raw = Payments::rawState($d); $tx = Payments::txIdOf($d);
+    if ($paid === true) {
+        $amt = $d['transaction']['amount'] ?? ($d['data']['amount'] ?? ($d['amount'] ?? null));
+        $less = is_numeric($amt) && (float)$amt > 0 && (float)$amt + 0.5 < (float)$l['amount'];   // Sonic Pesa received less than requested: book what it received
+        if ($less) run("UPDATE hs_balance_loads SET amount=?, note=? WHERE id=?", 'dsi', (float)$amt, 'Requested ' . (int)$l['amount'] . ' — Sonic Pesa received ' . (int)$amt, (int)$l['id']);
+        run("UPDATE hs_balance_loads SET status='paid', paid_at=NOW(), sp_state=?, sp_transid=? WHERE id=? AND status='pending'", 'ssi', $raw, $tx !== '' ? $tx : null, (int)$l['id']);
+        return 'paid';
+    }
+    if ($paid === false) { run("UPDATE hs_balance_loads SET status='failed', sp_state=? WHERE id=? AND status='pending'", 'si', $raw, (int)$l['id']); return 'failed'; }
+    run("UPDATE hs_balance_loads SET sp_state=? WHERE id=?", 'si', $raw, (int)$l['id']);
+    return 'pending';
 }
 /** admin.php action → permission (null = own account). */
 function a_actPerm(string $a): ?string {
     if (in_array($a, ['me_save', 'me_password', 'login', 'restore'], true)) return null;
-    $m = ['user_balance' => 'payments', 'order_op' => 'payments', 'orders_recheck_all' => 'payments', 'wd_op' => 'payments', 'wd_reconcile' => 'payments',
+    $m = ['user_balance' => 'payments', 'order_op' => 'payments', 'orders_recheck_all' => 'payments', 'wd_op' => 'payments', 'wd_reconcile' => 'payments', 'lb_start' => 'payments', 'tv_add' => 'vouchers', 'tv_remove' => 'vouchers', 'lb_check' => 'payments',
           'ctrl_delete' => 'settings', 'outage_close' => 'routers', 'preauth_all' => 'routers', 'routers_sync' => 'routers'];
     if (isset($m[$a])) return $m[$a];
     foreach (['user_' => 'sellers', 'block_' => 'vouchers', 'client_' => 'vouchers', 'session_' => 'vouchers', 'package_' => 'vouchers', 'voucher_' => 'vouchers',
@@ -977,6 +1005,40 @@ if ($isPostA && $isAdm) {
         a_log('wd_reconcile', $n . ' updated');
         a_back('success', 'Payout status checked with Sonic Pesa (' . (int)$n . ' updated).');
 
+    // ---------------- LOAD BALANCE (Sonic Pesa top-up) ----------------
+    // ---------------- TV DEVICES (index.php v9.24) ----------------
+    case 'tv_add':
+        if (!class_exists('Tv')) a_back('danger', 'TV connection needs index.php v9.24 or newer.', '?p=tv');
+        $tvR = Tv::link(0, a_in('code', 20), a_in('mac', 20), a_in('name', 40), 'admin', !empty($P['move']), (int)($_SESSION['user_id'] ?? 0));
+        a_log('tv_add', a_in('code', 20) . ' → ' . a_in('mac', 20));
+        a_back($tvR['ok'] ? 'success' : 'danger', h($tvR['msg']) . (!empty($tvR['need_move']) ? ' Tick “Move the voucher to the TV” and save again.' : ''), '?p=tv');
+    case 'tv_remove':
+        if (!class_exists('Tv')) a_back('danger', 'TV connection needs index.php v9.24 or newer.', '?p=tv');
+        $tvOk = Tv::remove((int)($P['id'] ?? 0), 0, (int)($_SESSION['user_id'] ?? 0));
+        a_back($tvOk ? 'success' : 'danger', $tvOk ? 'TV removed — it is logged out and the voucher forgets it.' : 'Not found.', '?p=tv');
+
+    case 'lb_start':
+        a_lbSchema();
+        if (!Payments::sonicConfigured()) a_back('danger', 'Sonic Pesa is not set up — save the API key in Settings first.', '?p=loadbalance');
+        $lbPhone = normalizePhone(a_in('phone', 20)); $lbAmt = (int)($P['amount'] ?? 0);
+        if (!preg_match('/^0[67]\d{8}$/', $lbPhone)) a_back('danger', 'Enter the mobile-money number that will pay (07XXXXXXXX / 06XXXXXXXX).', '?p=loadbalance');
+        if ($lbAmt < 1000 || $lbAmt > 20000000) a_back('danger', 'Amount must be between 1,000 and 20,000,000.', '?p=loadbalance');
+        if ((int)a_val("SELECT COUNT(*) FROM hs_balance_loads WHERE status='pending' AND created_at > DATE_SUB(NOW(), INTERVAL 10 MINUTE)") >= 3)
+            a_back('danger', 'Three loads are still waiting for the PIN — finish or wait 10 minutes.', '?p=loadbalance');
+        $lbRef = 'LB' . date('ymdHis') . random_int(10, 99);
+        $lbGw = Payments::collect($lbRef, (float)$lbAmt, $lbPhone, 'Sonic Pesa balance load', 0, 0);
+        if (empty($lbGw['success'])) { a_log('lb_start', 'refused ' . $lbAmt . ' ' . substr((string)($lbGw['raw'] ?? ''), 0, 200)); a_back('danger', 'Sonic Pesa refused the request: ' . h(substr((string)($lbGw['raw'] ?? ''), 0, 300)), '?p=loadbalance'); }
+        q("INSERT INTO hs_balance_loads (admin_id, amount, phone, order_ref, gateway_ref) VALUES (?,?,?,?,?)", 'idsss', (int)($_SESSION['user_id'] ?? 0), $lbAmt, $lbPhone, $lbRef, (string)($lbGw['gateway_ref'] ?? ''));
+        a_log('lb_start', $lbRef . ' ' . $lbAmt . ' ' . $lbPhone);
+        a_back('success', 'A USSD request for ' . money($lbAmt) . ' was sent to ' . h($lbPhone) . ' — enter the mobile-money PIN on that phone, then press “Check”.', '?p=loadbalance');
+
+    case 'lb_check':
+        a_lbSchema();
+        $lbId = (int)($P['id'] ?? 0); $lbN = 0; $lbPaid = 0;
+        foreach (a_rows("SELECT * FROM hs_balance_loads WHERE status='pending'" . ($lbId ? ' AND id=' . $lbId : '') . " ORDER BY id DESC LIMIT 10") as $l) { $lbN++; if (a_lbCheck($l) === 'paid') $lbPaid++; }
+        a_log('lb_check', $lbN . ' checked, ' . $lbPaid . ' paid');
+        a_back($lbPaid ? 'success' : 'info', $lbN === 0 ? 'No load is waiting.' : ($lbPaid ? $lbPaid . ' load(s) confirmed by Sonic Pesa.' : 'Still waiting for the PIN (or Sonic Pesa has not confirmed yet).'), '?p=loadbalance');
+
     // ---------------- NOTIFICATIONS ----------------
     case 'notif_broadcast':
         $tt = a_in('title', 200); $mm = a_in('message', 2000); $to = (string)($P['to'] ?? 'sellers');
@@ -1027,6 +1089,14 @@ if ($isPostA && $isAdm) {
         setSetting('sales_contact_phone', normalizePhone(a_in('sales_contact_phone', 20)));
         setSetting('allow_registration', !empty($P['allow_registration']) ? '1' : '0');
         setSetting('ssid_lock_enabled', !empty($P['ssid_lock_enabled']) ? '1' : '0');   // v1.3: pay per WiFi name (SSID)
+        if (class_exists('Tv')) {   // v1.21 — TV connection + Happy New Year pop-up (index.php v9.24)
+            $tvWas = Tv::on();
+            setSetting('tv_enabled', !empty($P['tv_enabled']) ? '1' : '0');
+            if ($tvWas !== Tv::on()) Tv::mikrotikRefresh();
+            setSetting('ny_popup_on', !empty($P['ny_popup_on']) ? '1' : '0');
+            setSetting('ny_popup_year', (string)max(2027, min(2100, (int)($P['ny_popup_year'] ?? 2027))));
+            setSetting('ny_popup_msg', substr(trim(strip_tags((string)($P['ny_popup_msg'] ?? ''))), 0, 300));
+        }
         if (($sn = a_in('site_name', 100)) !== '') setSetting('site_name', $sn);
         $note = '';
         $raw = a_in('omada_portal_auth_url', 255);
@@ -1674,8 +1744,8 @@ $NAV = [
     'People' => [['users', 'users', 'All users'], ['sellers', 'store', 'Sellers'], ['clients', 'mobile-screen', 'Clients']],
     'Network' => [['routers', 'wifi', 'Access points'], ['sessions', 'signal', 'Live sessions', $navCnt['live'], 'success'], ['visitors', 'users-viewfinder', 'Portal visitors'], ['blocked', 'ban', 'Blocked devices'], ['outages', 'plug-circle-exclamation', 'Access point outages', $navCnt['out_open'], 'danger'],
         ['controllers', 'cloud', 'Omada controllers'], ['ruijie', 'satellite-dish', 'Ruijie Cloud'], ['models', 'tower-broadcast', 'Access point models']],   // v1.4
-    'Sales' => [['packages', 'box', 'Packages'], ['vouchers', 'ticket', 'Vouchers'], ['orders', 'mobile-retro', 'Portal payments', $navCnt['orders'], 'warning']],
-    'Finance' => [['earnings', 'sack-dollar', 'Platform earnings'], ['transactions', 'receipt', 'Transactions'], ['withdrawals', 'money-bill-transfer', 'Withdrawals', $navCnt['wd'], 'danger'], ['commissions', 'ticket', 'Voucher commission', $navCnt['cm_over'], 'danger']],   // v1.5
+    'Sales' => [['packages', 'box', 'Packages'], ['vouchers', 'ticket', 'Vouchers'], ['orders', 'mobile-retro', 'Portal payments', $navCnt['orders'], 'warning'], ['tv', 'tv', 'TV devices']],
+    'Finance' => [['earnings', 'sack-dollar', 'Platform earnings'], ['transactions', 'receipt', 'Transactions'], ['withdrawals', 'money-bill-transfer', 'Withdrawals', $navCnt['wd'], 'danger'], ['loadbalance', 'wallet', 'Load balance'], ['commissions', 'ticket', 'Voucher commission', $navCnt['cm_over'], 'danger']],   // v1.5
     'Communication' => [['notifications', 'bullhorn', 'Notifications']],
     'System' => [['logs', 'list-check', 'Logs'], ['settings', 'sliders', 'Settings'], ['privacy', 'user-shield', 'Privacy policy'], ['system', 'server', 'System & backup'], ['profile', 'user-shield', 'My account']],
 ];
@@ -3173,6 +3243,83 @@ case 'transactions':
     <?php break;
 
 // ------------------------------------------------------------ WITHDRAWALS
+case 'tv':   // v1.21 — TV devices (index.php v9.24)
+    if (!class_exists('Tv')) { echo '<div class="alert alert-warning">TV connection needs index.php v9.24 or newer.</div>'; break; }
+    $tvRows = Tv::rows(0, 500);
+    ?>
+    <?php if (!Tv::on()): ?><div class="alert alert-warning small">TV connection is switched off — turn it on in <a href="<?= h(a_url(['p' => 'settings'])) ?>">Settings</a>.</div><?php endif; ?>
+    <div class="row g-3">
+      <div class="col-lg-5"><div class="card"><div class="card-header"><i class="fa-solid fa-tv me-2"></i>Link a TV to a voucher</div><div class="card-body">
+        <?= a_form('tv_add', [], '', 'row g-2') ?>
+          <div class="col-12"><label class="form-label small">TV MAC address</label><input name="mac" class="form-control mono" placeholder="AA:BB:CC:DD:EE:FF" required maxlength="17"></div>
+          <div class="col-7"><label class="form-label small">Voucher code</label><input name="code" class="form-control mono" required maxlength="20"></div>
+          <div class="col-5"><label class="form-label small">Name</label><input name="name" class="form-control" maxlength="40" placeholder="Bar TV"></div>
+          <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="move" value="1" id="tvMv"><label class="form-check-label small" for="tvMv">Move the voucher to the TV (log out its other device)</label></div></div>
+          <div class="col-12"><button class="btn btn-primary btn-sm">Link TV</button></div>
+        </form></div></div></div>
+      <div class="col-lg-7"><div class="card"><div class="card-header"><i class="fa-solid fa-circle-info me-2"></i>TV login on the access points</div><div class="card-body small">
+        <?php foreach (Tv::help() as [$hT, $hX]): ?><div class="mb-2"><b><?= h($hT) ?>:</b> <?= h($hX) ?></div><?php endforeach; ?>
+      </div></div></div>
+      <div class="col-12"><div class="card"><div class="card-header">TV devices (<?= count($tvRows) ?>)</div>
+        <div class="table-responsive"><table class="table table-sm table-hover mb-0"><thead><tr><th class="ps-3">TV</th><th>Voucher</th><th>Seller</th><th>State</th><th>Last login</th><th></th></tr></thead><tbody>
+        <?php foreach ($tvRows as $r): ?>
+          <tr><td class="ps-3"><b><?= h($r['name'] ?: 'TV') ?></b><div class="mono small mut"><?= h(dashMac((string)$r['mac'])) ?></div></td>
+            <td class="mono"><?= h($r['code']) ?><div class="small mut" style="font-family:inherit"><?= h((string)($r['package_name'] ?? '')) ?> • <?= h($r['source']) ?></div></td>
+            <td class="small"><?= h((string)($r['seller'] ?? '')) ?></td>
+            <td><?= (int)$r['online'] > 0 ? '<span class="badge text-bg-success">online</span>' : '<span class="badge text-bg-secondary">offline</span>' ?> <?= a_badge((string)$r['v_status']) ?></td>
+            <td class="small mut text-nowrap"><?= $r['last_login_at'] ? a_dt($r['last_login_at']) . ' (' . (int)$r['logins'] . '×)' : '—' ?></td>
+            <td class="text-end pe-3"><?= a_btn('tv_remove', ['id' => (int)$r['id']], '<i class="fa-solid fa-trash"></i>', 'btn-outline-danger', 'Remove this TV? It is logged out.') ?></td></tr>
+        <?php endforeach; if (!$tvRows): ?><tr><td colspan="6" class="p-4 text-center mut">No TV linked yet.</td></tr><?php endif; ?>
+        </tbody></table></div></div></div>
+    </div>
+    <?php
+    break;
+
+case 'loadbalance':
+    a_lbSchema();
+    foreach (a_rows("SELECT * FROM hs_balance_loads WHERE status='pending' AND created_at > DATE_SUB(NOW(), INTERVAL 2 DAY) ORDER BY id DESC LIMIT 5") as $lbp) a_lbCheck($lbp);   // pending loads are confirmed whenever this page opens
+    $lbTot = a_row("SELECT COALESCE(SUM(CASE WHEN status='paid' THEN amount END),0) paid, COALESCE(SUM(CASE WHEN status='paid' AND DATE(paid_at)=CURDATE() THEN amount END),0) today,
+                           COALESCE(SUM(CASE WHEN status='pending' THEN amount END),0) waiting FROM hs_balance_loads") ?: ['paid' => 0, 'today' => 0, 'waiting' => 0];
+    // what the payouts to sellers take out of Sonic Pesa: the net paid to the seller + Sonic Pesa's own fee (= the amount sent to Sonic Pesa)
+    $lbOut = a_row("SELECT COALESCE(SUM(CASE WHEN status IN ('processing','completed') THEN net_amount+sonic_pesa_fee END),0) sent,
+                           COALESCE(SUM(CASE WHEN status IN ('pending','processing') THEN net_amount+sonic_pesa_fee END),0) open_amt,
+                           COALESCE(SUM(CASE WHEN status='pending' THEN 1 END),0) n_pending
+                    FROM withdrawals") ?: ['sent' => 0, 'open_amt' => 0, 'n_pending' => 0];
+    $lbList = a_rows("SELECT l.*, u.username FROM hs_balance_loads l LEFT JOIN users u ON u.id=l.admin_id ORDER BY l.id DESC LIMIT 30");
+    $lbMe = a_row("SELECT phone FROM users WHERE id=?", 'i', (int)($_SESSION['user_id'] ?? 0));
+    $lbSuggest = max(0, (int)ceil((float)$lbOut['open_amt'] / 1000) * 1000);
+    ?>
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-lg-3"><div class="card stat"><div class="k">Loaded by you (all time)</div><div class="v text-success"><?= money($lbTot['paid']) ?></div><div class="s">today <?= money($lbTot['today']) ?></div></div></div>
+      <div class="col-6 col-lg-3"><div class="card stat"><div class="k">Waiting for the PIN</div><div class="v text-warning"><?= money($lbTot['waiting']) ?></div><div class="s">not confirmed yet</div></div></div>
+      <div class="col-6 col-lg-3"><div class="card stat"><div class="k">Sellers waiting to be paid</div><div class="v text-danger"><?= money($lbOut['open_amt']) ?></div><div class="s"><?= (int)$lbOut['n_pending'] ?> new request(s) • pending + processing</div></div></div>
+      <div class="col-6 col-lg-3"><div class="card stat"><div class="k">Paid out to sellers so far</div><div class="v"><?= money($lbOut['sent']) ?></div><div class="s">sent to Sonic Pesa (processing + completed)</div></div></div>
+    </div>
+    <div class="row g-3">
+      <div class="col-lg-5"><div class="card"><div class="card-header"><i class="fa-solid fa-wallet me-2"></i>Load the Sonic Pesa account</div><div class="card-body">
+        <div class="small mut mb-3">Withdrawals of sellers are paid <b>from your Sonic Pesa account</b>. When it runs low, pay money into it here: Sonic Pesa sends a USSD request to the mobile-money number below — enter your PIN and the amount is added to the Sonic Pesa balance (the same way a customer pays). Check the real balance in your Sonic Pesa dashboard.</div>
+        <?php if (!Payments::sonicConfigured()): ?><div class="alert alert-danger small">Sonic Pesa is not set up — <a href="<?= h(a_url(['p' => 'settings'])) ?>">save the API key in Settings</a>.</div><?php endif; ?>
+        <?= a_form('lb_start', [], 'Send a USSD payment request for this amount now?', 'row g-2') ?>
+          <div class="col-12"><label class="form-label small">Amount to load (<?= h(CURRENCY) ?>)</label><input name="amount" type="number" min="1000" max="20000000" step="1000" class="form-control" value="<?= $lbSuggest >= 1000 ? $lbSuggest : '' ?>" placeholder="e.g. 500000" required>
+            <?php if ($lbSuggest >= 1000): ?><div class="form-text">Suggested: what the sellers are waiting for (<?= money($lbOut['open_amt']) ?>).</div><?php endif; ?></div>
+          <div class="col-12"><label class="form-label small">Pay from this mobile-money number</label><input name="phone" class="form-control mono" value="<?= h($lbMe['phone'] ?? '') ?>" placeholder="07XXXXXXXX" required></div>
+          <div class="col-12"><button class="btn btn-primary"<?= Payments::sonicConfigured() ? '' : ' disabled' ?>><i class="fa-solid fa-mobile-screen-button me-1"></i>Send USSD request</button></div>
+        </form>
+      </div></div></div>
+      <div class="col-lg-7"><div class="card"><div class="card-header d-flex align-items-center"><span><i class="fa-solid fa-clock-rotate-left me-2"></i>Loads</span>
+        <span class="ms-auto"><?= a_btn('lb_check', [], '<i class="fa-solid fa-rotate me-1"></i>Check', 'btn-outline-primary') ?></span></div>
+        <div class="table-responsive"><table class="table table-sm table-hover mb-0"><thead><tr><th class="ps-3">Ref</th><th>Amount</th><th>Paid from</th><th>Status</th><th>When</th></tr></thead><tbody>
+        <?php foreach ($lbList as $l): ?>
+          <tr><td class="ps-3 mono small"><?= h($l['order_ref']) ?><?= $l['sp_transid'] ? '<div class="mut">' . h($l['sp_transid']) . '</div>' : '' ?></td><td><b><?= money($l['amount']) ?></b><?= $l['note'] ? '<div class="small text-danger">' . h($l['note']) . '</div>' : '' ?></td>
+            <td class="small mono"><?= h($l['phone']) ?><div class="mut" style="font-family:inherit"><?= h($l['username'] ?? '') ?></div></td>
+            <td><?= a_badge($l['status']) ?><?php if ($l['status'] === 'pending'): ?><div class="mt-1"><?= a_btn('lb_check', ['id' => (int)$l['id']], 'Check', 'btn-outline-secondary py-0') ?></div><?php endif; ?></td>
+            <td class="small mut text-nowrap"><?= a_dt($l['created_at']) ?><?= $l['paid_at'] ? '<div>paid ' . a_dt($l['paid_at']) . '</div>' : '' ?></td></tr>
+        <?php endforeach; if (!$lbList): ?><tr><td colspan="5" class="p-4 text-center mut">No load yet.</td></tr><?php endif; ?>
+        </tbody></table></div></div></div>
+    </div>
+    <?php
+    break;
+
 case 'withdrawals':
     $ws = a_str('status', 12); $sl = a_int('seller');
     $w = ['1=1']; $tp = ''; $pa = [];
@@ -3416,6 +3563,14 @@ case 'settings':
           <div class="col-md-4"><label class="form-label small">Minimum withdrawal (<?= h(CURRENCY) ?>)</label><input name="min_withdrawal" type="number" min="0" class="form-control form-control-sm" value="<?= h(getSetting('min_withdrawal', '5000')) ?>"></div>
           <div class="col-md-4"><label class="form-label small">Voucher code length</label><input name="voucher_length" type="number" min="6" max="12" class="form-control form-control-sm" value="<?= h(getSetting('voucher_length', '8')) ?>"></div>
           <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="allow_registration" value="1" id="areg" <?= getSetting('allow_registration', '1') === '1' ? 'checked' : '' ?>><label class="form-check-label small" for="areg">Allow new sellers to register on the website</label></div></div>
+          <?php if (class_exists('Tv')): ?>
+          <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="tv_enabled" value="1" id="atv" <?= Tv::on() ? 'checked' : '' ?>><label class="form-check-label small" for="atv"><i class="fa-solid fa-tv me-1"></i>TV connection — smart TVs and devices without a browser log in by their MAC address (<a href="<?= h(a_url(['p' => 'tv'])) ?>">TV devices</a>)</label></div></div>
+          <div class="col-12"><div class="p-2 rounded-3" style="border:1px dashed rgba(250,204,21,.6);background:rgba(250,204,21,.06)">
+            <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="ny_popup_on" value="1" id="anyp" <?= NewYear::on() ? 'checked' : '' ?>><label class="form-check-label small fw-semibold" for="anyp">🎆 Happy New Year pop-up on the captive portal</label></div>
+            <div class="row g-2 mt-1"><div class="col-3"><label class="form-label small">Year</label><input name="ny_popup_year" type="number" min="2027" max="2100" class="form-control form-control-sm" value="<?= (int)NewYear::year() ?>"></div>
+              <div class="col-9"><label class="form-label small">Message (empty = default Swahili greeting)</label><input name="ny_popup_msg" maxlength="300" class="form-control form-control-sm" value="<?= h(NewYear::message()) ?>"></div></div>
+          </div></div>
+          <?php endif; ?>
           <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="ssid_lock_enabled" value="1" id="assid" <?= ssidLockOn() ? 'checked' : '' ?>><label class="form-check-label small" for="assid">Pay per WiFi name (SSID)</label></div>
             <div class="form-text">A customer who paid (or used a voucher) on one WiFi name must pay again when switching to another WiFi name of the same seller.</div></div>
           <div class="col-12"><label class="form-label small">Omada browserauth URL (captive portal login, HTTPS)</label><input name="omada_portal_auth_url" class="form-control form-control-sm mono" value="<?= h(getSetting('omada_portal_auth_url')) ?>" placeholder="<?= h((string)OMADA_PORTAL_AUTH_URL) ?>">

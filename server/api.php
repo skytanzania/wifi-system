@@ -19,6 +19,7 @@
  *  v1.8.1 (index.php v9.17): REAL-TIME WiFi Guard — guard → interval (seconds between checks), now, tick_at, watching[] (phones NOT logged in right now:
  *        mac, router, ssid, ip, bytes, portal, limit_kb, pct), cfg.realtime/every_sec/sens/portal_kb/noportal_kb/rate_kb/grace/first_block/mikrotik;
  *        POST action guard_settings + {guard_realtime, guard_every_sec, guard_sens: instant|balanced|relaxed, guard_mikrotik} (admin).
+ *  v1.10.0 (index.php v9.24): GET tv (TV devices: items[], enabled, help[][title,text]) + actions tv_add {mac, code, name?, move?}, tv_remove {id}.
  *  v1.9.0 (index.php v9.22): push notifications with Firebase — GET push/config (public Firebase values for the app), POST push/register {token,platform,device},
  *        POST push/unregister {token}. Every notification is also sent to the user's phones (FCM HTTP v1); sign-out removes the phone.
  *  v1.8.4 (index.php v9.21): withdraw rules follow the administrator's withdrawal fees (default: Sonic Pesa 6 % only, platform fee 0 %).
@@ -77,7 +78,7 @@
  *  Optional in config.local.php:  define('SKY_API_TOKEN_DAYS', '90');   define('SKY_API_CORS', '*');
  * ============================================================================
  */
-define('SKY_API', '1.9.0');   // 1.7.0 — staff roles: super admin · admin · moderator · agent (index.php v9.15)
+define('SKY_API', '1.10.0');   // 1.7.0 — staff roles: super admin · admin · moderator · agent (index.php v9.15)
 
 // ---------- CORS (a web build of the app may call the API from another origin; tokens are never cookies) ----------
 $__apiOrigin = defined('SKY_API_CORS') ? (string)SKY_API_CORS : '*';
@@ -167,7 +168,7 @@ final class SkyApi
         'profile', 'password', 'prefs', 'notif_read_all', 'portal_announce', 'privacy_accept', 'insights_goal',
         'commission_pay', 'commission_pay_now', 'commission_pay_balance', 'sms_buy', 'sms_send', 'sms_auto_save', 'omada_sync', 'voucher_speed',
         'goal_save', 'abuse_ban', 'ssid_req_cancel', 'vm_do', 'portal_theme_save', 'netmon_run', 'devkey_revoke',
-        'guard_scan', 'guard_block', 'guard_unblock', 'guard_settings', 'free2_save', 'mt_gateway', 'mt_bulk', 'mt_default', 'mt_opts_save', 'mt_relogin', 'mt_mode', 'mt_split', 'mt_api_save', 'mt_api_test', 'mt_kick', 'mt_reboot', 'mt_apply', 'mt_sync_update'];   // v1.6.0 — MikroTik   // v1.4.0 — WiFi Guard   // v1.3.0 — native app pages   // v1.1: + Omada sync, speed per user
+        'guard_scan', 'guard_block', 'guard_unblock', 'guard_settings', 'free2_save', 'tv_add', 'tv_remove', 'mt_gateway', 'mt_bulk', 'mt_default', 'mt_opts_save', 'mt_relogin', 'mt_mode', 'mt_split', 'mt_api_save', 'mt_api_test', 'mt_kick', 'mt_reboot', 'mt_apply', 'mt_sync_update'];   // v1.6.0 — MikroTik   // v1.4.0 — WiFi Guard   // v1.3.0 — native app pages   // v1.1: + Omada sync, speed per user
     /** Live data requests of the website (index.php ?ajax=…) the app may use. */
     const AJAX = ['live', 'live_badges', 'live_metrics', 'notif_read', 'sms_buy_status', 'commission_status', 'chat_count', 'chat_poll', 'chat_send',
         'chat_delete', 'chat_inbox', 'prov_step', 'visitors_live', 'simulate'];
@@ -299,6 +300,7 @@ final class SkyApi
             'abuse'                  => ['GET', 'seller', fn() => self::abuse(), false],
             'guard'                  => ['GET', 'seller', fn() => self::guard(), false],   // v1.4.0 — WiFi Guard
             'free2'                  => ['GET', 'seller', fn() => self::free2(), false],   // v1.5.0 — DAKIKA 2 ZA BURE
+            'tv'                     => ['GET', 'seller', fn() => self::tv(), false],      // 1.10 — TV devices (actions tv_add, tv_remove)
             // ----- v1.6.0 — MikroTik gateway for any access point -----
             'mikrotik'               => ['GET', 'seller', fn() => self::mikrotik(), false],
             'mikrotik/script'        => ['GET', 'seller', fn() => self::mikrotikScript(), false],
@@ -992,6 +994,12 @@ final class SkyApi
                 MikroTik::health($d, $srvInfo, (int)getSetting('radius_server_seen', '0') > time() - 180))];
     }
     /** v1.5.0 — DAKIKA 2 ZA BURE: free minutes on/off + numbers (admin: every seller). Change with action free2_save. */
+    /** 1.10 — TV devices: TVs / devices without a browser linked to a voucher (RADIUS MAC login). Change with actions tv_add {mac, code, name, move}, tv_remove {id}. */
+    static function tv(): array
+    {
+        if (!class_exists('Tv')) self::fail('Update the website (index.php v9.24) to use TV devices.', 409, 'update_website');
+        return Tv::data(self::isAdm() ? 0 : self::uid()) + ['is_admin' => self::isAdm()];
+    }
     static function free2(): array
     {
         if (!class_exists('FreeMinutes')) self::fail('Update the website (index.php v9.13) to use free minutes.', 409, 'update_website');

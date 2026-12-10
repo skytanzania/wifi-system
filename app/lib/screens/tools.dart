@@ -2343,3 +2343,86 @@ class _MtOptionsState extends State<_MtOptions> {
         ]),
       );
 }
+
+// ============================================================ App 1.13 — TV devices (website index.php v9.24, api 1.10)
+/// TVs / devices without a browser linked to a voucher: they join the WiFi and log in by their MAC address (RADIUS MAC login).
+class TvDevicesScreen extends StatefulWidget {
+  const TvDevicesScreen({super.key});
+  @override
+  State<TvDevicesScreen> createState() => _TvDevicesScreenState();
+}
+
+class _TvDevicesScreenState extends State<TvDevicesScreen> {
+  int _n = 0;
+  void _reload() => setState(() => _n++);
+
+  Future<void> _add() async {
+    final mac = await askText(context, 'TV MAC address', label: 'On the TV: Settings → Network → About (Wi-Fi MAC)', hint: 'AA:BB:CC:DD:EE:FF');
+    if (mac == null || mac.isEmpty || !mounted) return;
+    final code = await askText(context, 'Voucher code', hint: 'e.g. PLB8EFMY');
+    if (code == null || code.isEmpty || !mounted) return;
+    final name = await askText(context, 'TV name (optional)', hint: 'Bar TV');
+    if (!mounted) return;
+    final move = await confirm(context, 'Move the voucher?',
+        'If this voucher is already used on another phone or device, move it to the TV? That device is logged out.', ok: 'Move if needed');
+    if (!mounted) return;
+    if (await webAct(context, 'tv_add', {'mac': mac, 'code': code, if ((name ?? '').isNotEmpty) 'name': name, if (move) 'move': '1'})) _reload();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: skyBar('TV devices'),
+        floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.tv), label: const Text('Link TV')),
+        body: AsyncPage<Map<String, dynamic>>(
+          key: ValueKey(_n),
+          skeleton: const SkeletonDetail(),
+          load: () => Api.I.getMap('tv'),
+          build: (ctx, d, reload) {
+            final items = toList(d['items']).map(toMap).toList();
+            final help = toList(d['help']).map((e) => toList(e).map((x) => toStr(x)).toList()).toList();
+            final adm = d['is_admin'] == true;
+            return [
+              if (d['enabled'] != true) _note('TV connection is switched off by the administrator.', icon: Icons.pause_circle_outline),
+              _note('Customers can also link a TV themselves on the WiFi login page (📺 Unganisha TV) with a voucher, or pay for the TV with mobile money.'),
+              if (items.isEmpty) _note('No TV linked yet.', icon: Icons.tv_off),
+              for (final t in items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: GlowCard(
+                    glow: t['online'] == true ? C.green : C.muted,
+                    child: Row(children: [
+                      const Text('📺', style: TextStyle(fontSize: 28)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(toStr(t['name']).isEmpty ? 'TV' : toStr(t['name']), style: TextStyle(color: C.text, fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 2),
+                          Text(toStr(t['mac']), style: TextStyle(color: C.muted, fontSize: 12.5, fontFamily: 'monospace')),
+                          Text('${toStr(t['code'])}${toStr(t['package']).isEmpty ? '' : ' • ${toStr(t['package'])}'}${adm && toStr(t['seller']).isNotEmpty ? ' • ${toStr(t['seller'])}' : ''}',
+                              style: TextStyle(color: C.muted, fontSize: 12.5), maxLines: 2, overflow: TextOverflow.ellipsis),
+                        ]),
+                      ),
+                      StatusChip(t['online'] == true ? 'active' : 'expired', label: t['online'] == true ? 'ONLINE' : 'OFFLINE'),
+                      IconButton(
+                        tooltip: 'Remove',
+                        icon: Icon(Icons.delete_outline, color: C.red),
+                        onPressed: () async {
+                          if (!await confirm(context, 'Remove this TV?', 'The TV is logged out and the voucher forgets it.', ok: 'Remove', danger: true)) return;
+                          if (!context.mounted) return;
+                          if (await webAct(context, 'tv_remove', {'id': t['id']})) _reload();
+                        },
+                      ),
+                    ]),
+                  ),
+                ),
+              const SizedBox(height: 10),
+              Text('Switch on the TV login', style: TextStyle(color: C.text, fontWeight: FontWeight.w800, fontSize: 16)),
+              const SizedBox(height: 6),
+              for (final h in help)
+                if (h.length >= 2) _note('${h[0]}: ${h[1]}', icon: Icons.router_outlined),
+              const SizedBox(height: 60),
+            ];
+          },
+        ),
+      );
+}

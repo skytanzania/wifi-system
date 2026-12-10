@@ -329,6 +329,49 @@ database** (Settings → RADIUS → *Push notifications (Firebase)*, or admin.ph
 * Sign-out (`auth/logout`, `auth/logout_all`) removes the push tokens of that sign-in. Tokens Google reports as `UNREGISTERED` are deleted automatically.
 * Table `hs_push_tokens` is created on first use. Optional constants for tests: `SKY_FCM_OAUTH`, `SKY_FCM_BASE` (config.local.php).
 
+## 10i. Load balance — admin.php v1.20
+
+admin.php → Finance → **Load balance**: the administrator pays money into the Sonic Pesa account (USSD push to his mobile-money number through the same Sonic Pesa collection used for customers), so sellers' withdrawals (`SonicPesaPayout`) can be paid. Table `hs_balance_loads` (created on first use). Pending loads are confirmed with `payment/order_status` whenever the page opens or *Check* is pressed. The page also shows what sellers are waiting for (pending + processing withdrawals) and what was already sent to Sonic Pesa. Permission: *Payments & withdrawals*. No API route (admin panel only).
+
+## 10j. Paid but not connected — fixes + speed (index.php v9.23, schema 55)
+
+* **Phone MAC changed after paying** (private / random WiFi address, new browser): the voucher of a paid order now follows the phone when it proves
+  the order is its own — voucher code + the order ref saved on the phone (`portal_check` param `refs`), or the order ref alone (`portal_mine`).
+  Only while the voucher was never used. Logged in the payment events as `rebind NEW_MAC`.
+* **Order refs** are now `SKY` + time + 8 random hex (23 chars, cannot be guessed): the page that has the ref is the phone that paid.
+* **New portal action `portal_recover`** {phone} (CSRF): "Umeshalipa lakini hujaunganishwa?" — the number that paid finds its paid order of this
+  seller (last 6 h; unconfirmed ones are checked with Sonic Pesa first). Same phone → code; another MAC on the same hotspot (same public IP) → only
+  while the voucher is unused, then it moves to this phone.
+* **One Sonic Pesa call per order at a time** (`sp_checked_at` claim): portal polls, background polls and extra tabs no longer repeat the call;
+  user-facing checks time out after 9 s. `portal_mine` makes at most 2 calls (was up to 10) and answers paid orders first. Read-only portal
+  checks release the PHP session lock before calling Sonic Pesa.
+* **Fair background polling**: the order checked longest ago comes first (before: always the 8 newest).
+* **Underpaid** payments notify the seller and the administrators once (confirm by hand → customer connected).
+* Housekeeping also reconnects paid-but-offline phones (`nudgeLate`) — before, hosts without `fastcgi_finish_request` never did.
+* Speed: dashboard / transactions no longer wait for Sonic Pesa (checks run after the page is sent); no `SHOW TABLES` on every request; the
+  "online → continuous" voucher conversion runs hourly instead of 4 full table scans every minute; new indexes (migration v55):
+  `hs_radius_log(username,kind,created_at)`, `hs_radius_log(kind,result,created_at)`, `hs_orders(status,sp_checked_at)`,
+  `hs_orders(phone,seller_id,status,paid_at)`, `hs_vouchers(time_mode,status)`, `notifications(user_id,id)`; `users.email_enabled` added where missing.
+
+## 10k. TV connection + Happy New Year pop-up (index.php v9.24, admin.php v1.21, api 1.10.0, app 1.13.0, schema 56)
+
+**TV connection** (Admin → Platform settings → *TV connection*, on by default): a smart TV / device without a browser uses a voucher through
+**RADIUS MAC login**. The access point sends the TV's MAC as User-Name (password empty or the MAC, PAP or CHAP); the website finds the TV link
+(`hs_tv_links`) and answers with that voucher's time, speed and data (plus `User-Name` = voucher code in the Accept). Accounting that arrives with
+the MAC as user name is booked on the voucher. MAC logins of phones that are not linked are rejected quietly (no log line) so the portal opens.
+
+* Captive portal: **📺 Unganisha TV** — TV MAC + voucher code (`portal_tv_link` {mac, code, name?, move?}; `need_move` when the voucher is
+  used on another device → move logs that device out), or **Lipia TV** (`portal_tv_buy` {mac, package_id, phone} → USSD push; the paid voucher is
+  registered on the TV, `hs_orders.for_tv=1`, the phone is not connected; poll `portal_order` → `tv`).
+* Seller: `?page=tv_devices` (link / remove, setup help). Admin panel: `?p=tv`. API: `GET tv`, actions `tv_add` {mac, code, name?, move?}, `tv_remove` {id}.
+* MikroTik: setup script uses `login-by=mac,http-chap,http-pap` + `mac-auth-mode=mac-as-username-and-password`; sync script version 3 —
+  routers with version 2 update themselves (`!U`). Switching TV connection on/off queues `!U` for every MikroTik.
+* Omada: Wireless Networks → MAC-Based Authentication with the same RADIUS profile (a separate WiFi name for TVs, or MAC-auth fallback → Portal).
+  The RADIUS box needs no update.
+
+**Happy New Year pop-up** (Admin → Platform settings, or admin.php → Settings): `ny_popup_on` (off by default), `ny_popup_year` (2027),
+`ny_popup_msg` (empty = Swahili greeting). Shown at the top of the captive portal with confetti, once a day per phone; a small ribbon stays under the title.
+
 ## 10b. App pages (api 1.3.0)
 
 Reads below; changes go through `POST action` with the website action (`act`) shown.

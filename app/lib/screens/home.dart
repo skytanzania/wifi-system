@@ -77,6 +77,7 @@ List<(String, List<MenuItem>)> sideMenu() => [
         MenuItem(FontAwesomeIcons.userSecret, 'Voucher Abuse Guard', page: () => const AbuseScreen()),
         MenuItem(FontAwesomeIcons.shieldVirus, 'WiFi Guard', page: () => const GuardScreen()),
         MenuItem(FontAwesomeIcons.gift, 'Dakika 2 za Bure', page: () => const FreeMinutesScreen()),
+        MenuItem(FontAwesomeIcons.tv, 'TV devices', page: () => const TvDevicesScreen()),
         MenuItem(FontAwesomeIcons.networkWired, 'MikroTik', page: () => const MikroTikScreen()),
         MenuItem(FontAwesomeIcons.palette, 'Portal Themes', page: () => const PortalThemeScreen()),
       ]),

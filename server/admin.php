@@ -81,7 +81,7 @@
  *  • v1.13 — the same modern page loader as the dashboard (index.php v9.4+), shown while a page opens or a form is sent.
  * ============================================================================
  */
-define('SKY_ADMIN_PANEL', '1.21');   // v1.21 — TV devices page + TV / Happy New Year switches in Settings (index.php v9.24) · v1.20 — Load balance page (Sonic Pesa top-up) · v1.19 — Firebase push settings (index.php v9.22) · v1.18 — withdrawal fees set by the administrator (index.php v9.21) · v1.16 — staff roles (index.php v9.15)
+define('SKY_ADMIN_PANEL', '1.23');   // v1.23 — MikroTik routers are not counted as access points (index.php v9.26) · v1.22 — Admin free vouchers (index.php v9.25) · v1.21 — TV devices page + TV / Happy New Year switches in Settings (index.php v9.24) · v1.20 — Load balance page (Sonic Pesa top-up) · v1.19 — Firebase push settings (index.php v9.22) · v1.18 — withdrawal fees set by the administrator (index.php v9.21) · v1.16 — staff roles (index.php v9.15)
 
 $__idx = __DIR__ . '/index.php';
 if (!is_file($__idx) || strpos((string)file_get_contents($__idx), "defined('SKY_ADMIN_PANEL')") === false) {
@@ -400,7 +400,7 @@ function a_pagePerm(string $p): ?string {
     $m = ['dashboard' => null, 'search' => null, 'profile' => null, 'users' => 'sellers', 'user' => 'sellers', 'sellers' => 'sellers', 'clients' => 'payments', 'client' => 'payments',
           'routers' => 'routers', 'sessions' => 'vouchers', 'visitors' => 'reports', 'blocked' => 'vouchers', 'outages' => 'routers', 'controllers' => 'settings', 'ruijie' => 'settings',
           'models' => 'routers', 'packages' => 'vouchers', 'vouchers' => 'vouchers', 'orders' => 'payments', 'order' => 'payments', 'earnings' => 'platform_earnings',
-          'transactions' => 'payments', 'withdrawals' => 'payments', 'loadbalance' => 'payments', 'tv' => 'vouchers', 'commissions' => 'commissions', 'notifications' => 'messaging', 'logs' => 'settings',
+          'transactions' => 'payments', 'withdrawals' => 'payments', 'loadbalance' => 'payments', 'tv' => 'vouchers', 'freevouchers' => 'vouchers', 'commissions' => 'commissions', 'notifications' => 'messaging', 'logs' => 'settings',
           'settings' => 'settings', 'privacy' => 'settings', 'system' => 'settings'];
     return array_key_exists($p, $m) ? $m[$p] : 'settings';
 }
@@ -435,7 +435,7 @@ function a_lbCheck(array $l): string {
 /** admin.php action → permission (null = own account). */
 function a_actPerm(string $a): ?string {
     if (in_array($a, ['me_save', 'me_password', 'login', 'restore'], true)) return null;
-    $m = ['user_balance' => 'payments', 'order_op' => 'payments', 'orders_recheck_all' => 'payments', 'wd_op' => 'payments', 'wd_reconcile' => 'payments', 'lb_start' => 'payments', 'tv_add' => 'vouchers', 'tv_remove' => 'vouchers', 'lb_check' => 'payments',
+    $m = ['user_balance' => 'payments', 'order_op' => 'payments', 'orders_recheck_all' => 'payments', 'wd_op' => 'payments', 'wd_reconcile' => 'payments', 'lb_start' => 'payments', 'tv_add' => 'vouchers', 'tv_remove' => 'vouchers', 'av_create' => 'vouchers', 'av_cancel' => 'vouchers', 'av_extend' => 'vouchers', 'lb_check' => 'payments',
           'ctrl_delete' => 'settings', 'outage_close' => 'routers', 'preauth_all' => 'routers', 'routers_sync' => 'routers'];
     if (isset($m[$a])) return $m[$a];
     foreach (['user_' => 'sellers', 'block_' => 'vouchers', 'client_' => 'vouchers', 'session_' => 'vouchers', 'package_' => 'vouchers', 'voucher_' => 'vouchers',
@@ -1006,6 +1006,22 @@ if ($isPostA && $isAdm) {
         a_back('success', 'Payout status checked with Sonic Pesa (' . (int)$n . ' updated).');
 
     // ---------------- LOAD BALANCE (Sonic Pesa top-up) ----------------
+    // ---------------- ADMIN FREE VOUCHERS (index.php v9.25) ----------------
+    case 'av_create':
+        if (!class_exists('AdminVouchers')) a_back('danger', 'Admin free vouchers need index.php v9.25 or newer.', '?p=freevouchers');
+        $avR = AdminVouchers::create((int)($_SESSION['user_id'] ?? 0), (int)($P['seller_id'] ?? 0), (int)($P['qty'] ?? 1), (int)($P['days'] ?? 30), (int)($P['max_devices'] ?? 1),
+            (float)($P['speed_down'] ?? 0), (float)($P['speed_up'] ?? 0), (int)($P['data_gb'] ?? 0), a_in('note', 120), (int)($P['unused_days'] ?? 0));
+        if (!empty($avR['codes'])) $_SESSION['av_new'] = $avR['codes'];
+        a_log('av_create', $avR['message']);
+        a_back($avR['success'] ? 'success' : 'danger', h($avR['message']), '?p=freevouchers');
+    case 'av_cancel':
+        if (!class_exists('AdminVouchers')) a_back('danger', 'Needs index.php v9.25.', '?p=freevouchers');
+        $avOk = AdminVouchers::cancel((int)($P['id'] ?? 0), (int)($_SESSION['user_id'] ?? 0));
+        a_back($avOk ? 'success' : 'danger', $avOk ? 'Voucher stopped — its phones are logged out.' : 'Not found.', '?p=freevouchers');
+    case 'av_extend':
+        if (!class_exists('AdminVouchers')) a_back('danger', 'Needs index.php v9.25.', '?p=freevouchers');
+        a_back('success', h(AdminVouchers::extend((int)($P['id'] ?? 0), (int)($P['days'] ?? 7), (int)($_SESSION['user_id'] ?? 0))), '?p=freevouchers');
+
     // ---------------- TV DEVICES (index.php v9.24) ----------------
     case 'tv_add':
         if (!class_exists('Tv')) a_back('danger', 'TV connection needs index.php v9.24 or newer.', '?p=tv');
@@ -1734,8 +1750,8 @@ $navCnt = [
     'orders' => (int)a_val("SELECT COUNT(*) FROM hs_orders WHERE status='pending' AND created_at > DATE_SUB(NOW(), INTERVAL 1 DAY)"),
     'live' => (int)a_val("SELECT COUNT(*) FROM hs_sessions WHERE status='active'"),
     'cm_over' => a_has('hs_commission_invoices') ? (int)a_val("SELECT COUNT(*) FROM hs_commission_invoices WHERE status='overdue'") : 0,   // v1.5
-    'r_on' => (int)a_val("SELECT COUNT(*) FROM hs_devices WHERE last_seen > DATE_SUB(NOW(), INTERVAL 10 MINUTE) OR (omada_status='connected' AND omada_status_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE))"),
-    'r_all' => (int)a_val("SELECT COUNT(*) FROM hs_devices"),
+    'r_on' => (int)a_val("SELECT COUNT(*) FROM hs_devices WHERE (router_model_id IS NULL OR router_model_id NOT IN (SELECT id FROM hs_router_models WHERE code LIKE 'mikrotik%')) AND (last_seen > DATE_SUB(NOW(), INTERVAL 10 MINUTE) OR (omada_status='connected' AND omada_status_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE)))"),
+    'r_all' => (int)a_val("SELECT COUNT(*) FROM hs_devices WHERE (router_model_id IS NULL OR router_model_id NOT IN (SELECT id FROM hs_router_models WHERE code LIKE 'mikrotik%'))"),
     'paid_today' => (int)a_val("SELECT COUNT(*) FROM hs_orders WHERE status='paid' AND paid_at >= CURDATE()"),
     'out_open' => a_has('hs_outages') ? (int)a_val("SELECT COUNT(*) FROM hs_outages WHERE status='open'") : 0,   // v1.7
 ];
@@ -1744,7 +1760,7 @@ $NAV = [
     'People' => [['users', 'users', 'All users'], ['sellers', 'store', 'Sellers'], ['clients', 'mobile-screen', 'Clients']],
     'Network' => [['routers', 'wifi', 'Access points'], ['sessions', 'signal', 'Live sessions', $navCnt['live'], 'success'], ['visitors', 'users-viewfinder', 'Portal visitors'], ['blocked', 'ban', 'Blocked devices'], ['outages', 'plug-circle-exclamation', 'Access point outages', $navCnt['out_open'], 'danger'],
         ['controllers', 'cloud', 'Omada controllers'], ['ruijie', 'satellite-dish', 'Ruijie Cloud'], ['models', 'tower-broadcast', 'Access point models']],   // v1.4
-    'Sales' => [['packages', 'box', 'Packages'], ['vouchers', 'ticket', 'Vouchers'], ['orders', 'mobile-retro', 'Portal payments', $navCnt['orders'], 'warning'], ['tv', 'tv', 'TV devices']],
+    'Sales' => [['packages', 'box', 'Packages'], ['vouchers', 'ticket', 'Vouchers'], ['orders', 'mobile-retro', 'Portal payments', $navCnt['orders'], 'warning'], ['tv', 'tv', 'TV devices'], ['freevouchers', 'ticket-simple', 'Admin free vouchers']],
     'Finance' => [['earnings', 'sack-dollar', 'Platform earnings'], ['transactions', 'receipt', 'Transactions'], ['withdrawals', 'money-bill-transfer', 'Withdrawals', $navCnt['wd'], 'danger'], ['loadbalance', 'wallet', 'Load balance'], ['commissions', 'ticket', 'Voucher commission', $navCnt['cm_over'], 'danger']],   // v1.5
     'Communication' => [['notifications', 'bullhorn', 'Notifications']],
     'System' => [['logs', 'list-check', 'Logs'], ['settings', 'sliders', 'Settings'], ['privacy', 'user-shield', 'Privacy policy'], ['system', 'server', 'System & backup'], ['profile', 'user-shield', 'My account']],
@@ -1882,9 +1898,9 @@ case 'dashboard':
         'new_week' => (int)a_val("SELECT COUNT(*) FROM users WHERE created_at > DATE_SUB(NOW(), INTERVAL 7 DAY)"),
         'clients' => (int)a_val("SELECT COUNT(DISTINCT phone) FROM hs_orders WHERE status='paid' AND phone IS NOT NULL AND phone<>''"),
         'clients_today' => (int)a_val("SELECT COUNT(DISTINCT phone) FROM hs_orders WHERE status='paid' AND DATE(paid_at)=CURDATE()"),
-        'routers' => (int)a_val("SELECT COUNT(*) FROM hs_devices"),
-        'online' => (int)a_val("SELECT COUNT(*) FROM hs_devices WHERE last_seen > DATE_SUB(NOW(), INTERVAL 10 MINUTE) OR (omada_status='connected' AND omada_status_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE))"),
-        'stopped' => (int)a_val("SELECT COUNT(*) FROM hs_devices WHERE is_active=0"),
+        'routers' => (int)a_val("SELECT COUNT(*) FROM hs_devices WHERE (router_model_id IS NULL OR router_model_id NOT IN (SELECT id FROM hs_router_models WHERE code LIKE 'mikrotik%'))"),
+        'online' => (int)a_val("SELECT COUNT(*) FROM hs_devices WHERE (router_model_id IS NULL OR router_model_id NOT IN (SELECT id FROM hs_router_models WHERE code LIKE 'mikrotik%')) AND (last_seen > DATE_SUB(NOW(), INTERVAL 10 MINUTE) OR (omada_status='connected' AND omada_status_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE)))"),
+        'stopped' => (int)a_val("SELECT COUNT(*) FROM hs_devices WHERE is_active=0 AND (router_model_id IS NULL OR router_model_id NOT IN (SELECT id FROM hs_router_models WHERE code LIKE 'mikrotik%'))"),
         'paid_today' => (int)a_val("SELECT COUNT(*) FROM hs_orders WHERE status='paid' AND DATE(paid_at)=CURDATE()"),
         'pending' => (int)a_val("SELECT COUNT(*) FROM hs_orders WHERE status='pending' AND created_at > DATE_SUB(NOW(), INTERVAL 1 DAY)"),
         'failed_today' => (int)a_val("SELECT COUNT(*) FROM hs_orders WHERE status IN ('failed','expired') AND DATE(created_at)=CURDATE()"),
@@ -2234,7 +2250,7 @@ case 'users':
     $wh = implode(' AND ', $w);
     $total = (int)a_val("SELECT COUNT(*) FROM users u WHERE $wh", $tp, ...$pa);
     [$off, $pager] = a_pager($total, 30);
-    $list = a_rows("SELECT u.*, (SELECT COUNT(*) FROM hs_devices d WHERE d.user_id=u.id) devs FROM users u WHERE $wh ORDER BY u.id DESC LIMIT $off, 30", $tp, ...$pa);
+    $list = a_rows("SELECT u.*, (SELECT COUNT(*) FROM hs_devices d WHERE d.user_id=u.id AND (d.router_model_id IS NULL OR d.router_model_id NOT IN (SELECT id FROM hs_router_models WHERE code LIKE 'mikrotik%'))) devs FROM users u WHERE $wh ORDER BY u.id DESC LIMIT $off, 30", $tp, ...$pa);
     $cnt = []; foreach (a_rows("SELECT user_type, COUNT(*) n FROM users GROUP BY user_type") as $r) $cnt[$r['user_type']] = (int)$r['n'];
     ?>
     <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
@@ -2274,7 +2290,7 @@ case 'user':
     $id = (int)$u['id']; $self = $id === $uidA;
     $E = Earnings::summary($id);
     $c = fn($sql) => (int)a_val($sql, 'i', $id);
-    $nums = ['routers' => $c("SELECT COUNT(*) FROM hs_devices WHERE user_id=?"), 'pk' => $c("SELECT COUNT(*) FROM hs_packages WHERE seller_id=?"),
+    $nums = ['routers' => $c("SELECT COUNT(*) FROM hs_devices WHERE user_id=? AND (router_model_id IS NULL OR router_model_id NOT IN (SELECT id FROM hs_router_models WHERE code LIKE 'mikrotik%'))"), 'pk' => $c("SELECT COUNT(*) FROM hs_packages WHERE seller_id=?"),
         'vav' => $c("SELECT COUNT(*) FROM hs_vouchers WHERE seller_id=? AND status IN ('available','sold')"), 'live' => $c("SELECT COUNT(*) FROM hs_sessions WHERE seller_id=? AND status='active'"),
         'orders' => $c("SELECT COUNT(*) FROM hs_orders WHERE seller_id=? AND status='paid'")];
     $fill = ['id' => $id, 'username' => $u['username'], 'full_name' => $u['full_name'], 'email' => $u['email'], 'phone' => $u['phone'], 'user_type' => $u['user_type'], 'status' => $u['status'],
@@ -2412,8 +2428,8 @@ case 'sellers':
     $total = (int)a_val("SELECT COUNT(*) FROM users u WHERE $w", $tp, ...$pa);
     [$off, $pager] = a_pager($total, 30);
     $list = a_rows("SELECT u.*,
-        (SELECT COUNT(*) FROM hs_devices d WHERE d.user_id=u.id) routers,
-        (SELECT COUNT(*) FROM hs_devices d WHERE d.user_id=u.id AND (d.last_seen > DATE_SUB(NOW(), INTERVAL 10 MINUTE) OR (d.omada_status='connected' AND d.omada_status_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE)))) online,
+        (SELECT COUNT(*) FROM hs_devices d WHERE d.user_id=u.id AND (d.router_model_id IS NULL OR d.router_model_id NOT IN (SELECT id FROM hs_router_models WHERE code LIKE 'mikrotik%'))) routers,
+        (SELECT COUNT(*) FROM hs_devices d WHERE d.user_id=u.id AND (d.router_model_id IS NULL OR d.router_model_id NOT IN (SELECT id FROM hs_router_models WHERE code LIKE 'mikrotik%')) AND (d.last_seen > DATE_SUB(NOW(), INTERVAL 10 MINUTE) OR (d.omada_status='connected' AND d.omada_status_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE)))) online,
         (SELECT COUNT(*) FROM hs_packages p WHERE p.seller_id=u.id AND p.is_active=1) pkgs,
         (SELECT COUNT(*) FROM hs_vouchers v WHERE v.seller_id=u.id AND v.status IN ('available','sold')) vav,
         (SELECT COUNT(*) FROM hs_sessions s WHERE s.seller_id=u.id AND s.status='active') live,
@@ -3243,6 +3259,51 @@ case 'transactions':
     <?php break;
 
 // ------------------------------------------------------------ WITHDRAWALS
+case 'freevouchers':   // v1.22 — administrator free vouchers (index.php v9.25)
+    if (!class_exists('AdminVouchers')) { echo '<div class="alert alert-warning">Admin free vouchers need index.php v9.25 or newer.</div>'; break; }
+    $avSel = (int)($_GET['seller'] ?? 0);
+    $avQ = a_str('q', 60);
+    $avRows = AdminVouchers::rows($avSel, $avQ);
+    $avNew = $_SESSION['av_new'] ?? []; unset($_SESSION['av_new']);
+    $avSellers = AdminVouchers::sellers();
+    ?>
+    <?php if ($avNew): ?><div class="alert alert-success"><b>New free vouchers — copy them now:</b>
+      <div class="d-flex flex-wrap gap-2 mt-2"><?php foreach ($avNew as $c): ?><span class="badge text-bg-light mono fs-6 px-3 py-2"><?= h($c) ?></span><?php endforeach; ?></div></div><?php endif; ?>
+    <div class="row g-3">
+      <div class="col-lg-5"><div class="card"><div class="card-header"><i class="fa-solid fa-ticket-simple me-2"></i>Make free vouchers</div><div class="card-body">
+        <div class="small mut mb-3">Up to 3 months, only on the chosen seller's access points. Hidden from that seller (vouchers, sessions, live counts, reports), price 0 — never in the seller's earnings or commission. The time runs from the first use.</div>
+        <?= a_form('av_create', [], '', 'row g-2') ?>
+          <div class="col-12"><label class="form-label small">Seller</label><select name="seller_id" class="form-select form-select-sm" required><option value="">— choose —</option>
+            <?php foreach ($avSellers as $sl): ?><option value="<?= (int)$sl['id'] ?>" <?= $avSel === (int)$sl['id'] ? 'selected' : '' ?>><?= h($sl['username'] . ($sl['full_name'] ? ' — ' . $sl['full_name'] : '')) ?></option><?php endforeach; ?></select></div>
+          <div class="col-4"><label class="form-label small">Days (1–90)</label><input name="days" type="number" min="1" max="90" value="30" class="form-control form-control-sm" required></div>
+          <div class="col-4"><label class="form-label small">How many</label><input name="qty" type="number" min="1" max="50" value="1" class="form-control form-control-sm"></div>
+          <div class="col-4"><label class="form-label small">Devices each</label><input name="max_devices" type="number" min="1" max="10" value="1" class="form-control form-control-sm"></div>
+          <div class="col-4"><label class="form-label small">Down Mbps (0 = normal)</label><input name="speed_down" type="number" min="0" max="1000" step="0.5" value="0" class="form-control form-control-sm"></div>
+          <div class="col-4"><label class="form-label small">Up Mbps (0 = normal)</label><input name="speed_up" type="number" min="0" max="1000" step="0.5" value="0" class="form-control form-control-sm"></div>
+          <div class="col-4"><label class="form-label small">Data GB (0 = no limit)</label><input name="data_gb" type="number" min="0" max="10000" value="0" class="form-control form-control-sm"></div>
+          <div class="col-8"><label class="form-label small">Note</label><input name="note" maxlength="120" class="form-control form-control-sm" placeholder="Seller's office PC"></div>
+          <div class="col-4"><label class="form-label small">Unused expires (days)</label><input name="unused_days" type="number" min="1" max="90" value="90" class="form-control form-control-sm"></div>
+          <div class="col-12"><button class="btn btn-primary btn-sm">Make vouchers</button></div>
+        </form></div></div></div>
+      <div class="col-lg-7"><div class="card"><div class="card-header d-flex flex-wrap gap-2 align-items-center"><span>Free vouchers (<?= count($avRows) ?>)</span>
+        <form method="GET" class="ms-auto d-flex gap-1"><input type="hidden" name="p" value="freevouchers">
+          <select name="seller" class="form-select form-select-sm" onchange="this.form.submit()"><option value="0">All sellers</option><?php foreach ($avSellers as $sl): ?><option value="<?= (int)$sl['id'] ?>" <?= $avSel === (int)$sl['id'] ? 'selected' : '' ?>><?= h($sl['username']) ?></option><?php endforeach; ?></select>
+          <input name="q" value="<?= h($avQ) ?>" class="form-control form-control-sm" placeholder="Code / note" style="max-width:140px"></form></div>
+        <div class="table-responsive"><table class="table table-sm table-hover mb-0"><thead><tr><th class="ps-3">Code</th><th>Seller</th><th>Time</th><th>State</th><th></th></tr></thead><tbody>
+        <?php foreach ($avRows as $r): $rem = in_array($r['status'], ['sold', 'active'], true) ? Vouchers::remainingSeconds($r) : 0; ?>
+          <tr><td class="ps-3 mono"><b><?= h($r['code']) ?></b><?= $r['admin_note'] ? '<div class="small mut" style="font-family:inherit">' . h($r['admin_note']) . '</div>' : '' ?></td>
+            <td class="small"><?= h($r['seller']) ?></td>
+            <td class="small"><?= round((int)$r['duration_minutes'] / 1440) ?> days<?= (float)$r['speed_down_mbps'] > 0 ? ' • ' . (float)$r['speed_down_mbps'] . '/' . (float)$r['speed_up_mbps'] . ' Mbps' : '' ?><?= (int)$r['data_limit_mb'] > 0 ? ' • ' . round((int)$r['data_limit_mb'] / 1024) . ' GB' : '' ?>
+              <div class="mut"><?= $r['first_used_at'] ? 'left: ' . h(fmtSecs($rem)) : 'not used yet' ?></div></td>
+            <td><?= (int)$r['online'] > 0 ? '<span class="badge text-bg-success">online</span> ' : '' ?><?= a_badge((string)$r['status']) ?></td>
+            <td class="text-end pe-3 text-nowrap"><?= a_btn('av_extend', ['id' => (int)$r['id'], 'days' => 7], '+7d', 'btn-outline-primary') ?>
+              <?= in_array($r['status'], ['sold', 'active', 'available'], true) ? a_btn('av_cancel', ['id' => (int)$r['id']], '<i class="fa-solid fa-ban"></i>', 'btn-outline-danger', 'Stop this voucher? Its phones are logged out.') : '' ?></td></tr>
+        <?php endforeach; if (!$avRows): ?><tr><td colspan="5" class="p-4 text-center mut">No free voucher yet.</td></tr><?php endif; ?>
+        </tbody></table></div></div></div>
+    </div>
+    <?php
+    break;
+
 case 'tv':   // v1.21 — TV devices (index.php v9.24)
     if (!class_exists('Tv')) { echo '<div class="alert alert-warning">TV connection needs index.php v9.24 or newer.</div>'; break; }
     $tvRows = Tv::rows(0, 500);

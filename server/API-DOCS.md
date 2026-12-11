@@ -372,6 +372,27 @@ the MAC as user name is booked on the voucher. MAC logins of phones that are not
 **Happy New Year pop-up** (Admin → Platform settings, or admin.php → Settings): `ny_popup_on` (off by default), `ny_popup_year` (2027),
 `ny_popup_msg` (empty = Swahili greeting). Shown at the top of the captive portal with confetti, once a day per phone; a small ribbon stays under the title.
 
+## 10l. Admin free vouchers (index.php v9.25, admin.php v1.22, schema 57)
+
+Administrator only: **Admin free vouchers** (index.php `?page=admin_vouchers`, admin.php `?p=freevouchers`). Long vouchers — 1 to 90 days from the
+first use, 1–50 at once, devices / speed / data per voucher, a note, unused expiry — for **one chosen seller**.
+* Stored in `hs_vouchers` with `seller_id` = the administrator, `for_seller_id` = the seller, price 0, source `manual`, batch `ADM…`. No transaction:
+  never in the seller's earnings or commission, never in the seller's voucher lists.
+* `Vouchers::check` treats them as the chosen seller's voucher → they work only on that seller's access points (portal and RADIUS).
+* Their sessions get `hs_sessions.seller_id` = the seller (so WiFi Guard and limits work) and `hidden = 1`: not in the seller's sessions,
+  dashboard / access-point live counts, reports, exports; their RADIUS log lines carry no NAS ID (not on the seller's access point page).
+* Actions: `av_create`, `av_extend` {id, days} (total max 90 days), `av_cancel` {id} (phones logged out).
+
+## 10m. MikroTik is a helper router, not an access point (index.php v9.26, admin.php v1.23, api 1.11.0, schema 58)
+
+* A MikroTik is never counted as an access point: seller dashboard (`devices`, `devices_online`; new `mikrotiks`), admin dashboards and seller
+  lists, Top Sellers, `GET admin/stats` (`routers`, `routers_online`) and the Access points list (website + `GET routers`; `include_mikrotik=1` keeps them).
+  `RouterModels::apSql()` is the SQL condition "is an access point".
+* The seller decides **per access point**: the access point form (Add / Edit) and the access point's MikroTik card offer *No MikroTik* · *Add a new
+  MikroTik* · a free MikroTik. *No MikroTik* is always allowed (also when "MikroTik for all access points" is on) and is remembered in
+  `hs_devices.mt_off`, so that access point is never given a MikroTik automatically. Turning "for all access points" on again clears it.
+  API: `POST mikrotik/gateway {id, gw}` (gw 0 = none, -1 = new, > 0 = that MikroTik).
+
 ## 10b. App pages (api 1.3.0)
 
 Reads below; changes go through `POST action` with the website action (`act`) shown.

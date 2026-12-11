@@ -19,6 +19,8 @@
  *  v1.8.1 (index.php v9.17): REAL-TIME WiFi Guard — guard → interval (seconds between checks), now, tick_at, watching[] (phones NOT logged in right now:
  *        mac, router, ssid, ip, bytes, portal, limit_kb, pct), cfg.realtime/every_sec/sens/portal_kb/noportal_kb/rate_kb/grace/first_block/mikrotik;
  *        POST action guard_settings + {guard_realtime, guard_every_sec, guard_sens: instant|balanced|relaxed, guard_mikrotik} (admin).
+ *  v1.11.0 (index.php v9.26): MikroTik routers are not access points — GET routers leaves them out (include_mikrotik=1 keeps them), counts
+ *        (dashboard / admin) leave them out; mikrotik/gateway {id, gw:0} is always allowed (the seller decides per access point).
  *  v1.10.0 (index.php v9.24): GET tv (TV devices: items[], enabled, help[][title,text]) + actions tv_add {mac, code, name?, move?}, tv_remove {id}.
  *  v1.9.0 (index.php v9.22): push notifications with Firebase — GET push/config (public Firebase values for the app), POST push/register {token,platform,device},
  *        POST push/unregister {token}. Every notification is also sent to the user's phones (FCM HTTP v1); sign-out removes the phone.
@@ -78,7 +80,7 @@
  *  Optional in config.local.php:  define('SKY_API_TOKEN_DAYS', '90');   define('SKY_API_CORS', '*');
  * ============================================================================
  */
-define('SKY_API', '1.10.0');   // 1.7.0 — staff roles: super admin · admin · moderator · agent (index.php v9.15)
+define('SKY_API', '1.11.0');   // 1.7.0 — staff roles: super admin · admin · moderator · agent (index.php v9.15)
 
 // ---------- CORS (a web build of the app may call the API from another origin; tokens are never cookies) ----------
 $__apiOrigin = defined('SKY_API_CORS') ? (string)SKY_API_CORS : '*';
@@ -1315,7 +1317,7 @@ final class SkyApi
             'omada_status' => $d['omada_status'] ?? null, 'omada_status_at' => $d['omada_status_at'] ?? null, 'omada_clients' => $d['omada_clients'] ?? null,
             'omada_ip' => $d['omada_ip'] ?? null, 'omada_fw' => $d['omada_fw'] ?? null, 'omada_uptime' => $d['omada_uptime'] ?? null, 'omada_sn' => $d['omada_sn'] ?? null,
             'voucher_mode' => $d['voucher_mode'] ?? null, 'prov_state' => $d['prov_state'] ?? null, 'prov_at' => $d['prov_at'] ?? null,
-            'active_sessions' => (int)($d['active_sessions'] ?? val("SELECT COUNT(*) FROM hs_sessions WHERE device_id=? AND status='active'", 'i', (int)$d['id'])),
+            'active_sessions' => (int)($d['active_sessions'] ?? val("SELECT COUNT(*) FROM hs_sessions WHERE device_id=? AND status='active' AND hidden=0", 'i', (int)$d['id'])),
             'latitude' => $d['latitude'] ?? null, 'longitude' => $d['longitude'] ?? null, 'map_public' => (int)($d['map_public'] ?? 0) === 1,
             'lipa_info' => $d['lipa_info'] ?? null, 'created_at' => $d['created_at']];
         if (!$full) return $o;
@@ -1401,6 +1403,7 @@ final class SkyApi
         self::bgSync();
         $q = self::str('q', '', 60);
         $list = Device::forSeller(self::uid());
+        if (self::int('include_mikrotik') !== 1) $list = array_values(array_filter($list, fn($d) => !RouterModels::isMikrotik($d)));   // 1.11 — a MikroTik is not an access point (MikroTik page: route mikrotik)
         if ($q !== '') $list = array_values(array_filter($list, fn($d) => matchAny($q, [$d['device_name'], $d['ap_mac'], dashMac((string)$d['ap_mac']), $d['ssid'], $d['site_name'], $d['location'], $d['omada_sn'], $d['model']])));
         return array_map(fn($d) => self::dev($d, false), $list);
     }
@@ -1831,8 +1834,8 @@ final class SkyApi
         $o = ['platform' => self::platOk() ? Earnings::platform() : null,
             'sellers' => $c("SELECT COUNT(*) FROM users WHERE user_type='seller'"), 'sellers_active' => $c("SELECT COUNT(*) FROM users WHERE user_type='seller' AND status='active'"),
             'sellers_locked' => AdminLock::ready() ? $c("SELECT COUNT(*) FROM users WHERE user_type='seller' AND admin_locked=1") : 0,
-            'routers' => $c("SELECT COUNT(*) FROM hs_devices"),
-            'routers_online' => $c("SELECT COUNT(*) FROM hs_devices WHERE last_seen > DATE_SUB(NOW(), INTERVAL 10 MINUTE) OR (omada_status='connected' AND omada_status_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE))"),
+            'routers' => $c("SELECT COUNT(*) FROM hs_devices WHERE (router_model_id IS NULL OR router_model_id NOT IN (SELECT id FROM hs_router_models WHERE code LIKE 'mikrotik%'))"),
+            'routers_online' => $c("SELECT COUNT(*) FROM hs_devices WHERE (router_model_id IS NULL OR router_model_id NOT IN (SELECT id FROM hs_router_models WHERE code LIKE 'mikrotik%')) AND (last_seen > DATE_SUB(NOW(), INTERVAL 10 MINUTE) OR (omada_status='connected' AND omada_status_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE)))"),
             'active_sessions' => $c("SELECT COUNT(*) FROM hs_sessions WHERE status='active'"),
             'orders_today' => $c("SELECT COUNT(*) FROM hs_orders WHERE status='paid' AND DATE(paid_at)=CURDATE()"),
             'orders_pending' => $c("SELECT COUNT(*) FROM hs_orders WHERE status='pending'"),
@@ -1850,7 +1853,7 @@ final class SkyApi
         if ($q !== '') { $w = '(u.username LIKE ? OR u.full_name LIKE ? OR u.phone LIKE ? OR u.email LIKE ?)'; $ty = 'ssss'; $a = array_fill(0, 4, self::like($q)); }
         if (($tp = self::str('type', '', 10)) !== '' && in_array($tp, ['seller', 'admin', 'customer'], true)) { $w .= ' AND u.user_type=?'; $ty .= 's'; $a[] = $tp; }
         $n = (int)val("SELECT COUNT(*) FROM users u WHERE $w", $ty, ...$a);
-        $list = rows("SELECT u.*, (SELECT COUNT(*) FROM hs_devices d WHERE d.user_id=u.id) devs, (SELECT COUNT(*) FROM hs_devices d WHERE d.user_id=u.id AND d.omada_status='connected') omada_on,
+        $list = rows("SELECT u.*, (SELECT COUNT(*) FROM hs_devices d WHERE d.user_id=u.id AND (d.router_model_id IS NULL OR d.router_model_id NOT IN (SELECT id FROM hs_router_models WHERE code LIKE 'mikrotik%'))) devs, (SELECT COUNT(*) FROM hs_devices d WHERE d.user_id=u.id AND d.omada_status='connected') omada_on,
                              (SELECT COUNT(*) FROM hs_sessions s WHERE s.seller_id=u.id AND s.status='active') active_sessions
                       FROM users u WHERE $w ORDER BY u.id DESC LIMIT ? OFFSET ?", $ty . 'ii', ...array_merge($a, [$per, $off]));
         return self::list($list, $n, $p, $per);

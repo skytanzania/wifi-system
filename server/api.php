@@ -81,7 +81,7 @@
  *  Optional in config.local.php:  define('SKY_API_TOKEN_DAYS', '90');   define('SKY_API_CORS', '*');
  * ============================================================================
  */
-define('SKY_API', '1.11.2');   // 1.11.2 — faster date filters (index.php v9.35)   // 1.7.0 — staff roles: super admin · admin · moderator · agent (index.php v9.15)
+define('SKY_API', '1.12.0');   // 1.12.0 — routers/delete: administrators only (kept for restore, index.php v9.36) · 1.11.2   // 1.11.2 — faster date filters (index.php v9.35)   // 1.7.0 — staff roles: super admin · admin · moderator · agent (index.php v9.15)
 
 // ---------- CORS (a web build of the app may call the API from another origin; tokens are never cookies) ----------
 $__apiOrigin = defined('SKY_API_CORS') ? (string)SKY_API_CORS : '*';

@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../main.dart';
 import '../ui.dart';
 import 'home.dart';
 import 'label_scan.dart';
@@ -431,8 +432,9 @@ class _RouterDetailScreenState extends State<RouterDetailScreen> {
         if (!await confirm(context, 'New RADIUS passwords', 'The access point must get the new passwords (Omada is updated automatically; Ruijie / Cudy: copy the new settings).', ok: 'Create')) return;
         _act('routers/regen_secrets');
       }),
-      (Icons.delete_outline, 'Delete access point', C.red, () async {
-        if (!await confirm(context, 'Delete access point', 'Delete ${toStr(_d['device_name'])}? This cannot be undone.', ok: 'Delete', danger: true)) return;
+      // 1.13.2 — only an administrator can delete an access point (it can be restored on the website: admin → Restore access points)
+      if (Session.isAdmin) (Icons.delete_outline, 'Delete access point', C.red, () async {
+        if (!await confirm(context, 'Delete access point', 'Delete ${toStr(_d['device_name'])}? An administrator can restore it later (admin panel → Restore access points).', ok: 'Delete', danger: true)) return;
         final r = await runAction(context, 'routers/delete', {'id': widget.id});
         if (r != null && r.ok && mounted) Navigator.pop(context);
       }),

@@ -81,7 +81,7 @@
  *  • v1.13 — the same modern page loader as the dashboard (index.php v9.4+), shown while a page opens or a form is sent.
  * ============================================================================
  */
-define('SKY_ADMIN_PANEL', '1.25');   // v1.25 — Speed check on System; faster earnings / dashboard queries (index.php v9.35) · v1.24 — TV devices: open the internet for a TV now (index.php v9.27) · v1.23 — MikroTik routers are not counted as access points (index.php v9.26) · v1.22 — Admin free vouchers (index.php v9.25) · v1.21 — TV devices page + TV / Happy New Year switches in Settings (index.php v9.24) · v1.20 — Load balance page (Sonic Pesa top-up) · v1.19 — Firebase push settings (index.php v9.22) · v1.18 — withdrawal fees set by the administrator (index.php v9.21) · v1.16 — staff roles (index.php v9.15)
+define('SKY_ADMIN_PANEL', '1.26');   // v1.26 — Restore access points (deleted copies + APs live in Omada); delete keeps a copy · v1.25 — Speed check on System; faster earnings / dashboard queries (index.php v9.35) · v1.24 — TV devices: open the internet for a TV now (index.php v9.27) · v1.23 — MikroTik routers are not counted as access points (index.php v9.26) · v1.22 — Admin free vouchers (index.php v9.25) · v1.21 — TV devices page + TV / Happy New Year switches in Settings (index.php v9.24) · v1.20 — Load balance page (Sonic Pesa top-up) · v1.19 — Firebase push settings (index.php v9.22) · v1.18 — withdrawal fees set by the administrator (index.php v9.21) · v1.16 — staff roles (index.php v9.15)
 
 $__idx = __DIR__ . '/index.php';
 if (!is_file($__idx) || strpos((string)file_get_contents($__idx), "defined('SKY_ADMIN_PANEL')") === false) {
@@ -405,7 +405,7 @@ $aSeeEarn = !$aRoles || Roles::seesPlatformEarnings();
 /** admin.php page → permission (null = every staff member). */
 function a_pagePerm(string $p): ?string {
     $m = ['dashboard' => null, 'search' => null, 'profile' => null, 'users' => 'sellers', 'user' => 'sellers', 'sellers' => 'sellers', 'clients' => 'payments', 'client' => 'payments',
-          'routers' => 'routers', 'sessions' => 'vouchers', 'visitors' => 'reports', 'blocked' => 'vouchers', 'outages' => 'routers', 'controllers' => 'settings', 'ruijie' => 'settings',
+          'routers' => 'routers', 'restore_aps' => 'routers', 'sessions' => 'vouchers', 'visitors' => 'reports', 'blocked' => 'vouchers', 'outages' => 'routers', 'controllers' => 'settings', 'ruijie' => 'settings',
           'models' => 'routers', 'packages' => 'vouchers', 'vouchers' => 'vouchers', 'orders' => 'payments', 'order' => 'payments', 'earnings' => 'platform_earnings',
           'transactions' => 'payments', 'withdrawals' => 'payments', 'loadbalance' => 'payments', 'tv' => 'vouchers', 'freevouchers' => 'vouchers', 'commissions' => 'commissions', 'notifications' => 'messaging', 'logs' => 'settings',
           'settings' => 'settings', 'privacy' => 'settings', 'system' => 'settings'];
@@ -651,10 +651,21 @@ if ($isPostA && $isAdm) {
         a_log('router_' . ($on ? 'start' : 'stop'), $d['device_name']);
         a_back($on ? 'success' : 'warning', h($d['device_name']) . ' — hotspot ' . ($on ? 'started' : 'stopped (live users disconnected)') . '.');
 
-    case 'router_delete':
-        $d = a_row("SELECT * FROM hs_devices WHERE id=?", 'i', (int)($P['id'] ?? 0));
-        if ($d) { run("DELETE FROM hs_devices WHERE id=?", 'i', $d['id']); a_log('router_delete', $d['device_name'] . ' ' . $d['ap_mac'] . ' (seller #' . $d['user_id'] . ')'); }
-        a_back('success', 'Access point deleted.');
+    case 'router_delete':   // v1.26 — a copy is kept: Network → Restore access points
+        if (!class_exists('DeviceRestore')) a_back('danger', 'Needs index.php v9.36.');
+        $dr = DeviceRestore::delete((int)($P['id'] ?? 0), (int)($_SESSION['user_id'] ?? 0));
+        if ($dr['ok']) a_log('router_delete', $dr['device']['device_name'] . ' ' . $dr['device']['ap_mac'] . ' (seller #' . $dr['device']['user_id'] . ') — kept for restore');
+        a_back($dr['ok'] ? 'success' : 'danger', h($dr['msg']));
+
+    case 'ap_restore_trash':   // v1.26
+    case 'ap_restore_omada':
+    case 'ap_scan':
+        if (!class_exists('DeviceRestore')) a_back('danger', 'Needs index.php v9.36.', '?p=restore_aps');
+        if ($act === 'ap_scan') { $sc = DeviceRestore::omadaMissing(true); a_back($sc['errors'] ? 'warning' : 'success', h(count($sc['rows']) . ' access point(s) live in Omada but missing here.' . ($sc['errors'] ? ' • ' . implode(' • ', array_slice($sc['errors'], 0, 3)) : '')), '?p=restore_aps'); }
+        $rr = $act === 'ap_restore_trash' ? DeviceRestore::restoreTrash((int)($P['tid'] ?? 0), (int)($_SESSION['user_id'] ?? 0))
+            : DeviceRestore::restoreFromOmada((int)($P['ctrl'] ?? 0), (string)($P['site'] ?? ''), (string)($P['mac'] ?? ''), (int)($P['seller_id'] ?? 0), (int)($_SESSION['user_id'] ?? 0));
+        if ($rr['ok']) { a_log('router_restore', $rr['msg']); if ($act === 'ap_restore_omada') { $c0 = json_decode(getSetting('ap_restore_scan', ''), true); if (is_array($c0)) { $c0['rows'] = array_values(array_filter((array)($c0['rows'] ?? []), fn($r) => ($r['mac'] ?? '') !== normMac((string)($P['mac'] ?? '')))); setSetting('ap_restore_scan', (string)json_encode($c0)); } } }
+        a_back($rr['ok'] ? 'success' : 'danger', h($rr['msg']), '?p=restore_aps');
 
     case 'router_check':
     case 'router_setup':
@@ -1772,7 +1783,7 @@ $NAV = [
     'Overview' => [['dashboard', 'gauge-high', 'Dashboard'], ['search', 'magnifying-glass', 'Search']],
     'People' => [['users', 'users', 'All users'], ['sellers', 'store', 'Sellers'], ['clients', 'mobile-screen', 'Clients']],
     'Network' => [['routers', 'wifi', 'Access points'], ['sessions', 'signal', 'Live sessions', $navCnt['live'], 'success'], ['visitors', 'users-viewfinder', 'Portal visitors'], ['blocked', 'ban', 'Blocked devices'], ['outages', 'plug-circle-exclamation', 'Access point outages', $navCnt['out_open'], 'danger'],
-        ['controllers', 'cloud', 'Omada controllers'], ['ruijie', 'satellite-dish', 'Ruijie Cloud'], ['models', 'tower-broadcast', 'Access point models']],   // v1.4
+        ['restore_aps', 'rotate-left', 'Restore access points'], ['controllers', 'cloud', 'Omada controllers'], ['ruijie', 'satellite-dish', 'Ruijie Cloud'], ['models', 'tower-broadcast', 'Access point models']],   // v1.4 · v1.26 restore
     'Sales' => [['packages', 'box', 'Packages'], ['vouchers', 'ticket', 'Vouchers'], ['orders', 'mobile-retro', 'Portal payments', $navCnt['orders'], 'warning'], ['tv', 'tv', 'TV devices'], ['freevouchers', 'ticket-simple', 'Admin free vouchers']],
     'Finance' => [['earnings', 'sack-dollar', 'Platform earnings'], ['transactions', 'receipt', 'Transactions'], ['withdrawals', 'money-bill-transfer', 'Withdrawals', $navCnt['wd'], 'danger'], ['loadbalance', 'wallet', 'Load balance'], ['commissions', 'ticket', 'Voucher commission', $navCnt['cm_over'], 'danger']],   // v1.5
     'Communication' => [['notifications', 'bullhorn', 'Notifications']],
@@ -3272,6 +3283,48 @@ case 'transactions':
     <?php break;
 
 // ------------------------------------------------------------ WITHDRAWALS
+case 'restore_aps':   // v1.26 — access points deleted by mistake (index.php v9.36)
+    if (!class_exists('DeviceRestore')) { echo '<div class="alert alert-warning">Restoring access points needs index.php v9.36 or newer.</div>'; break; }
+    $raTrash = DeviceRestore::trash();
+    $raScan = json_decode(getSetting('ap_restore_scan', ''), true);
+    $raScan = is_array($raScan) ? $raScan : ['at' => 0, 'rows' => [], 'errors' => []];
+    $raSellers = a_rows("SELECT id, username, full_name FROM users WHERE user_type<>'admin' AND status<>'deleted' ORDER BY username LIMIT 3000");
+    ?>
+    <div class="alert alert-info small"><i class="fa-solid fa-shield-halved me-1"></i>Sellers cannot delete access points (index.php v9.36). When an administrator deletes one, a full copy is kept here.
+      <b>Restore</b> brings it back with the same number, hotspot key and RADIUS passwords, so Omada keeps working and its vouchers, sessions, payments and earnings are linked again.</div>
+    <div class="card mb-3"><div class="card-header d-flex align-items-center"><i class="fa-solid fa-trash-arrow-up me-2"></i>Deleted access points <span class="badge text-bg-secondary ms-2"><?= count($raTrash) ?></span></div>
+      <?php if ($raTrash): ?><div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Access point</th><th>MAC</th><th>Seller</th><th>Deleted</th><th></th></tr></thead><tbody>
+      <?php foreach ($raTrash as $t): ?><tr>
+        <td><b><?= h($t['device_name']) ?></b><div class="small mut">#<?= (int)$t['device_id'] ?></div></td>
+        <td class="mono small"><?= h($t['ap_mac']) ?></td>
+        <td><?= h($t['username'] ?? ('#' . $t['user_id'])) ?></td>
+        <td class="small"><?= h(a_dt($t['deleted_at'])) ?><div class="mut">by <?= h($t['deleted_by_name'] ?? '—') ?></div></td>
+        <td class="text-end"><?php if ($t['mac_now_id']): ?><span class="badge text-bg-warning">MAC used by #<?= (int)$t['mac_now_id'] ?></span>
+          <?php else: ?><?= a_form('ap_restore_trash', ['tid' => (int)$t['id']], 'Restore ' . $t['device_name'] . '?') ?><button class="btn btn-sm btn-success"><i class="fa-solid fa-rotate-left me-1"></i>Restore</button></form><?php endif; ?></td>
+      </tr><?php endforeach; ?></tbody></table></div>
+      <?php else: ?><div class="card-body small mut">Nothing deleted since index.php v9.36. For access points deleted earlier, use the Omada scan below.</div><?php endif; ?>
+    </div>
+    <div class="card"><div class="card-header d-flex align-items-center flex-wrap gap-2"><i class="fa-solid fa-cloud me-2"></i>Live in Omada, missing in the system
+        <span class="small mut"><?= $raScan['at'] ? 'scanned ' . h(a_dt(date('Y-m-d H:i:s', (int)$raScan['at']))) : 'not scanned yet' ?></span>
+        <span class="ms-auto"><?= a_form('ap_scan', [], '', 'd-inline') ?><button class="btn btn-sm btn-primary" onclick="this.disabled=true;this.innerHTML='<span class=\'spinner-border spinner-border-sm me-1\'></span>Scanning Omada…';this.form.submit()"><i class="fa-solid fa-magnifying-glass me-1"></i>Scan Omada now</button></form></span></div>
+      <div class="card-body small mut pb-0">Every Omada controller with Open API keys is checked: each site, each access point. An access point that is in Omada but not here can be re-created for its seller —
+        the seller is guessed from its customers' old sessions (then its old vouchers, sessions and payments come back too). Omada then gets new RADIUS passwords automatically.</div>
+      <?php foreach ((array)$raScan['errors'] as $er): ?><div class="alert alert-warning small m-3 mb-0"><?= h($er) ?></div><?php endforeach; ?>
+      <?php if ($raScan['rows']): ?><div class="table-responsive mt-2"><table class="table table-sm align-middle mb-0"><thead><tr><th>Omada access point</th><th>Site</th><th>Status</th><th>Seller</th><th></th></tr></thead><tbody>
+      <?php foreach ($raScan['rows'] as $r): ?><tr>
+        <td><b><?= h($r['name'] ?: 'AP') ?></b><div class="small mono mut"><?= h($r['mac']) ?> • <?= h($r['model']) ?></div></td>
+        <td class="small"><?= h($r['site_name']) ?><div class="mut"><?= h($r['ctrl_name']) ?></div></td>
+        <td class="small"><span class="badge text-bg-<?= $r['status'] === 'connected' ? 'success' : 'secondary' ?>"><?= h($r['status'] ?: '—') ?></span><?= $r['clients'] ? ' <span class="mut">' . (int)$r['clients'] . ' clients</span>' : '' ?></td>
+        <td colspan="2"><?= a_form('ap_restore_omada', ['ctrl' => (int)$r['ctrl'], 'site' => $r['site'], 'mac' => $r['mac']], 'Restore ' . ($r['name'] ?: $r['mac']) . ' for the chosen seller?', 'd-flex gap-2 align-items-center') ?>
+          <select name="seller_id" class="form-select form-select-sm" style="max-width:240px" required><option value="">— choose seller —</option>
+            <?php foreach ($raSellers as $sl): ?><option value="<?= (int)$sl['id'] ?>" <?= (int)$r['seller'] === (int)$sl['id'] ? 'selected' : '' ?>><?= h($sl['username'] . ($sl['full_name'] ? ' — ' . $sl['full_name'] : '')) ?></option><?php endforeach; ?></select>
+          <button class="btn btn-sm btn-success text-nowrap"><i class="fa-solid fa-rotate-left me-1"></i>Restore</button></form>
+          <?php if ($r['why'] !== ''): ?><div class="small mut mt-1">Seller from: <?= h($r['why']) ?><?= $r['old_id'] ? ' • old #' . (int)$r['old_id'] : '' ?></div><?php endif; ?></td>
+      </tr><?php endforeach; ?></tbody></table></div>
+      <?php elseif ($raScan['at']): ?><div class="card-body small text-success"><i class="fa-solid fa-circle-check me-1"></i>Every access point in Omada is in the system.</div><?php endif; ?>
+    </div>
+    <?php break;
+
 case 'freevouchers':   // v1.22 — administrator free vouchers (index.php v9.25)
     if (!class_exists('AdminVouchers')) { echo '<div class="alert alert-warning">Admin free vouchers need index.php v9.25 or newer.</div>'; break; }
     $avSel = (int)($_GET['seller'] ?? 0);

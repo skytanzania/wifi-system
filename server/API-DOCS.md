@@ -536,3 +536,46 @@ curl -X POST "https://wifi.skytanzania.co.tz/api.php?r=vouchers/generate" \
 - Every page sends `Server-Timing: app;dur=…, db;dur=…;desc="N queries"`.
 - admin.php → System → **Speed check**: OPcache, background work (PHP-FPM / LiteSpeed), PHP version, compression, database, cron.
 - Fixes: seller report "last N days" was 0 days without `?d=`; app `GET settings` failed on installs without users.sms_enabled.
+
+## 10t. v9.36 — access points cannot be deleted by sellers; restore (admin 1.26, API 1.12.0, app 1.13.2)
+
+- `device_delete` (website, `POST routers/delete` in the app): **administrators only**. Sellers get
+  "Access points cannot be deleted by sellers…" (use Stop hotspot). The app shows Delete only to administrators.
+- Every administrator delete (seller page, All routers, admin.php) goes through `DeviceRestore::delete()`: the full row and
+  its packages are kept in `hs_device_trash` (migration v61; also `hs_sessions.idx_ap_mac`).
+- admin.php → Network → **Restore access points** (`?p=restore_aps`):
+  - *Deleted access points*: `ap_restore_trash` puts the row back with the same id, hotspot key, NAS ID and RADIUS
+    passwords (Omada keeps working), re-links its packages; vouchers / sessions / payments are linked again by id.
+  - *Live in Omada, missing in the system*: `ap_scan` reads every Omada controller with Open API keys (all sites, all APs)
+    and lists the APs whose MAC is not in `hs_devices`, with the seller guessed from (1) a saved copy, (2) its customers'
+    sessions (also the old access point number), (3) another AP of the same site, (4) the controller owner, (5) site name.
+    `ap_restore_omada` re-creates it for the chosen seller (old id when free, the seller's own link to that controller),
+    makes new RADIUS passwords and runs the Omada setup right after the page.
+
+## 10u. v9.37 — Omada access points: health check that matches the one-portal-per-site setup
+
+- Since v9.20 a seller has ONE Omada portal per site (NAS ID "TP-Link", RADIUS profile of the site's first router). The health
+  check still demanded each access point's own NAS ID and own profile → every Omada AP showed "portal fail", every 2nd AP of a
+  site "RADIUS profile missing", and AutoHeal re-ran the setup over and over. Now the shared NAS ID, the NAS IDs and the RADIUS
+  profile of the site's other access points count as correct; the External Web Portal host (Settings) counts too.
+- New real failure detected and auto-repaired: the site portal uses a RADIUS profile no access point in the system has
+  (deleted / re-added access point) → the RADIUS box cannot check the passwords → every login on the site fails.
+- RADIUS box "unknown NAS" drops from this site's internet address → `router` fail (Setup writes the right passwords).
+- RADIUS traffic row shows the last RADIUS request that named this access point (`hs_radius_log.idx_ap_mac`, migration v62).
+- The access point a phone is on (shared portal) records its RADIUS source address too.
+- Pre-Authentication Access uses the website's PUBLIC IP (`websitePublicIp()`): a cPanel server may resolve its own domain to a
+  local address; then the address the RADIUS box resolved is used (box v6.6.0 sends `site_host` / `site_ip`, it updates itself).
+
+## 10v. v9.38 — Quick start "Hotspot is live"
+
+- Done when an access point had RADIUS traffic in the last 24 h, OR the seller's hotspot ever had customer sessions / an accepted
+  RADIUS login for one of the seller's access points (restored and quiet access points count) — and it stays done (`qs_live_<uid>`).
+- Health "RADIUS traffic" of an access point without recent traffic uses its earlier logins (old sessions / RADIUS log):
+  "no phone online right now" instead of "no RADIUS request". A restored access point gets its last activity back.
+
+## 10w. v9.39 — Omada portal update on newer controllers
+
+- Newer Omada versions refuse a portal update / creation whose `portalCustomize` misses fields ("portalCustomize parameter
+  [welcomeEnable] should not be null …", errorCode -1001). The portal's own customisation is now sent completed with neutral
+  values (defaultLanguage 1, the *Enable / *Display flags false …); any further field Omada names is added and the request
+  is repeated (up to 4×). The External Web Portal (this website) is unchanged — those settings only affect Omada's own page.

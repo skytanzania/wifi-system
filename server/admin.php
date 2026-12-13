@@ -81,7 +81,7 @@
  *  • v1.13 — the same modern page loader as the dashboard (index.php v9.4+), shown while a page opens or a form is sent.
  * ============================================================================
  */
-define('SKY_ADMIN_PANEL', '1.26');   // v1.26 — Restore access points (deleted copies + APs live in Omada); delete keeps a copy · v1.25 — Speed check on System; faster earnings / dashboard queries (index.php v9.35) · v1.24 — TV devices: open the internet for a TV now (index.php v9.27) · v1.23 — MikroTik routers are not counted as access points (index.php v9.26) · v1.22 — Admin free vouchers (index.php v9.25) · v1.21 — TV devices page + TV / Happy New Year switches in Settings (index.php v9.24) · v1.20 — Load balance page (Sonic Pesa top-up) · v1.19 — Firebase push settings (index.php v9.22) · v1.18 — withdrawal fees set by the administrator (index.php v9.21) · v1.16 — staff roles (index.php v9.15)
+define('SKY_ADMIN_PANEL', '1.28');   // v1.28 — expiry SMS minutes (smart selling) · v1.27 — commission billing cycle (month end) · v1.26 — Restore access points (deleted copies + APs live in Omada); delete keeps a copy · v1.25 — Speed check on System; faster earnings / dashboard queries (index.php v9.35) · v1.24 — TV devices: open the internet for a TV now (index.php v9.27) · v1.23 — MikroTik routers are not counted as access points (index.php v9.26) · v1.22 — Admin free vouchers (index.php v9.25) · v1.21 — TV devices page + TV / Happy New Year switches in Settings (index.php v9.24) · v1.20 — Load balance page (Sonic Pesa top-up) · v1.19 — Firebase push settings (index.php v9.22) · v1.18 — withdrawal fees set by the administrator (index.php v9.21) · v1.16 — staff roles (index.php v9.15)
 
 $__idx = __DIR__ . '/index.php';
 if (!is_file($__idx) || strpos((string)file_get_contents($__idx), "defined('SKY_ADMIN_PANEL')") === false) {
@@ -1126,6 +1126,7 @@ if ($isPostA && $isAdm) {
         foreach (['wd_platform_fee_pct', 'wd_sonic_fee_pct'] as $k)   // v1.18 — withdrawal fees chosen by the administrator
             if (isset($P[$k]) && trim((string)$P[$k]) !== '') setSetting($k, (string)max(0, min(50, round((float)$P[$k], 2))));
         setSetting('voucher_length', (string)max(6, min(12, (int)($P['voucher_length'] ?? 8))));
+        if (isset($P['expiry_remind_min'])) setSetting('expiry_remind_min', (string)max(5, min(60, (int)$P['expiry_remind_min'])));   // v1.28 smart selling
         setSetting('sales_contact_phone', normalizePhone(a_in('sales_contact_phone', 20)));
         setSetting('allow_registration', !empty($P['allow_registration']) ? '1' : '0');
         setSetting('ssid_lock_enabled', !empty($P['ssid_lock_enabled']) ? '1' : '0');   // v1.3: pay per WiFi name (SSID)
@@ -1290,6 +1291,8 @@ if ($isPostA && $isAdm) {
             setSetting('voucher_commission_percent', (string)$pct);
             setSetting('commission_grace_days', (string)max(0, min(28, (int)($P['grace'] ?? 3))));
             setSetting('commission_min_invoice', (string)max(0, (int)($P['min'] ?? 500)));
+            if (isset($P['cycle'])) setSetting('commission_cycle', $P['cycle'] === 'grace' ? 'grace' : 'month_end');   // v1.27
+            if (isset($P['warn_days'])) setSetting('commission_warn_days', (string)max(1, min(10, (int)$P['warn_days'])));
             a_log('cm_settings', 'Voucher commission ' . (!empty($P['enabled']) ? 'on' : 'off') . ' • ' . $pct . '% • grace ' . (int)($P['grace'] ?? 3) . ' d • min ' . (int)($P['min'] ?? 500));
             VoucherCommission::enforce();
             a_back('success', 'Commission settings saved.', '?p=commissions');
@@ -2863,7 +2866,13 @@ case 'commissions':
         <?= a_form('cm_settings', [], '', 'row g-2') ?>
           <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="enabled" value="1" id="cmEn" <?= $cEn ? 'checked' : '' ?>><label class="form-check-label" for="cmEn">Take commission on every used voucher</label></div></div>
           <div class="col-4"><label class="form-label small">Commission %</label><input name="percent" type="number" step="0.1" min="0" max="100" class="form-control form-control-sm" value="<?= h(getSetting('voucher_commission_percent', '10')) ?>"></div>
-          <div class="col-4"><label class="form-label small">Days to pay after the 1st</label><input name="grace" type="number" min="0" max="28" class="form-control form-control-sm" value="<?= VoucherCommission::graceDays() ?>"></div>
+          <?php if (method_exists('VoucherCommission', 'monthEndMode')): $meOn = VoucherCommission::monthEndMode(); ?>
+          <div class="col-12"><label class="form-label small">Billing cycle</label><select name="cycle" class="form-select form-select-sm">
+            <option value="month_end" <?= $meOn ? 'selected' : '' ?>>Month end — popup from <?= VoucherCommission::warnDays() ?> days before the last day, unpaid locked at the end of the last day</option>
+            <option value="grace" <?= $meOn ? '' : 'selected' ?>>Invoice on the 1st + days to pay (old)</option></select></div>
+          <div class="col-4"><label class="form-label small">Reminder days before the last day</label><input name="warn_days" type="number" min="1" max="10" class="form-control form-control-sm" value="<?= VoucherCommission::warnDays() ?>"></div>
+          <?php endif; ?>
+          <div class="col-4"><label class="form-label small">Days to pay after the 1st (old cycle)</label><input name="grace" type="number" min="0" max="28" class="form-control form-control-sm" value="<?= VoucherCommission::graceDays() ?>"></div>
           <div class="col-4"><label class="form-label small">Minimum invoice (<?= h(CURRENCY) ?>)</label><input name="min" type="number" min="0" class="form-control form-control-sm" value="<?= (int)VoucherCommission::minInvoice() ?>"></div>
           <div class="col-12 small mut">Charged per voucher when it is used, at the seller's rate of that moment. 0 days = 1 hour to pay. Below the minimum the month-end balance is carried to next month.</div>
           <div class="col-12"><button class="btn btn-sm btn-primary"><i class="fa-solid fa-floppy-disk me-1"></i>Save</button></div></form>
@@ -3689,6 +3698,7 @@ case 'settings':
           <div class="col-md-4"><label class="form-label small">Sonic Pesa payout fee %</label><input name="wd_sonic_fee_pct" type="number" step="0.1" min="0" max="50" class="form-control form-control-sm" value="<?= h(rtrim(rtrim(number_format(wdSonicFeePct(), 2, '.', ''), '0'), '.')) ?>"><div class="form-text">Total fee for sellers: <?= h(rtrim(rtrim(number_format(withdrawalFeePercent(), 2), '0'), '.')) ?>%</div></div>
           <div class="col-md-4"><label class="form-label small">Minimum withdrawal (<?= h(CURRENCY) ?>)</label><input name="min_withdrawal" type="number" min="0" class="form-control form-control-sm" value="<?= h(getSetting('min_withdrawal', '5000')) ?>"></div>
           <div class="col-md-4"><label class="form-label small">Voucher code length</label><input name="voucher_length" type="number" min="6" max="12" class="form-control form-control-sm" value="<?= h(getSetting('voucher_length', '8')) ?>"></div>
+          <div class="col-md-4"><label class="form-label small">Expiry SMS — minutes before a voucher ends</label><input name="expiry_remind_min" type="number" min="5" max="60" class="form-control form-control-sm" value="<?= h(getSetting('expiry_remind_min', '15')) ?>"><div class="form-text">For sellers who switched on “Expiry reminder + 1-tap renew” (SMS page).</div></div>
           <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="allow_registration" value="1" id="areg" <?= getSetting('allow_registration', '1') === '1' ? 'checked' : '' ?>><label class="form-check-label small" for="areg">Allow new sellers to register on the website</label></div></div>
           <?php if (class_exists('Tv')): ?>
           <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="tv_enabled" value="1" id="atv" <?= Tv::on() ? 'checked' : '' ?>><label class="form-check-label small" for="atv"><i class="fa-solid fa-tv me-1"></i>TV connection — smart TVs and devices without a browser log in by their MAC address (<a href="<?= h(a_url(['p' => 'tv'])) ?>">TV devices</a>)</label></div></div>

@@ -579,3 +579,32 @@ curl -X POST "https://wifi.skytanzania.co.tz/api.php?r=vouchers/generate" \
   [welcomeEnable] should not be null …", errorCode -1001). The portal's own customisation is now sent completed with neutral
   values (defaultLanguage 1, the *Enable / *Display flags false …); any further field Omada names is added and the request
   is repeated (up to 4×). The External Web Portal (this website) is unchanged — those settings only affect Omada's own page.
+
+## 10x. v9.40 — voucher commission: month-end cycle (admin 1.27)
+
+- Setting `commission_cycle` = `month_end` (default) | `grace` (old: invoice on the 1st + `commission_grace_days`).
+- Month end: from `commission_warn_days` (default 3) days before the LAST day of the month, every seller with commission to pay
+  (open + unpaid invoices) gets a popup on the dashboard (amount, deadline, live countdown, Pay now; every 2 hours) and one
+  notification / phone push a day. At the start of the last day an invoice is made of all commission used before it, due at
+  23:59:59 of the last day; unpaid at that moment → overdue → account, captive portal and RADIUS locked (as before), so every
+  seller starts the new month paid up or locked. Commission of the last day itself goes to next month. Below
+  `commission_min_invoice` → carried to next month (no lock).
+- Settings: Commission settings (website and admin.php) → Billing cycle + reminder days.
+
+## 10y. v9.41 — smart selling (schema 63, admin 1.28)
+
+- **Offers & happy hours** (seller → WiFi → Offers, `?page=offers`; table `hs_offers`): discount % (1–90) for all packages or
+  one, limited by weekdays, a time window (overnight like 22:00→06:00 works) and/or dates. Presets: Happy hour, Night, Weekend,
+  Flash (today). While an offer is on, the captive portal shows the old price crossed out, a 🔥 badge and "mpaka saa …"; the
+  customer pays the offer price (portal buy, TV buy and renew page), so the order, voucher price, transactions and commission
+  all use the price actually paid. Best offer wins; price rounded down to 10 TZS.
+- **Expiry reminder + 1-tap renew** (seller → SMS → Smart reminders, `users.sms_expiry_remind`): ~15 min (admin setting
+  `expiry_remind_min`, 5–60) before a paid time voucher ends, the phone that paid gets one SMS (seller's credits, kind `expiry`,
+  `hs_vouchers.remind_at` = sent once; opt-out list respected). Own text possible (`{package} {time} {link} {seller} {code}`,
+  must contain `{link}`). Link `index.php?rn=<voucher id>.<hmac>` opens a Swahili page: packages (same one first, offers
+  applied), phone prefilled, Pay → USSD push → new code shown (`?rn=…&do=pay|status`, order `hs_orders.renew_of`).
+- **Sales forecast** (Insights): next 7 days = average of the same weekday over the last 4 weeks × trend of the last 7 days vs
+  the 7 before (clamped −30 %…+30 %), cached 1 h.
+- **Daily summary**: every day after 07:00 each seller (switch `users.daily_summary`, on by default) gets a notification /
+  phone push with yesterday's sales, vouchers used, customers and today's forecast; optional SMS to the seller's own phone
+  (`users.daily_sms`, 1 credit a day, kind `summary`).

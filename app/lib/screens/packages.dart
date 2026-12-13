@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../ui.dart';
 import 'home.dart';
+import 'offers.dart';
 
 class PackagesScreen extends StatefulWidget {
   const PackagesScreen({super.key});
@@ -21,7 +22,9 @@ class _PackagesScreenState extends State<PackagesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: skyBar('Packages'),
+        appBar: skyBar('Packages', actions: [
+          TextButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OffersScreen())), icon: const Icon(Icons.local_offer_outlined, color: C.amber), label: const Text('Offers')),
+        ]),
         floatingActionButton: FloatingActionButton.extended(onPressed: () => _open(), icon: const Icon(Icons.add), label: const Text('Package')),
         body: AsyncPage<List<dynamic>>(
           key: _k,

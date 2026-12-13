@@ -608,3 +608,19 @@ curl -X POST "https://wifi.skytanzania.co.tz/api.php?r=vouchers/generate" \
 - **Daily summary**: every day after 07:00 each seller (switch `users.daily_summary`, on by default) gets a notification /
   phone push with yesterday's sales, vouchers used, customers and today's forecast; optional SMS to the seller's own phone
   (`users.daily_sms`, 1 credit a day, kind `summary`).
+
+## 10z. api.php 1.13.0 + app 1.14.0 — smart selling in the app
+
+| Route | Method | Body / query | Answer |
+|---|---|---|---|
+| `offers` | GET | — | `ready, offers[] {id, name, percent, package_id, package_name, days[1-7], time_from, time_to, date_from, date_to, is_active, live, label, until}, packages[] {id, name, price}, live` |
+| `offers/save` | POST | `id?, name, percent (1–90), package_id (0 = all), days[] (1 = Mon … 7 = Sun), time_from, time_to (HH:MM), date_from, date_to (YYYY-MM-DD), is_active` | action result |
+| `offers/toggle` | POST | `id` | pause / switch on |
+| `offers/delete` | POST | `id` | action result |
+| `sms/smart` | POST | `expiry (1/absent), summary, summary_sms, expiry_tpl (must contain {link})` | action result |
+
+- `sms` now also returns `smart {expiry, summary, summary_sms, expiry_tpl, expiry_minutes, default_tpl}`.
+- `insights` returns `forecast {days[] {date, amount}, total, trend (%), last7, has_data}`.
+- `dashboard` and `commission` return `month_end {amount, lock_at, seconds_left}` (null outside the reminder window / nothing to pay).
+- App 1.14.0: Offers & Happy Hours screen (menu + Packages → Offers), Smart reminders card on SMS, 7-day forecast on Business
+  Insights, month-end commission popup (every 2 h) + banner on Home and a note on Commission.

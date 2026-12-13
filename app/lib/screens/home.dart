@@ -15,6 +15,7 @@ import 'insights.dart';
 import 'map_screen.dart';
 import 'messages.dart';
 import 'money.dart';
+import 'offers.dart';
 import 'packages.dart';
 import 'profile.dart';
 import 'routers.dart';
@@ -70,6 +71,7 @@ List<(String, List<MenuItem>)> sideMenu() => [
       ]),
       ('WiFi sales', [
         MenuItem(FontAwesomeIcons.box, 'Packages', page: () => const PackagesScreen()),
+        MenuItem(FontAwesomeIcons.tags, 'Offers & Happy Hours', page: () => const OffersScreen()),   // v1.14
         const MenuItem(FontAwesomeIcons.ticket, 'Vouchers', tab: 2),
         const MenuItem(FontAwesomeIcons.signal, 'Live Sessions', tab: 1),
         MenuItem(FontAwesomeIcons.commentSms, 'SMS to Clients', page: () => const SmsScreen()),
@@ -396,6 +398,38 @@ class DashboardTab extends StatelessWidget {
   final Future<void> Function(Widget) onOpen;
   const DashboardTab({super.key, required this.onTab, required this.onOpen});
 
+  /// v1.14 — month-end commission popup (website v9.40): every 2 hours while the seller has commission to pay before the end of the month.
+  static DateTime? _eomShown;
+  static String _left(int s) {
+    final d = s ~/ 86400, h = (s % 86400) ~/ 3600, m = (s % 3600) ~/ 60;
+    return d > 0 ? '${d}d ${h}h ${m}m' : (h > 0 ? '${h}h ${m}m' : '${m}m');
+  }
+
+  void _eomPopup(BuildContext ctx, Map<String, dynamic> me) {
+    final now = DateTime.now();
+    if (_eomShown != null && now.difference(_eomShown!) < const Duration(hours: 2)) return;
+    _eomShown = now;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!ctx.mounted) return;
+      showDialog<void>(
+        context: ctx,
+        builder: (dc) => AlertDialog(
+          icon: const Icon(Icons.warning_amber_rounded, color: C.amber, size: 40),
+          title: const Text('Pay your voucher commission'),
+          content: Text('Commission to pay: ${money(me['amount'])}\n\nPay before ${fmtDate(me['lock_at'])} (${_left(toInt(me['seconds_left']))} left). '
+              'If it is not paid by the end of the month, your account, captive portal and hotspot logins are locked until it is paid.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dc), child: const Text('Later')),
+            FilledButton(onPressed: () {
+              Navigator.pop(dc);
+              onOpen(const CommissionScreen());
+            }, child: const Text('Pay now')),
+          ],
+        ),
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) => AsyncPage<Map<String, dynamic>>(
         skeleton: const SkeletonDashboard(),
@@ -432,6 +466,16 @@ class DashboardTab extends StatelessWidget {
                 'Our Privacy Policy was published / updated. Please read it and confirm that you agree.',
                 action: ('Read & accept', () => onOpen(const PrivacyScreen(askAccept: true))),
               ),
+            if (toMap(d['month_end']).isNotEmpty) ...[   // v1.14 — month-end commission reminder
+              Builder(builder: (bc) {
+                _eomPopup(bc, toMap(d['month_end']));
+                return const SizedBox.shrink();
+              }),
+              _note(ctx, FontAwesomeIcons.fileInvoiceDollar,
+                  'Voucher commission ${money(toMap(d['month_end'])['amount'])} must be paid before ${fmtDate(toMap(d['month_end'])['lock_at'])} '
+                  '(${_left(toInt(toMap(d['month_end'])['seconds_left']))} left) — unpaid accounts are locked at the end of the month.',
+                  warn: true, action: ('Pay now', () => onOpen(const CommissionScreen()))),
+            ],
             if (d['radius_server_online'] == false)
               _note(ctx, FontAwesomeIcons.triangleExclamation, 'The RADIUS server is not answering — hotspots cannot log customers in. Contact the administrator.', warn: true),
             const SizedBox(height: 4),

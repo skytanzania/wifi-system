@@ -16,6 +16,31 @@ class InsightsScreen extends StatefulWidget {
 class _InsightsScreenState extends State<InsightsScreen> {
   final _k = GlobalKey<AsyncPageState<Map<String, dynamic>>>();
 
+  static const _wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  List<Widget> _forecast(Map<String, dynamic> f) {
+    if (f.isEmpty) return const [];
+    final days = toList(f['days']).map(toMap).toList();
+    final trend = toInt(f['trend']);
+    return [
+      SectionTitle('Sales forecast — next 7 days',
+          trailing: Text('${money(f['total'])}${f['has_data'] == true ? ' • ${trend >= 0 ? '+' : ''}$trend%' : ''}',
+              style: TextStyle(color: trend >= 0 ? C.green : C.red, fontWeight: FontWeight.w800, fontSize: 12.5))),
+      GlowCard(
+        child: f['has_data'] != true
+            ? Text('Not enough sales yet — the forecast starts after the first week of sales.', style: TextStyle(color: C.muted))
+            : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Bars([
+                  for (var i = 0; i < days.length; i++)
+                    (i == 0 ? 'Today' : _wd[((DateTime.tryParse(toStr(days[i]['date'])) ?? DateTime.now()).weekday - 1) % 7], toDouble(days[i]['amount'])),
+                ], color: C.cyan, height: 100),
+                const SizedBox(height: 6),
+                Text('Today about ${money(days.isEmpty ? 0 : days.first['amount'])}. Based on the same weekday of the last 4 weeks and the trend of the last 2 weeks — plan offers for the low days.',
+                    style: TextStyle(color: C.muted, fontSize: 12)),
+              ]),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: skyBar('Insights'),
@@ -77,6 +102,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 const SizedBox(width: 10),
                 Expanded(child: StatTile(icon: Icons.emoji_events_outlined, label: 'Your rank', value: rank.isEmpty ? '—' : '#${toInt(rank['rank'])}', color: C.amber, sub: rank.isEmpty ? null : 'of ${toInt(rank['of'])} sellers')),
               ]),
+              ..._forecast(toMap(d['forecast'])),   // v1.14 — next 7 days (website v9.41)
               if (tips.isNotEmpty) ...[
                 const SectionTitle('Tips for you'),
                 for (final t in tips)

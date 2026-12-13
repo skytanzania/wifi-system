@@ -563,6 +563,12 @@ class _CommissionViewState extends State<CommissionView> with AutomaticKeepAlive
               const SizedBox(height: 4),
               Text('${toDouble(d['percent']).toStringAsFixed(toDouble(d['percent']) % 1 == 0 ? 0 : 1)}% of voucher sales • paid so far ${money(d['paid_total'])}',
                   style: TextStyle(color: C.muted, fontSize: 12.5)),
+              if (toMap(d['month_end']).isNotEmpty)   // v1.14 — month-end cycle (website v9.40)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text('Pay before ${fmtDate(toMap(d['month_end'])['lock_at'])} — unpaid commission locks the account at the end of the month.',
+                      style: const TextStyle(color: C.amber, fontWeight: FontWeight.w700)),
+                ),
               if (d['locked'] == true || d['admin_locked'] == true)
                 const Padding(
                   padding: EdgeInsets.only(top: 8),

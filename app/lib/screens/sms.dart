@@ -113,6 +113,42 @@ class _SmsScreenState extends State<SmsScreen> {
     _k.currentState?.reload();
   }
 
+  /// v1.14 — expiry reminder + 1-tap renew, daily summary (website v9.41).
+  Future<void> _smart(Map<String, dynamic> sm) async {
+    var exp = sm['expiry'] == true, sum = sm['summary'] == true, sumSms = sm['summary_sms'] == true;
+    final tpl = TextEditingController(text: toStr(sm['expiry_tpl']));
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => AlertDialog(
+          title: const Text('Smart reminders'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SwitchListTile(value: exp, onChanged: (v) => setS(() => exp = v), title: const Text('Expiry reminder + 1-tap renew'), contentPadding: EdgeInsets.zero,
+                  subtitle: Text('About ${toInt(sm['expiry_minutes'], 15)} min before a voucher ends, the customer gets an SMS with a link to renew by mobile money. 1 SMS credit each.')),
+              Field(tpl, 'Own text (optional, must contain {link})', maxLines: 3, hint: toStr(sm['default_tpl']), helper: '{package} {time} {link} {seller} {code}'),
+              SwitchListTile(value: sum, onChanged: (v) => setS(() => sum = v), title: const Text('Daily summary at 07:00'), contentPadding: EdgeInsets.zero,
+                  subtitle: const Text('Yesterday\'s sales, vouchers, customers and today\'s forecast — as a notification.')),
+              SwitchListTile(value: sumSms, onChanged: (v) => setS(() => sumSms = v), title: const Text('Also by SMS to my phone'), contentPadding: EdgeInsets.zero,
+                  subtitle: const Text('1 SMS credit a day.')),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    if (tpl.text.trim().isNotEmpty && !tpl.text.contains('{link}')) {
+      showMessage(context, 'The text must contain {link} — the renew link.', type: 'warning');
+      return;
+    }
+    await runAction(context, 'sms/smart', {if (exp) 'expiry': 1, if (sum) 'summary': 1, if (sumSms) 'summary_sms': 1, 'expiry_tpl': tpl.text.trim()});
+    _k.currentState?.reload();
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: skyBar('SMS'),
@@ -148,6 +184,24 @@ class _SmsScreenState extends State<SmsScreen> {
                   padding: const EdgeInsets.only(top: 10),
                   child: Text('Waiting for payment of ${money(pend['amount'])} (${toInt(pend['sms'])} SMS) from ${toStr(pend['phone'])}…', style: const TextStyle(color: C.cyan)),
                 ),
+              if (toMap(x['smart']).isNotEmpty) ...[   // v1.14
+                const SectionTitle('Smart reminders'),
+                GlowCard(
+                  glow: C.brand2,
+                  onTap: () => _smart(toMap(x['smart'])),
+                  child: Row(children: [
+                    const Icon(Icons.auto_awesome, color: C.brand2, size: 30),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Expiry SMS + 1-tap renew: ${toMap(x['smart'])['expiry'] == true ? 'ON' : 'off'}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        Text('Daily summary: ${toMap(x['smart'])['summary'] == true ? 'ON' : 'off'}${toMap(x['smart'])['summary_sms'] == true ? ' (+ SMS)' : ''}', style: TextStyle(color: C.muted, fontSize: 12.5)),
+                      ]),
+                    ),
+                    Icon(Icons.chevron_right, color: C.muted),
+                  ]),
+                ),
+              ],
               if (x['free'] != true) ...[
                 const SectionTitle('Buy SMS'),
                 SizedBox(

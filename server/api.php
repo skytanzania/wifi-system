@@ -81,7 +81,7 @@
  *  Optional in config.local.php:  define('SKY_API_TOKEN_DAYS', '90');   define('SKY_API_CORS', '*');
  * ============================================================================
  */
-define('SKY_API', '1.12.0');   // 1.12.0 — routers/delete: administrators only (kept for restore, index.php v9.36) · 1.11.2   // 1.11.2 — faster date filters (index.php v9.35)   // 1.7.0 — staff roles: super admin · admin · moderator · agent (index.php v9.15)
+define('SKY_API', '1.13.0');   // 1.13.0 — offers, smart reminders (sms/smart), insights forecast, month_end commission reminder (index.php v9.41) · 1.12.0 — routers/delete: administrators only (kept for restore, index.php v9.36) · 1.11.2   // 1.11.2 — faster date filters (index.php v9.35)   // 1.7.0 — staff roles: super admin · admin · moderator · agent (index.php v9.15)
 
 // ---------- CORS (a web build of the app may call the API from another origin; tokens are never cookies) ----------
 $__apiOrigin = defined('SKY_API_CORS') ? (string)SKY_API_CORS : '*';
@@ -168,7 +168,7 @@ final class SkyApi
         'router_geo_save', 'link_check', 'link_fix', 'device_omada_cmd', 'routers_sync_all', 'omada_vouchers', 'cd_portal_save', 'rj_portal_save', 'rj_sync',
         'package_save', 'package_delete', 'vouchers_generate', 'voucher_status', 'voucher_delete', 'vouchers_delete', 'batch_delete', 'wifi_names_add',
         'chat_send', 'adjust', 'bulk_adjust', 'disconnect', 'block_mac', 'unblock_mac', 'order_cancel', 'pay_manage', 'pay_recheck_all',
-        'profile', 'password', 'prefs', 'notif_read_all', 'portal_announce', 'privacy_accept', 'insights_goal',
+        'profile', 'password', 'prefs', 'notif_read_all', 'portal_announce', 'privacy_accept', 'insights_goal', 'offer_save', 'offer_delete', 'offer_toggle', 'smart_save',
         'commission_pay', 'commission_pay_now', 'commission_pay_balance', 'sms_buy', 'sms_send', 'sms_auto_save', 'omada_sync', 'voucher_speed',
         'goal_save', 'abuse_ban', 'ssid_req_cancel', 'vm_do', 'portal_theme_save', 'netmon_run', 'devkey_revoke',
         'guard_scan', 'guard_block', 'guard_unblock', 'guard_settings', 'free2_save', 'tv_add', 'tv_remove', 'tv_go', 'mt_gateway', 'mt_bulk', 'mt_default', 'mt_opts_save', 'mt_relogin', 'mt_mode', 'mt_split', 'mt_api_save', 'mt_api_test', 'mt_kick', 'mt_reboot', 'mt_apply', 'mt_sync_update'];   // v1.6.0 — MikroTik   // v1.4.0 — WiFi Guard   // v1.3.0 — native app pages   // v1.1: + Omada sync, speed per user
@@ -352,6 +352,11 @@ final class SkyApi
             'sms/buy'                => ['POST', 'seller', $A('sms_buy'), false],
             'sms/send'               => ['POST', 'seller', $A('sms_send'), false],
             'sms/auto'               => ['POST', 'seller', $A('sms_auto_save'), false],
+            'sms/smart'              => ['POST', 'seller', $A('smart_save'), false],   // 1.13.0 — expiry reminder + daily summary switches
+            'offers'                 => ['GET', 'seller', fn() => self::offers(), false],   // 1.13.0 — happy hours / flash offers
+            'offers/save'            => ['POST', 'seller', $A('offer_save'), false],
+            'offers/toggle'          => ['POST', 'seller', $A('offer_toggle'), false],
+            'offers/delete'          => ['POST', 'seller', $A('offer_delete'), false],
             'sms/status'             => ['GET', 'seller', $X('sms_buy_status', false), false],
             'messages'               => ['GET', 'seller', fn() => self::messages(), false],
             'messages/poll'          => ['GET', 'seller', $X('chat_poll', false), false],
@@ -1221,6 +1226,7 @@ final class SkyApi
                        FROM transactions WHERE seller_id=? AND type='purchase' AND status='completed' AND completed_at >= ? GROUP BY DATE(completed_at)", 'is', $uid, date('Y-m-d', strtotime('-13 day')) . ' 00:00:00') as $cr)
             if (isset($days[$cr['d']])) $days[$cr['d']] = ['day' => $cr['d'], 'mm' => (float)$cr['mm'], 'vc' => (float)$cr['vc']];
         $out['chart'] = array_values($days);
+        $out['month_end'] = self::uid() > 0 && !self::isAdm() ? self::monthEnd(self::uid()) : null;   // 1.13.0
         $devs = Device::forSeller($uid);
         $qsProv = (bool)array_filter($devs, fn($x) => in_array((string)($x['prov_state'] ?? ''), ['done', 'ready'], true) || Device::omadaConnected($x));
         $qsLive = (bool)array_filter($devs, fn($x) => !empty($x['last_seen']) && time() - strtotime($x['last_seen']) < 86400);
@@ -1288,6 +1294,7 @@ final class SkyApi
         $cu = Insights::customers($sel);
         $rank = $sel ? Insights::myRank($sel) : null;
         return ['seller' => $sel, 'goal' => $gp, 'periods' => $prd, 'heatmap' => $heat, 'top_packages' => $pk, 'routers' => $rt, 'customers' => $cu, 'rank' => $rank,
+            'forecast' => class_exists('Forecast') ? Forecast::week($sel) : null,   // 1.13.0
             'tips' => Insights::tips($sel, $gp, $heat, $pk, $rt, $cu, $rank, $prd['change']), 'can_set_goal' => $sel === $uid];
     }
     static function topSellers(): array
@@ -1733,6 +1740,39 @@ final class SkyApi
         self::fail(t('withdrawal_failed') . ' ' . $po['message'], 422, 'withdrawal_failed', ['withdrawal_id' => $wid]);
         return [];
     }
+    /** 1.13.0 — month-end commission reminder (index.php v9.40): from N days before the last day until paid; unpaid at 23:59:59 of the last day = locked. */
+    static function monthEnd(int $uid): ?array
+    {
+        if (!class_exists('VoucherCommission') || !method_exists('VoucherCommission', 'inWarnWindow') || !VoucherCommission::inWarnWindow() || VoucherCommission::isLocked($uid)) return null;
+        $due = VoucherCommission::monthEndDue($uid);
+        if ($due <= 0) return null;
+        $at = strtotime(VoucherCommission::monthLockAt());
+        return ['amount' => round($due, 2), 'lock_at' => date('Y-m-d H:i:s', $at), 'seconds_left' => max(0, $at - time())];
+    }
+    /** 1.13.0 — smart reminder switches of the SMS page. */
+    static function smart(int $uid): ?array
+    {
+        if (!class_exists('Offers') || !Offers::ready()) return null;
+        $u = row("SELECT sms_expiry_remind, daily_summary, daily_sms FROM users WHERE id=?", 'i', $uid) ?: [];
+        return ['expiry' => (int)($u['sms_expiry_remind'] ?? 0) === 1, 'summary' => (int)($u['daily_summary'] ?? 1) === 1, 'summary_sms' => (int)($u['daily_sms'] ?? 0) === 1,
+            'expiry_tpl' => (string)getSetting('expiry_tpl_u' . $uid, ''), 'expiry_minutes' => (int)getSetting('expiry_remind_min', '15'),
+            'default_tpl' => 'WiFi yako ({package}) inaisha saa {time}. Ongeza sasa bila kuandika vocha: {link} - {seller}'];
+    }
+    /** 1.13.0 — offers & happy hours of the seller (index.php v9.41). */
+    static function offers(): array
+    {
+        $uid = self::uid();
+        if (!class_exists('Offers') || !Offers::ready()) return ['ready' => false, 'message' => 'Offers need the website update (index.php v9.41).'];
+        $live = array_map(fn($o) => (int)$o['id'], Offers::active($uid));
+        $list = array_map(fn($o) => ['id' => (int)$o['id'], 'name' => (string)$o['name'], 'percent' => (float)$o['percent'], 'package_id' => (int)($o['package_id'] ?? 0),
+            'package_name' => $o['package_name'] ?? null, 'days' => array_values(array_filter(array_map('intval', explode(',', (string)($o['days'] ?? ''))))),
+            'time_from' => $o['time_from'] ? substr((string)$o['time_from'], 0, 5) : null, 'time_to' => $o['time_to'] ? substr((string)$o['time_to'], 0, 5) : null,
+            'date_from' => $o['date_from'] ?? null, 'date_to' => $o['date_to'] ?? null, 'is_active' => (int)$o['is_active'] === 1,
+            'live' => in_array((int)$o['id'], $live, true), 'label' => Offers::label($o), 'until' => Offers::until($o)], Offers::rows($uid));
+        $pk = array_map(fn($p) => ['id' => (int)$p['id'], 'name' => (string)$p['name'], 'price' => (float)$p['price']],
+            rows("SELECT id, name, price FROM hs_packages WHERE seller_id=? AND is_active=1 AND price>0 ORDER BY sort_order, price", 'i', $uid));
+        return ['ready' => true, 'offers' => $list, 'packages' => $pk, 'live' => count($live)];
+    }
     static function commission(): array
     {
         $uid = self::uid();
@@ -1746,7 +1786,7 @@ final class SkyApi
             'balance' => VoucherCommission::balance($uid), 'wallet' => (float)val("SELECT balance FROM users WHERE id=?", 'i', $uid), 'owed_total' => $owed['total'], 'owed_invoices' => array_sum(array_map(fn($i) => (float)$i['amount'], $open)),
             'paid_total' => (float)val("SELECT COALESCE(SUM(amount),0) FROM hs_commission_invoices WHERE seller_id=? AND status='paid'", 'i', $uid),
             'pending_payment' => row("SELECT ref, amount, phone, status, created_at FROM hs_commission_payments WHERE seller_id=? AND status='pending' AND created_at > DATE_SUB(NOW(), INTERVAL 30 MINUTE) ORDER BY id DESC LIMIT 1", 'i', $uid),
-            'open_invoices' => $open, 'invoices' => $all,
+            'open_invoices' => $open, 'invoices' => $all, 'month_end' => self::monthEnd($uid),
             'days' => $v28 ? rows("SELECT DATE(accrued_at) day, COUNT(*) n, COALESCE(SUM(sale_amount),0) sales, COALESCE(SUM(amount),0) amount FROM hs_voucher_commissions WHERE seller_id=? AND accrued_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) GROUP BY DATE(accrued_at) ORDER BY day DESC", 'i', $uid) : [],
             'vouchers' => $v28 ? rows("SELECT id, voucher_id, code, sale_amount, percent, amount, used_at, accrued_at, status, invoice_id FROM hs_voucher_commissions WHERE seller_id=? ORDER BY id DESC LIMIT 50", 'i', $uid) : []];
     }
@@ -1789,7 +1829,8 @@ final class SkyApi
                 'purchases' => rows("SELECT id, ref, bundle, sms, amount, phone, status, credited, paid_via, created_at, paid_at FROM hs_sms_purchases WHERE seller_id=? ORDER BY id DESC LIMIT 10", 'i', $uid),
                 'month' => row("SELECT COUNT(*) n, COALESCE(SUM(parts),0) parts, SUM(status='delivered') delivered FROM hs_sms_messages WHERE seller_id=? AND created_at >= ?", 'is', $uid, date('Y-m-01 00:00:00')),
                 'auto_voucher_sms' => (int)($u['sms_auto_voucher'] ?? 0) === 1, 'auto_template' => getSetting('sms_tpl_u' . $uid, '') ?: Sms::autoTemplate($uid),
-                'opt_out' => getSetting('sms_optout_u' . $uid, ''), 'auto_allowed' => getSetting('sms_auto_allowed', '1') === '1']);
+                'opt_out' => getSetting('sms_optout_u' . $uid, ''), 'auto_allowed' => getSetting('sms_auto_allowed', '1') === '1',
+                'smart' => self::smart($uid)]);   // 1.13.0
     }
     static function messages(): array
     {

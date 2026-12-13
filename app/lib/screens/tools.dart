@@ -2383,7 +2383,8 @@ class _TvDevicesScreenState extends State<TvDevicesScreen> {
             final adm = d['is_admin'] == true;
             return [
               if (d['enabled'] != true) _note('TV connection is switched off by the administrator.', icon: Icons.pause_circle_outline),
-              _note('Customers can also link a TV themselves on the WiFi login page (📺 Unganisha TV) with a voucher, or pay for the TV with mobile money.'),
+              _note('Customers can also link a TV themselves on the WiFi login page (📺 Unganisha TV) with a voucher, or pay for the TV with mobile money. '
+                  'On Omada the website opens the internet for a linked TV by itself within 1–2 minutes after the TV joins the WiFi — or tap the green WiFi button.'),
               if (items.isEmpty) _note('No TV linked yet.', icon: Icons.tv_off),
               for (final t in items)
                 Padding(
@@ -2403,6 +2404,14 @@ class _TvDevicesScreenState extends State<TvDevicesScreen> {
                         ]),
                       ),
                       StatusChip(t['online'] == true ? 'active' : 'expired', label: t['online'] == true ? 'ONLINE' : 'OFFLINE'),
+                      if (t['online'] != true)
+                        IconButton(
+                          tooltip: 'Open the internet for this TV now',
+                          icon: Icon(Icons.wifi, color: C.green),
+                          onPressed: () async {
+                            if (await webAct(context, 'tv_go', {'id': t['id']})) _reload();
+                          },
+                        ),
                       IconButton(
                         tooltip: 'Remove',
                         icon: Icon(Icons.delete_outline, color: C.red),

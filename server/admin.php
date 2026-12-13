@@ -81,7 +81,7 @@
  *  • v1.13 — the same modern page loader as the dashboard (index.php v9.4+), shown while a page opens or a form is sent.
  * ============================================================================
  */
-define('SKY_ADMIN_PANEL', '1.23');   // v1.23 — MikroTik routers are not counted as access points (index.php v9.26) · v1.22 — Admin free vouchers (index.php v9.25) · v1.21 — TV devices page + TV / Happy New Year switches in Settings (index.php v9.24) · v1.20 — Load balance page (Sonic Pesa top-up) · v1.19 — Firebase push settings (index.php v9.22) · v1.18 — withdrawal fees set by the administrator (index.php v9.21) · v1.16 — staff roles (index.php v9.15)
+define('SKY_ADMIN_PANEL', '1.25');   // v1.25 — Speed check on System; faster earnings / dashboard queries (index.php v9.35) · v1.24 — TV devices: open the internet for a TV now (index.php v9.27) · v1.23 — MikroTik routers are not counted as access points (index.php v9.26) · v1.22 — Admin free vouchers (index.php v9.25) · v1.21 — TV devices page + TV / Happy New Year switches in Settings (index.php v9.24) · v1.20 — Load balance page (Sonic Pesa top-up) · v1.19 — Firebase push settings (index.php v9.22) · v1.18 — withdrawal fees set by the administrator (index.php v9.21) · v1.16 — staff roles (index.php v9.15)
 
 $__idx = __DIR__ . '/index.php';
 if (!is_file($__idx) || strpos((string)file_get_contents($__idx), "defined('SKY_ADMIN_PANEL')") === false) {
@@ -283,21 +283,28 @@ function a_sellerOptions(int $sel = 0, bool $any = true, string $anyLabel = 'All
  * $from / $to: 'Y-m-d H:i:s' (to is exclusive); null = no limit.
  */
 function a_earn(?string $from = null, ?string $to = null): array {
+    // v1.25 — cached 2 minutes; any new transaction / withdrawal / voucher commission refreshes it at once
+    $stamp = (int)a_val("SELECT COALESCE(MAX(id),0) FROM transactions") . '.' . (int)a_val("SELECT COALESCE(MAX(id),0) FROM withdrawals") . '.' . (string)a_val("SELECT COALESCE(MAX(processed_at),'') FROM withdrawals");
+    if (a_vc()) $stamp .= '.' . (int)a_val("SELECT COALESCE(MAX(id),0) FROM hs_voucher_commissions");
+    $r = skyCache('a_earn|' . $from . '|' . $to . '|' . $stamp, 120, fn() => a_earnNow($from, $to));
+    return is_array($r) ? $r : a_earnNow($from, $to);
+}
+function a_earnNow(?string $from = null, ?string $to = null): array {
     $f = $from ?? '1970-01-01 00:00:00'; $t = $to ?? '2999-12-31 23:59:59';
     $cr = a_row("SELECT COALESCE(SUM(CASE WHEN transaction_ref LIKE 'VCHC%' THEN 0 ELSE amount END),0) sc, COALESCE(SUM(CASE WHEN transaction_ref LIKE 'VCHC%' THEN amount ELSE 0 END),0) vc,
                         COALESCE(SUM(CASE WHEN transaction_ref LIKE 'VCHC%' THEN 1 ELSE 0 END),0) vn
-                 FROM transactions WHERE type='commission' AND status='completed' AND COALESCE(completed_at, created_at) >= ? AND COALESCE(completed_at, created_at) < ?", 'ss', $f, $t) ?: [];
+                 FROM transactions WHERE type='commission' AND status='completed' AND completed_at >= ? AND completed_at < ?", 'ss', $f, $t) ?: [];
     $com = (float)($cr['sc'] ?? 0); $vcom = round((float)($cr['vc'] ?? 0), 2);   // v1.4.1: sales commission / voucher commission
-    $vGross = (float)a_val("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE type='purchase' AND payment_method='voucher' AND status='completed' AND COALESCE(completed_at, created_at) >= ? AND COALESCE(completed_at, created_at) < ?", 'ss', $f, $t);
+    $vGross = (float)a_val("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE type='purchase' AND payment_method='voucher' AND status='completed' AND completed_at >= ? AND completed_at < ?", 'ss', $f, $t);
     $w = a_row("SELECT COALESCE(SUM(GREATEST(fee - COALESCE(sonic_pesa_fee,0), 0)),0) wf, COALESCE(SUM(COALESCE(sonic_pesa_fee,0)),0) sf, COUNT(*) n
                 FROM withdrawals WHERE status IN ('processing','completed') AND COALESCE(processed_at, created_at) >= ? AND COALESCE(processed_at, created_at) < ?", 'ss', $f, $t) ?: [];
-    $gross = (float)a_val("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE type='purchase' AND status='completed' AND COALESCE(completed_at, created_at) >= ? AND COALESCE(completed_at, created_at) < ?", 'ss', $f, $t);
+    $gross = (float)a_val("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE type='purchase' AND status='completed' AND completed_at >= ? AND completed_at < ?", 'ss', $f, $t);
     $wf = round((float)($w['wf'] ?? 0), 2);
     $vPaid = $vcom; $vMode = 'paid'; $vch = [];
     if (a_vc()) {   // v1.6 — counted when charged (voucher used), like the website dashboard (index.php v7.6)
         $vch = a_row("SELECT COUNT(*) n, COALESCE(SUM(amount),0) a FROM hs_voucher_commissions WHERE status<>'waived' AND COALESCE(used_at, accrued_at) >= ? AND COALESCE(used_at, accrued_at) < ?", 'ss', $f, $t) ?: [];
         $leg = (float)a_val("SELECT COALESCE(SUM(t.amount),0) FROM transactions t WHERE t.type='commission' AND t.status='completed' AND t.transaction_ref LIKE 'VCHC%'
-                             AND COALESCE(t.completed_at, t.created_at) >= ? AND COALESCE(t.completed_at, t.created_at) < ?
+                             AND t.completed_at >= ? AND t.completed_at < ?
                              AND NOT EXISTS (SELECT 1 FROM hs_voucher_commissions c WHERE c.invoice_id IS NOT NULL AND CONCAT('VCHC', c.invoice_id)=t.transaction_ref)", 'ss', $f, $t);
         $vcom = round((float)($vch['a'] ?? 0) + $leg, 2); $vMode = 'charged';
     }
@@ -435,7 +442,7 @@ function a_lbCheck(array $l): string {
 /** admin.php action → permission (null = own account). */
 function a_actPerm(string $a): ?string {
     if (in_array($a, ['me_save', 'me_password', 'login', 'restore'], true)) return null;
-    $m = ['user_balance' => 'payments', 'order_op' => 'payments', 'orders_recheck_all' => 'payments', 'wd_op' => 'payments', 'wd_reconcile' => 'payments', 'lb_start' => 'payments', 'tv_add' => 'vouchers', 'tv_remove' => 'vouchers', 'av_create' => 'vouchers', 'av_cancel' => 'vouchers', 'av_extend' => 'vouchers', 'lb_check' => 'payments',
+    $m = ['user_balance' => 'payments', 'order_op' => 'payments', 'orders_recheck_all' => 'payments', 'wd_op' => 'payments', 'wd_reconcile' => 'payments', 'lb_start' => 'payments', 'tv_add' => 'vouchers', 'tv_remove' => 'vouchers', 'tv_go' => 'vouchers', 'av_create' => 'vouchers', 'av_cancel' => 'vouchers', 'av_extend' => 'vouchers', 'lb_check' => 'payments',
           'ctrl_delete' => 'settings', 'outage_close' => 'routers', 'preauth_all' => 'routers', 'routers_sync' => 'routers'];
     if (isset($m[$a])) return $m[$a];
     foreach (['user_' => 'sellers', 'block_' => 'vouchers', 'client_' => 'vouchers', 'session_' => 'vouchers', 'package_' => 'vouchers', 'voucher_' => 'vouchers',
@@ -1028,6 +1035,12 @@ if ($isPostA && $isAdm) {
         $tvR = Tv::link(0, a_in('code', 20), a_in('mac', 20), a_in('name', 40), 'admin', !empty($P['move']), (int)($_SESSION['user_id'] ?? 0));
         a_log('tv_add', a_in('code', 20) . ' → ' . a_in('mac', 20));
         a_back($tvR['ok'] ? 'success' : 'danger', h($tvR['msg']) . (!empty($tvR['need_move']) ? ' Tick “Move the voucher to the TV” and save again.' : ''), '?p=tv');
+    case 'tv_go':   // v1.24 — open the internet for a linked TV now (index.php v9.27)
+        if (!method_exists('Tv', 'omadaLogin')) a_back('danger', 'Needs index.php v9.27 or newer.', '?p=tv');
+        $tvL = a_row("SELECT l.*, v.code AS vcode FROM hs_tv_links l JOIN hs_vouchers v ON v.id=l.voucher_id WHERE l.id=? AND l.status='active'", 'i', (int)($P['id'] ?? 0));
+        if (!$tvL) a_back('danger', 'Not found.', '?p=tv');
+        $tvR = Tv::omadaLogin($tvL);
+        a_back($tvR['ok'] ? 'success' : 'warning', h($tvR['msg']), '?p=tv');
     case 'tv_remove':
         if (!class_exists('Tv')) a_back('danger', 'TV connection needs index.php v9.24 or newer.', '?p=tv');
         $tvOk = Tv::remove((int)($P['id'] ?? 0), 0, (int)($_SESSION['user_id'] ?? 0));
@@ -1897,13 +1910,13 @@ case 'dashboard':
         'sellers' => (int)a_val("SELECT COUNT(*) FROM users WHERE user_type='seller'"), 'sellers_act' => (int)a_val("SELECT COUNT(*) FROM users WHERE user_type='seller' AND status='active'"),
         'new_week' => (int)a_val("SELECT COUNT(*) FROM users WHERE created_at > DATE_SUB(NOW(), INTERVAL 7 DAY)"),
         'clients' => (int)a_val("SELECT COUNT(DISTINCT phone) FROM hs_orders WHERE status='paid' AND phone IS NOT NULL AND phone<>''"),
-        'clients_today' => (int)a_val("SELECT COUNT(DISTINCT phone) FROM hs_orders WHERE status='paid' AND DATE(paid_at)=CURDATE()"),
+        'clients_today' => (int)a_val("SELECT COUNT(DISTINCT phone) FROM hs_orders WHERE status='paid' AND (paid_at >= CURDATE() AND paid_at < CURDATE() + INTERVAL 1 DAY)"),
         'routers' => (int)a_val("SELECT COUNT(*) FROM hs_devices WHERE (router_model_id IS NULL OR router_model_id NOT IN (SELECT id FROM hs_router_models WHERE code LIKE 'mikrotik%'))"),
         'online' => (int)a_val("SELECT COUNT(*) FROM hs_devices WHERE (router_model_id IS NULL OR router_model_id NOT IN (SELECT id FROM hs_router_models WHERE code LIKE 'mikrotik%')) AND (last_seen > DATE_SUB(NOW(), INTERVAL 10 MINUTE) OR (omada_status='connected' AND omada_status_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE)))"),
         'stopped' => (int)a_val("SELECT COUNT(*) FROM hs_devices WHERE is_active=0 AND (router_model_id IS NULL OR router_model_id NOT IN (SELECT id FROM hs_router_models WHERE code LIKE 'mikrotik%'))"),
-        'paid_today' => (int)a_val("SELECT COUNT(*) FROM hs_orders WHERE status='paid' AND DATE(paid_at)=CURDATE()"),
+        'paid_today' => (int)a_val("SELECT COUNT(*) FROM hs_orders WHERE status='paid' AND (paid_at >= CURDATE() AND paid_at < CURDATE() + INTERVAL 1 DAY)"),
         'pending' => (int)a_val("SELECT COUNT(*) FROM hs_orders WHERE status='pending' AND created_at > DATE_SUB(NOW(), INTERVAL 1 DAY)"),
-        'failed_today' => (int)a_val("SELECT COUNT(*) FROM hs_orders WHERE status IN ('failed','expired') AND DATE(created_at)=CURDATE()"),
+        'failed_today' => (int)a_val("SELECT COUNT(*) FROM hs_orders WHERE status IN ('failed','expired') AND (created_at >= CURDATE() AND created_at < CURDATE() + INTERVAL 1 DAY)"),
         'wd_n' => $navCnt['wd'], 'wd_sum' => (float)a_val("SELECT COALESCE(SUM(amount),0) FROM withdrawals WHERE status IN ('pending','processing')"),
         'vav' => (int)a_val("SELECT COUNT(*) FROM hs_vouchers WHERE status IN ('available','sold')"), 'vact' => (int)a_val("SELECT COUNT(*) FROM hs_vouchers WHERE status='active'"),
     ];
@@ -2089,20 +2102,20 @@ case 'earnings':
     // v1.6 — voucher commission per seller: charged (index.php v7.5+) or paid (older)
     $vcSub = a_vc()
         ? "((SELECT COALESCE(SUM(c.amount),0) FROM hs_voucher_commissions c WHERE c.seller_id=u.id AND c.status<>'waived' AND COALESCE(c.used_at,c.accrued_at)>=? AND COALESCE(c.used_at,c.accrued_at)<?)
-            + (SELECT COALESCE(SUM(t.amount),0) FROM transactions t WHERE t.seller_id=u.id AND t.type='commission' AND t.status='completed' AND t.transaction_ref LIKE 'VCHC%' AND COALESCE(t.completed_at,t.created_at)>=? AND COALESCE(t.completed_at,t.created_at)<?
+            + (SELECT COALESCE(SUM(t.amount),0) FROM transactions t WHERE t.seller_id=u.id AND t.type='commission' AND t.status='completed' AND t.transaction_ref LIKE 'VCHC%' AND t.completed_at>=? AND t.completed_at<?
                AND NOT EXISTS (SELECT 1 FROM hs_voucher_commissions c2 WHERE c2.invoice_id IS NOT NULL AND CONCAT('VCHC', c2.invoice_id)=t.transaction_ref)))"
-        : "(SELECT COALESCE(SUM(t.amount),0) FROM transactions t WHERE t.seller_id=u.id AND t.type='commission' AND t.status='completed' AND t.transaction_ref LIKE 'VCHC%' AND COALESCE(t.completed_at,t.created_at)>=? AND COALESCE(t.completed_at,t.created_at)<?)";
+        : "(SELECT COALESCE(SUM(t.amount),0) FROM transactions t WHERE t.seller_id=u.id AND t.type='commission' AND t.status='completed' AND t.transaction_ref LIKE 'VCHC%' AND t.completed_at>=? AND t.completed_at<?)";
     $vcPar = a_vc() ? [$rF, $rT, $rF, $rT] : [$rF, $rT];
     $bySeller = a_rows("SELECT u.id, u.username, u.full_name, u.status,
-          (SELECT COALESCE(SUM(t.amount),0) FROM transactions t WHERE t.seller_id=u.id AND t.type='purchase' AND t.status='completed' AND COALESCE(t.completed_at,t.created_at)>=? AND COALESCE(t.completed_at,t.created_at)<?) gross,
-          (SELECT COALESCE(SUM(t.amount),0) FROM transactions t WHERE t.seller_id=u.id AND t.type='commission' AND t.status='completed' AND t.transaction_ref NOT LIKE 'VCHC%' AND COALESCE(t.completed_at,t.created_at)>=? AND COALESCE(t.completed_at,t.created_at)<?) com,
+          (SELECT COALESCE(SUM(t.amount),0) FROM transactions t WHERE t.seller_id=u.id AND t.type='purchase' AND t.status='completed' AND t.completed_at>=? AND t.completed_at<?) gross,
+          (SELECT COALESCE(SUM(t.amount),0) FROM transactions t WHERE t.seller_id=u.id AND t.type='commission' AND t.status='completed' AND t.transaction_ref NOT LIKE 'VCHC%' AND t.completed_at>=? AND t.completed_at<?) com,
           " . $vcSub . " vcom,
           (SELECT COALESCE(SUM(GREATEST(w.fee-COALESCE(w.sonic_pesa_fee,0),0)),0) FROM withdrawals w WHERE w.user_id=u.id AND w.status IN ('processing','completed') AND COALESCE(w.processed_at,w.created_at)>=? AND COALESCE(w.processed_at,w.created_at)<?) wdf,
           (SELECT COALESCE(SUM(COALESCE(w.sonic_pesa_fee,0)),0) FROM withdrawals w WHERE w.user_id=u.id AND w.status IN ('processing','completed') AND COALESCE(w.processed_at,w.created_at)>=? AND COALESCE(w.processed_at,w.created_at)<?) sf
         FROM users u WHERE u.user_type IN ('seller','admin')
         HAVING gross>0 OR com>0 OR vcom>0 OR wdf>0 ORDER BY (com+vcom+wdf) DESC, gross DESC LIMIT 100", 'ssss' . str_repeat('s', count($vcPar)) . 'ssss', $rF, $rT, $rF, $rT, ...array_merge($vcPar, [$rF, $rT, $rF, $rT]));
     $feed = a_rows("SELECT * FROM (
-          (SELECT IF(t.transaction_ref LIKE 'VCHC%', 'vcommission', 'commission') k, t.amount amt, NULL sf, t.transaction_ref ref, t.seller_id uid, COALESCE(t.completed_at,t.created_at) at FROM transactions t WHERE t.type='commission' AND t.status='completed'" . (a_vc() ? " AND t.transaction_ref NOT LIKE 'VCHC%'" : '') . " ORDER BY t.id DESC LIMIT 20)
+          (SELECT IF(t.transaction_ref LIKE 'VCHC%', 'vcommission', 'commission') k, t.amount amt, NULL sf, t.transaction_ref ref, t.seller_id uid, t.completed_at at FROM transactions t WHERE t.type='commission' AND t.status='completed'" . (a_vc() ? " AND t.transaction_ref NOT LIKE 'VCHC%'" : '') . " ORDER BY t.id DESC LIMIT 20)
           UNION ALL" . (a_vc() ? "
           (SELECT 'vcommission' k, c.amount amt, NULL sf, c.code ref, c.seller_id uid, c.accrued_at at FROM hs_voucher_commissions c WHERE c.status<>'waived' ORDER BY c.id DESC LIMIT 20)
           UNION ALL" : '') . "
@@ -3329,7 +3342,7 @@ case 'tv':   // v1.21 — TV devices (index.php v9.24)
             <td class="small"><?= h((string)($r['seller'] ?? '')) ?></td>
             <td><?= (int)$r['online'] > 0 ? '<span class="badge text-bg-success">online</span>' : '<span class="badge text-bg-secondary">offline</span>' ?> <?= a_badge((string)$r['v_status']) ?></td>
             <td class="small mut text-nowrap"><?= $r['last_login_at'] ? a_dt($r['last_login_at']) . ' (' . (int)$r['logins'] . '×)' : '—' ?></td>
-            <td class="text-end pe-3"><?= a_btn('tv_remove', ['id' => (int)$r['id']], '<i class="fa-solid fa-trash"></i>', 'btn-outline-danger', 'Remove this TV? It is logged out.') ?></td></tr>
+            <td class="text-end pe-3 text-nowrap"><?= (int)$r['online'] === 0 && method_exists('Tv', 'omadaLogin') ? a_btn('tv_go', ['id' => (int)$r['id']], '<i class="fa-solid fa-wifi"></i>', 'btn-outline-success') : '' ?> <?= a_btn('tv_remove', ['id' => (int)$r['id']], '<i class="fa-solid fa-trash"></i>', 'btn-outline-danger', 'Remove this TV? It is logged out.') ?></td></tr>
         <?php endforeach; if (!$tvRows): ?><tr><td colspan="6" class="p-4 text-center mut">No TV linked yet.</td></tr><?php endif; ?>
         </tbody></table></div></div></div>
     </div>
@@ -3339,7 +3352,7 @@ case 'tv':   // v1.21 — TV devices (index.php v9.24)
 case 'loadbalance':
     a_lbSchema();
     foreach (a_rows("SELECT * FROM hs_balance_loads WHERE status='pending' AND created_at > DATE_SUB(NOW(), INTERVAL 2 DAY) ORDER BY id DESC LIMIT 5") as $lbp) a_lbCheck($lbp);   // pending loads are confirmed whenever this page opens
-    $lbTot = a_row("SELECT COALESCE(SUM(CASE WHEN status='paid' THEN amount END),0) paid, COALESCE(SUM(CASE WHEN status='paid' AND DATE(paid_at)=CURDATE() THEN amount END),0) today,
+    $lbTot = a_row("SELECT COALESCE(SUM(CASE WHEN status='paid' THEN amount END),0) paid, COALESCE(SUM(CASE WHEN status='paid' AND (paid_at >= CURDATE() AND paid_at < CURDATE() + INTERVAL 1 DAY) THEN amount END),0) today,
                            COALESCE(SUM(CASE WHEN status='pending' THEN amount END),0) waiting FROM hs_balance_loads") ?: ['paid' => 0, 'today' => 0, 'waiting' => 0];
     // what the payouts to sellers take out of Sonic Pesa: the net paid to the seller + Sonic Pesa's own fee (= the amount sent to Sonic Pesa)
     $lbOut = a_row("SELECT COALESCE(SUM(CASE WHEN status IN ('processing','completed') THEN net_amount+sonic_pesa_fee END),0) sent,
@@ -3735,6 +3748,11 @@ case 'system':
             <div class="form-check"><input class="form-check-input" type="checkbox" name="<?= $k ?>" value="1" id="<?= $k ?>" <?= in_array($k, ['c_radius', 'c_queue', 'c_rate'], true) ? 'checked' : '' ?>><label class="form-check-label" for="<?= $k ?>"><?= h($l) ?></label></div><?php endforeach; ?></div>
           <div class="d-flex gap-2 align-items-center"><span class="small">older than</span><input name="days" type="number" min="7" value="90" class="form-control form-control-sm" style="width:90px"><span class="small">days</span><button class="btn btn-sm btn-outline-danger">Clean</button></div></form>
       </div></div></div>
+      <div class="col-12"><div class="card"><div class="card-header"><i class="fa-solid fa-gauge-high me-2"></i>Speed check</div><ul class="list-group list-group-flush">   <!-- v1.25 -->
+        <?php foreach (systemSpeedCheck() as [$k, $st, $msg]): $ic = $st === 'ok' ? 'circle-check text-success' : ($st === 'warn' ? 'triangle-exclamation text-warning' : 'circle-info text-info'); ?>
+        <li class="list-group-item d-flex gap-2 small"><i class="fa-solid fa-<?= $ic ?> mt-1"></i><div><b><?= h($k) ?></b><div class="mut"><?= h($msg) ?></div></div></li>
+        <?php endforeach; ?>
+      </ul></div></div>
       <div class="col-12"><?= securityPanel(securityIssues()) ?></div>
       <div class="col-12"><div class="card"><div class="card-header"><i class="fa-solid fa-table me-2"></i>Database tables</div><div class="table-responsive"><table class="table table-sm table-hover"><thead><tr><th class="ps-3">Table</th><th>Rows (approx.)</th><th class="pe-3">Size</th></tr></thead><tbody>
         <?php foreach ($tables as $t): ?><tr><td class="ps-3 mono small"><?= h($t['t']) ?></td><td><?= number_format((int)$t['r']) ?></td><td class="pe-3"><?= h($t['mb']) ?> MB</td></tr><?php endforeach; ?></tbody></table></div></div></div>

@@ -393,6 +393,39 @@ first use, 1–50 at once, devices / speed / data per voucher, a note, unused ex
   `hs_devices.mt_off`, so that access point is never given a MikroTik automatically. Turning "for all access points" on again clears it.
   API: `POST mikrotik/gateway {id, gw}` (gw 0 = none, -1 = new, > 0 = that MikroTik).
 
+## 10n. TV internet on Omada without any controller setting (index.php v9.27, admin.php v1.24, api 1.11.1, app 1.13.1, schema 59)
+
+A TV joins the WiFi but cannot open the login page, so Omada keeps it unauthorised ("connected, no internet"). The website now logs the TV in for it,
+exactly like a phone's browser: `Tv::omadaLogin()` finds the TV in the Omada controller (the seller's own Open API link first, then the administrator's
+controller in the sites of the seller's access points), then POSTs `authType=2, username=password=voucher, clientMac, clientIp, apMac, gatewayMac,
+ssidName, radioId, vid` to the controller login address (`/portal/radius/browserauth`, same URL as the portal). The controller asks the RADIUS server
+(voucher + TV MAC) and opens the internet. Success = an ACCEPT for that MAC in the RADIUS log.
+* Runs right after a TV is linked, every minute in Housekeeping for linked TVs that are not online (each at most every 2 minutes,
+  `hs_tv_links.last_try_at / last_try_msg`), and on demand: portal `portal_tv_go {mac}` ("Fungua intaneti ya TV"), seller / admin / app action `tv_go {id}`.
+* MikroTik sites keep using the hotspot MAC login (nothing to do).
+
+## 10o. Downloads that work everywhere (index.php v9.28)
+
+* **MikroTik one-line install**: the MikroTik page shows one short line for Winbox → New Terminal. It adds the internet client on ether1, then
+  `/tool fetch` downloads the router's own setup script from `?mtk=<NAS ID>&do=setup&t=<token>` and `/import … verbose=yes` runs it. There's no long
+  paste for the terminal to cut, and no file to download on a computer. **Download .rsc** is now a real file from the website (`&dl=1`), which also
+  works in the app and on phones (the old in-page download did not).
+* **RADIUS box one-command update** (Settings → RADIUS): `curl` downloads the newest index.php with a key (`?export=source&k=<sourceKey()>`), runs
+  `php -l`, keeps a backup and restarts `skyradius`. **Download index.php** also comes as **.zip** (`?export=source&zip=1`) for browsers that
+  refuse a `.php` file.
+
+## 10p. v9.30 — MikroTik NAS ID, safer MikroTik setup, RADIUS box self-update
+
+- "NAS ID received from …" names the real router type (MikroTik, Ruijie, Cudy or Omada) — notifications and device pages.
+- MikroTik setup script: the 1-minute sync is installed **before** the REST API part, and the REST API part is wrapped
+  in `:do { … } on-error={ … }` — a RouterOS version that refuses one of its lines only skips that part. The sync script
+  runs with policy `ftp,read,write,policy,test,reboot,sensitive` and logs `SKY WIFI: sync could not reach the website`
+  when it cannot reach the website. The one-line install prints `/log print where message~"SKY WIFI"` at the end.
+- RADIUS box v6.5.0: the `?radius=clients` heartbeat answer carries `box_update` `{v, url, sha}` when the box runs an
+  older version. The box downloads that index.php, checks the SHA-256 and `php -l`, keeps a backup (3 newest),
+  replaces itself and stops — systemd (`Restart=always`) starts the new version. Off: `define('RADIUS_AUTO_UPDATE', '0');`
+  in the box `config.local.php`; website side: setting `radius_auto_update` = `0`.
+
 ## 10b. App pages (api 1.3.0)
 
 Reads below; changes go through `POST action` with the website action (`act`) shown.
@@ -470,3 +503,36 @@ curl -X POST "https://wifi.skytanzania.co.tz/api.php?r=vouchers/generate" \
 - Optional in `config.local.php`: `define('SKY_API_TOKEN_DAYS', '90');` and `define('SKY_API_CORS', '*');`
 - Turn the API off: setting `api_enabled` = `0` (table `settings`).
 - Tokens are stored as SHA-256 in table `hs_api_tokens` (created automatically).
+
+## 10q. v9.31–v9.33 — MikroTik in daily use
+
+- v9.31: the MikroTik Walled Garden also gets the website address the router resolves itself (`[:resolve host]`).
+- v9.32: setup takes the internet port out of any factory bridge and switches off every other DHCP client
+  (two default routes to the same ISP router made half of all connections fail).
+- v9.33: a MikroTik works **as the access point it serves** (`MikroTik::customerDev()`): the captive portal context
+  (`apMac`, `ssidName`), packages, `portal_check` / `portal_buy`, RADIUS `authorize` and accounting (`Device::resolve`) use
+  that access point, so its vouchers, payments, sessions and earnings are the same as without the MikroTik.
+  `Vouchers::sameNetwork()` treats a MikroTik and the access points behind it (`gateway_id`) as one network.
+  "Phones reach the captive portal" stays on the MikroTik; its accounting check counts sessions by its NAS ID.
+
+## 10r. v9.34 — one voucher database for the seller's whole site
+
+- `Vouchers::check()`: a voucher works on **every** hotspot of its seller (Omada, Ruijie, MikroTik, Cudy), whatever access
+  point it was made or bought on. Still refused: another seller's voucher (`voucher_wrong_hotspot`), and the
+  "pay per WiFi name" lock when the administrator has it on.
+- Vouchers made in the Omada controller (`source='omada'`) are no longer refused through RADIUS (`voucher_omada_only` is gone).
+- MikroTik hotspot profile: `login-by=mac,http-pap` (TV MAC login on) or `http-pap` — no CHAP. `MikroTik::SYNC_V` = 4, so
+  routers running the 1-minute sync update their profile themselves (`!U`).
+
+## 10s. v9.35 — speed (admin 1.25, API 1.11.2)
+
+- Migration v60: indexes for big tables (hs_orders status+paid_at / payment follow-up, hs_sessions nas_id+updated_at and
+  voucher_id+device_id, hs_vouchers seller+batch, transactions covering indexes for earnings, notifications), built online.
+  Also adds columns older installs miss: users.sms_enabled / email_enabled / referral_code, withdrawals.sonic_pesa_withdrawal_id.
+- `DATE(col)=CURDATE()` and month comparisons rewritten as ranges (indexes are used); admin earnings read `completed_at`.
+- `Earnings::summary()` once per page + cached 60 s (a new transaction refreshes it); admin `a_earn()` cached 2 min;
+  voucher batch lists (website + `GET vouchers/batches`) cached 30 s.
+- Housekeeping cleanup every 10 minutes in batches of 5 000 rows (no long table locks).
+- Every page sends `Server-Timing: app;dur=…, db;dur=…;desc="N queries"`.
+- admin.php → System → **Speed check**: OPcache, background work (PHP-FPM / LiteSpeed), PHP version, compression, database, cron.
+- Fixes: seller report "last N days" was 0 days without `?d=`; app `GET settings` failed on installs without users.sms_enabled.

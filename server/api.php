@@ -19,6 +19,7 @@
  *  v1.8.1 (index.php v9.17): REAL-TIME WiFi Guard — guard → interval (seconds between checks), now, tick_at, watching[] (phones NOT logged in right now:
  *        mac, router, ssid, ip, bytes, portal, limit_kb, pct), cfg.realtime/every_sec/sens/portal_kb/noportal_kb/rate_kb/grace/first_block/mikrotik;
  *        POST action guard_settings + {guard_realtime, guard_every_sec, guard_sens: instant|balanced|relaxed, guard_mikrotik} (admin).
+ *  v1.11.1 (index.php v9.27): action tv_go {id} — the website logs a linked TV in on Omada now (TV devices).
  *  v1.11.0 (index.php v9.26): MikroTik routers are not access points — GET routers leaves them out (include_mikrotik=1 keeps them), counts
  *        (dashboard / admin) leave them out; mikrotik/gateway {id, gw:0} is always allowed (the seller decides per access point).
  *  v1.10.0 (index.php v9.24): GET tv (TV devices: items[], enabled, help[][title,text]) + actions tv_add {mac, code, name?, move?}, tv_remove {id}.
@@ -80,7 +81,7 @@
  *  Optional in config.local.php:  define('SKY_API_TOKEN_DAYS', '90');   define('SKY_API_CORS', '*');
  * ============================================================================
  */
-define('SKY_API', '1.11.0');   // 1.7.0 — staff roles: super admin · admin · moderator · agent (index.php v9.15)
+define('SKY_API', '1.11.2');   // 1.11.2 — faster date filters (index.php v9.35)   // 1.7.0 — staff roles: super admin · admin · moderator · agent (index.php v9.15)
 
 // ---------- CORS (a web build of the app may call the API from another origin; tokens are never cookies) ----------
 $__apiOrigin = defined('SKY_API_CORS') ? (string)SKY_API_CORS : '*';
@@ -170,7 +171,7 @@ final class SkyApi
         'profile', 'password', 'prefs', 'notif_read_all', 'portal_announce', 'privacy_accept', 'insights_goal',
         'commission_pay', 'commission_pay_now', 'commission_pay_balance', 'sms_buy', 'sms_send', 'sms_auto_save', 'omada_sync', 'voucher_speed',
         'goal_save', 'abuse_ban', 'ssid_req_cancel', 'vm_do', 'portal_theme_save', 'netmon_run', 'devkey_revoke',
-        'guard_scan', 'guard_block', 'guard_unblock', 'guard_settings', 'free2_save', 'tv_add', 'tv_remove', 'mt_gateway', 'mt_bulk', 'mt_default', 'mt_opts_save', 'mt_relogin', 'mt_mode', 'mt_split', 'mt_api_save', 'mt_api_test', 'mt_kick', 'mt_reboot', 'mt_apply', 'mt_sync_update'];   // v1.6.0 — MikroTik   // v1.4.0 — WiFi Guard   // v1.3.0 — native app pages   // v1.1: + Omada sync, speed per user
+        'guard_scan', 'guard_block', 'guard_unblock', 'guard_settings', 'free2_save', 'tv_add', 'tv_remove', 'tv_go', 'mt_gateway', 'mt_bulk', 'mt_default', 'mt_opts_save', 'mt_relogin', 'mt_mode', 'mt_split', 'mt_api_save', 'mt_api_test', 'mt_kick', 'mt_reboot', 'mt_apply', 'mt_sync_update'];   // v1.6.0 — MikroTik   // v1.4.0 — WiFi Guard   // v1.3.0 — native app pages   // v1.1: + Omada sync, speed per user
     /** Live data requests of the website (index.php ?ajax=…) the app may use. */
     const AJAX = ['live', 'live_badges', 'live_metrics', 'notif_read', 'sms_buy_status', 'commission_status', 'chat_count', 'chat_poll', 'chat_send',
         'chat_delete', 'chat_inbox', 'prov_step', 'visitors_live', 'simulate'];
@@ -840,7 +841,7 @@ final class SkyApi
             'id' => $uid, 'username' => $u['username'], 'full_name' => $u['full_name'], 'email' => $u['email'], 'phone' => $u['phone'],
             'user_type' => $u['user_type'], 'is_admin' => $u['user_type'] === 'admin', 'status' => $u['status'],
             'staff' => $u['user_type'] === 'admin' && class_exists('Roles') ? Roles::info() : null,   // 1.7.0 — {role, role_label, is_super, permissions[], platform_earnings}
-            'balance' => (float)$u['balance'], 'referral_code' => $u['referral_code'], 'created_at' => $u['created_at'], 'last_login' => $u['last_login'],
+            'balance' => (float)$u['balance'], 'referral_code' => $u['referral_code'] ?? null, 'created_at' => $u['created_at'], 'last_login' => $u['last_login'],
             'sms_enabled' => (int)($u['sms_enabled'] ?? 0) === 1, 'email_enabled' => (int)($u['email_enabled'] ?? 0) === 1,
             'sms_balance' => $smsOk && $isSeller ? Sms::balance($uid) : 0, 'sms_free' => $smsOk && $isSeller ? Sms::isFree($uid) : false,
             'commission_percent' => $isSeller && VoucherCommission::ready() ? VoucherCommission::percent($uid) : null,
@@ -1531,8 +1532,10 @@ final class SkyApi
     }
     static function batches(): array
     {
-        return rows("SELECT v.batch, COUNT(*) n, MIN(v.created_at) created_at, SUM(v.status IN ('available','sold')) unused, MAX(p.name) package_name, MAX(v.price) price
-                     FROM hs_vouchers v LEFT JOIN hs_packages p ON p.id=v.package_id WHERE v.seller_id=? AND v.batch IS NOT NULL GROUP BY v.batch ORDER BY MIN(v.created_at) DESC LIMIT 60", 'i', self::uid());
+        $uid = self::uid();   // 1.11.2 — cached 30 s; new vouchers or a status change refresh it at once
+        $stamp = (int)val("SELECT COALESCE(MAX(id),0) FROM hs_vouchers") . '.' . (int)val("SELECT COUNT(*) FROM hs_vouchers WHERE seller_id=? AND status IN ('available','sold')", 'i', $uid);
+        return skyCache('api_batches|' . $uid . '|' . $stamp, 30, fn() => rows("SELECT v.batch, COUNT(*) n, MIN(v.created_at) created_at, SUM(v.status IN ('available','sold')) unused, MAX(p.name) package_name, MAX(v.price) price
+                     FROM hs_vouchers v LEFT JOIN hs_packages p ON p.id=v.package_id WHERE v.seller_id=? AND v.batch IS NOT NULL GROUP BY v.batch ORDER BY MIN(v.created_at) DESC LIMIT 60", 'i', $uid));
     }
     /** Everything the app needs to draw and print the Kiswahili voucher cards itself (same data as ?page=print). */
     static function printData(): array
@@ -1837,7 +1840,7 @@ final class SkyApi
             'routers' => $c("SELECT COUNT(*) FROM hs_devices WHERE (router_model_id IS NULL OR router_model_id NOT IN (SELECT id FROM hs_router_models WHERE code LIKE 'mikrotik%'))"),
             'routers_online' => $c("SELECT COUNT(*) FROM hs_devices WHERE (router_model_id IS NULL OR router_model_id NOT IN (SELECT id FROM hs_router_models WHERE code LIKE 'mikrotik%')) AND (last_seen > DATE_SUB(NOW(), INTERVAL 10 MINUTE) OR (omada_status='connected' AND omada_status_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE)))"),
             'active_sessions' => $c("SELECT COUNT(*) FROM hs_sessions WHERE status='active'"),
-            'orders_today' => $c("SELECT COUNT(*) FROM hs_orders WHERE status='paid' AND DATE(paid_at)=CURDATE()"),
+            'orders_today' => $c("SELECT COUNT(*) FROM hs_orders WHERE status='paid' AND (paid_at >= CURDATE() AND paid_at < CURDATE() + INTERVAL 1 DAY)"),
             'orders_pending' => $c("SELECT COUNT(*) FROM hs_orders WHERE status='pending'"),
             'withdrawals_pending' => $c("SELECT COUNT(*) FROM withdrawals WHERE status IN ('pending','processing')"),
             'radius_server_online' => (int)getSetting('radius_server_seen', '0') > time() - 180];

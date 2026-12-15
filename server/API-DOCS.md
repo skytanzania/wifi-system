@@ -624,3 +624,62 @@ curl -X POST "https://wifi.skytanzania.co.tz/api.php?r=vouchers/generate" \
 - `dashboard` and `commission` return `month_end {amount, lock_at, seconds_left}` (null outside the reminder window / nothing to pay).
 - App 1.14.0: Offers & Happy Hours screen (menu + Packages → Offers), Smart reminders card on SMS, 7-day forecast on Business
   Insights, month-end commission popup (every 2 h) + banner on Home and a note on Commission.
+
+## 11a. v9.42 — Omada login from the website (fix: "omada…/portal/radius/browserauth could not be loaded")
+
+- Captive portal (Omada access points): after the voucher check, the page calls `?ajax=portal_login` (code). The WEBSITE posts the
+  controller login (`authType=2`, voucher as username + password, clientMac / clientIp / apMac (or gatewayMac) / ssidName / radioId /
+  vid from the Omada redirect, originUrl) to the controller — fixed HTTPS address first, then the portal service Omada named
+  (`target:targetPort`), then the access point's controller on 8843 — and waits up to 7 s for the RADIUS answer of that phone.
+  `success:true` → the phone goes to the "done" page; `state:"reject"` → the RADIUS reason is shown; anything else → the phone's
+  browser posts the form to the controller as before (fallback). The phone no longer has to open the controller address.
+- Provisioning always sets Pre-Authentication Access in RADIUS mode (also when the portal step did not finish).
+- Health check: Pre-Authentication Access warns when the controller login domain is missing; new row "Phone login (website →
+  controller)" shows the last website login of that access point (`owl_last_<device id>` setting).
+- `browserauth.php` v4 (hand-off page on the website, not in this repo): same server-side login first (errorCode 0 → originUrl),
+  `?diag=` shows DNS of the controller domain and a POST test (JSON `errorCode` = nginx `/portal/` reaches Omada port 8843).
+
+## 11b. v9.43 — keep paid clients online until the voucher ends (schema 64)
+
+- **Omada Authentication Timeout** of the portal is never shorter than the seller's longest package / running voucher
+  (`OmadaProvision::portalTimeout`; the old default of 8 hours threw daily / weekly / monthly customers off after 8 h). The admin
+  setting `omada_portal_timeout_h` is now a minimum. Health check: "Authentication Timeout … is shorter than your longest package"
+  (fail → Repair / AutoHeal patches the portal). After the update the admin sees "push to all routers" once.
+- **Automatic re-login** (`KeepOnline`, tables `hs_portal_ctx` + `hs_relogin`, setting `keep_online`): the phone's Omada portal
+  details are saved when it opens the portal. When a session of a still-running voucher stops for a reason other than
+  User-Request / Lost-Carrier (Session-Timeout while time is left, Idle-Timeout, NAS-Reboot, NAS-Request …) or after this system's
+  own non-punitive Disconnect (speed change, fair usage, data bundle), the website logs the phone in again through
+  `OmadaWebLogin` (retries after 20 s / 60 s / 180 s, max 8 per phone per hour; skipped when it is online again by itself).
+- **WiFi Guard** never disconnects a paying phone (`WifiGuard::paidMac`: MAC on a running voucher, the voucher's last / QR phone,
+  or a paid order whose voucher runs) — findings are only recorded; setting `guard_protect_paid` (default on). A session waiting for
+  its next accounting update ('stale') counts as paid.
+- **Accounting-On / Off** (access point restart) now only touches the sessions of that access point (NAS-IP) and marks them
+  'stale'; the next interim update brings a still-online phone back (before, one restart ended every session of the site for good,
+  and WiFi Guard then cut those paying phones as "unpaid").
+
+## 11c. v9.44 — Omada portal "Status: Error" (schema 65)
+
+- The Status column of an Omada portal shows the state of its Disconnect-Request receiver port (Running / Disabled / Error).
+  Every portal used UDP 3799; on one controller only one portal can listen on a port, so the others showed "Error".
+- Each portal (seller + Omada site) now gets its own receiver port: 3799, 3800, 3801 … (`hs_devices.dae_port`, shared by the access
+  points of the portal; `OmadaProvision::daePort`). Provisioning sends it as `externalRadius.receiverPort`; the RADIUS box sends
+  Disconnect-Requests to `<router address>:<dae_port>`; the manual setup sheet shows the access point's own port.
+- Health check: "Disconnect receiver port N is also used by another portal" (fail → Repair / AutoHeal). After the update the admin
+  sees "push to all routers" once. The controller host must accept UDP 3799–3899 from the RADIUS box (ufw / Docker port mapping).
+
+## 11d. v9.45 — sellers add WiFi names themselves (RADIUS Server only)
+
+- No administrator approval any more (`SsidApproval::needs()` = false; the admin setting was removed). Old requests stay visible
+  on the WiFi Name Approvals page.
+- Sellers can only create **RADIUS Server** WiFi names (open WiFi on the access point's captive portal, checked by the RADIUS
+  server and RADIUS profile the access point already uses). Every create path forces it server-side: Hotspot page, WiFi names page,
+  Omada Controller page and the API action `router_ssid_create` (app). The form shows a single option: "RADIUS Server — <the
+  access point's RADIUS server (IP)>". Administrators keep every type (hotspot / private / RADIUS / enterprise).
+
+## 11e. app 1.15.0 (index.php v9.45)
+
+- Add WiFi name (access point page and WiFi names page): sellers see one type only — "RADIUS Server — <their access point's
+  RADIUS server (IP)>" — and a note that it is created at once without approval. Administrators keep every type.
+- WiFi Name Approvals page: notes that approval is no longer needed (old requests kept).
+- WiFi Guard settings (admin): new switch "Never disconnect a phone whose voucher / payment is still running" (`cfg.protect_paid`,
+  saved with `guard_protect_paid_f=1` + `guard_protect_paid`; an older app that does not send the marker leaves the setting on).

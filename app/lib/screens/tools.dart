@@ -425,8 +425,8 @@ class _SsidRequestsScreenState extends State<SsidRequestsScreen> {
             final rows = toList(d['items']).map(toMap).toList();
             return [
               _note(Session.isAdmin
-                  ? 'Sellers\' new WiFi names wait here. Approve = created in Omada.'
-                  : 'New WiFi names are checked by the administrator before they go live.'),
+                  ? 'Sellers now add their WiFi names themselves (RADIUS Server only) — no approval needed. Older requests are kept here.'
+                  : 'No approval needed any more: add WiFi names from Access points → WiFi names. Older requests are kept here.'),
               Wrap(spacing: 8, children: [
                 for (final s in ['pending', 'approved', 'rejected', 'all'])
                   ChoiceChip(label: Text(cap(s)), selected: _st == s, onSelected: (_) => setState(() => _st = s)),
@@ -1493,6 +1493,7 @@ class _GuardSettingsState extends State<_GuardSettings> {
   late bool _rt = widget.cfg['realtime'] != false;
   late bool _mt = widget.cfg['mikrotik'] != false;
   late bool _fp = widget.cfg['fingerprint'] != false;
+  late bool _pp = widget.cfg['protect_paid'] != false;   // v1.15
   late final _sec = TextEditingController(text: '${toInt(widget.cfg['every_sec']) > 0 ? toInt(widget.cfg['every_sec']) : 15}');
   late String _sens = ['instant', 'balanced', 'relaxed'].contains(toStr(widget.cfg['sens'])) ? toStr(widget.cfg['sens']) : 'instant';
 
@@ -1542,6 +1543,12 @@ class _GuardSettingsState extends State<_GuardSettings> {
               onChanged: (v) => setState(() => _fp = v),
               title: const Text('Watch paid phones (device name / system / IP change = cloned MAC)'),
             ),
+            SwitchListTile(   // v1.15 — website v9.43
+              contentPadding: EdgeInsets.zero,
+              value: _pp,
+              onChanged: (v) => setState(() => _pp = v),
+              title: const Text('Never disconnect a phone whose voucher / payment is still running (recommended)'),
+            ),
             Field(_every, 'Interval mode: scan every (min)', keyboard: TextInputType.number),
             DropdownButtonFormField<String>(
               initialValue: _clone,
@@ -1571,6 +1578,8 @@ class _GuardSettingsState extends State<_GuardSettings> {
                       if (_rt) 'guard_realtime': '1',
                       if (_mt) 'guard_mikrotik': '1',
                       if (_fp) 'guard_fingerprint': '1',
+                      'guard_protect_paid_f': '1',
+                      if (_pp) 'guard_protect_paid': '1',
                       'guard_every_sec': _sec.text.trim(),
                       'guard_sens': _sens,
                     }

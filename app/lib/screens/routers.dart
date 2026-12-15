@@ -454,7 +454,11 @@ class _RouterDetailScreenState extends State<RouterDetailScreen> {
   Future<void> _addSsid() async {
     final name = TextEditingController();
     final psk = TextEditingController();
-    final radiusOnly = toStr(_d['brand']) == 'omada' && toMap(_d['omada'])['ssid_radius_only'] == true && toStr(toMap(_d['omada'])['voucher_mode']) != 'omada';
+    // v1.15 — sellers add WiFi names themselves (no approval) with their access point's existing RADIUS server only (website v9.45)
+    final om = toMap(_d['omada']);
+    final radiusOnly = !Session.isAdmin || (toStr(_d['brand']) == 'omada' && om['ssid_radius_only'] == true && toStr(om['voucher_mode']) != 'omada');
+    final srv = toList(om['servers']).map(toMap).firstWhere((x) => toStr(x['key']) == toStr(om['radius_server'], 'main'), orElse: () => <String, dynamic>{});
+    final radiusLabel = 'RADIUS Server${srv.isEmpty ? '' : ' — ${toStr(srv['name'])}${toStr(srv['ip']).isEmpty ? '' : ' (${toStr(srv['ip'])})'}'}';
     var type = radiusOnly ? 'radius' : 'hotspot';
     var band = 3;
     final ok = await showDialog<bool>(
@@ -469,7 +473,7 @@ class _RouterDetailScreenState extends State<RouterDetailScreen> {
                 initialValue: type,
                 decoration: const InputDecoration(labelText: 'Type'),
                 items: radiusOnly
-                    ? const [DropdownMenuItem(value: 'radius', child: Text('RADIUS Server (portal + RADIUS profile)'))]
+                    ? [DropdownMenuItem(value: 'radius', child: Text(radiusLabel, overflow: TextOverflow.ellipsis))]
                     : const [
                         DropdownMenuItem(value: 'hotspot', child: Text('Hotspot (vouchers / payment)')),
                         DropdownMenuItem(value: 'private', child: Text('Private (password)')),
@@ -479,6 +483,12 @@ class _RouterDetailScreenState extends State<RouterDetailScreen> {
                 onChanged: (v) => setS(() => type = v ?? 'hotspot'),
               ),
               const SizedBox(height: 12),
+              if (!Session.isAdmin)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text('Created at once — no approval. Open WiFi on your captive portal: vouchers and payments work on it straight away.',
+                      style: TextStyle(color: C.muted, fontSize: 12.5)),
+                ),
               if (type == 'private') Field(psk, 'WiFi password (8–63)'),
               DropdownButtonFormField<int>(
                 initialValue: band,
@@ -777,7 +787,7 @@ class _WifiNamesScreenState extends State<WifiNamesScreen> {
     final name = TextEditingController();
     final psk = TextEditingController();
     var router = 'all';
-    var type = 'hotspot';
+    var type = Session.isAdmin ? 'hotspot' : 'radius';   // v1.15 — sellers: RADIUS Server only (website v9.45)
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -799,13 +809,19 @@ class _WifiNamesScreenState extends State<WifiNamesScreen> {
               DropdownButtonFormField<String>(
                 initialValue: type,
                 decoration: const InputDecoration(labelText: 'Type'),
-                items: const [
-                  DropdownMenuItem(value: 'hotspot', child: Text('Hotspot (vouchers / payment)')),
-                  DropdownMenuItem(value: 'private', child: Text('Private (password)')),
-                ],
+                items: Session.isAdmin
+                    ? const [
+                        DropdownMenuItem(value: 'hotspot', child: Text('Hotspot (vouchers / payment)')),
+                        DropdownMenuItem(value: 'private', child: Text('Private (password)')),
+                        DropdownMenuItem(value: 'radius', child: Text('RADIUS Server')),
+                      ]
+                    : const [DropdownMenuItem(value: 'radius', child: Text("RADIUS Server — each access point's own"))],
                 onChanged: (v) => setS(() => type = v ?? 'hotspot'),
               ),
               const SizedBox(height: 12),
+              if (!Session.isAdmin)
+                Text('Created at once — no approval. Open WiFi on your captive portal: vouchers and payments work on it straight away.',
+                    style: TextStyle(color: C.muted, fontSize: 12.5)),
               if (type == 'private') Field(psk, 'WiFi password (8–63)'),
             ]),
           ),

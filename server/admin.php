@@ -81,7 +81,7 @@
  *  • v1.13 — the same modern page loader as the dashboard (index.php v9.4+), shown while a page opens or a form is sent.
  * ============================================================================
  */
-define('SKY_ADMIN_PANEL', '1.28');   // v1.28 — expiry SMS minutes (smart selling) · v1.27 — commission billing cycle (month end) · v1.26 — Restore access points (deleted copies + APs live in Omada); delete keeps a copy · v1.25 — Speed check on System; faster earnings / dashboard queries (index.php v9.35) · v1.24 — TV devices: open the internet for a TV now (index.php v9.27) · v1.23 — MikroTik routers are not counted as access points (index.php v9.26) · v1.22 — Admin free vouchers (index.php v9.25) · v1.21 — TV devices page + TV / Happy New Year switches in Settings (index.php v9.24) · v1.20 — Load balance page (Sonic Pesa top-up) · v1.19 — Firebase push settings (index.php v9.22) · v1.18 — withdrawal fees set by the administrator (index.php v9.21) · v1.16 — staff roles (index.php v9.15)
+define('SKY_ADMIN_PANEL', '1.30');   // v1.30 — COMMAND CENTER: KPI tiles with sparklines + trends, revenue chart (30 d / 90 d / 12 m), buying hours heatmap, mobile networks, top sellers & access points, month forecast, system health — all live · v1.29   // v1.29 — total completed purchases of the whole system (today / month / overall / every month) + live dashboard without refresh ·   // v1.28 — expiry SMS minutes (smart selling) · v1.27 — commission billing cycle (month end) · v1.26 — Restore access points (deleted copies + APs live in Omada); delete keeps a copy · v1.25 — Speed check on System; faster earnings / dashboard queries (index.php v9.35) · v1.24 — TV devices: open the internet for a TV now (index.php v9.27) · v1.23 — MikroTik routers are not counted as access points (index.php v9.26) · v1.22 — Admin free vouchers (index.php v9.25) · v1.21 — TV devices page + TV / Happy New Year switches in Settings (index.php v9.24) · v1.20 — Load balance page (Sonic Pesa top-up) · v1.19 — Firebase push settings (index.php v9.22) · v1.18 — withdrawal fees set by the administrator (index.php v9.21) · v1.16 — staff roles (index.php v9.15)
 
 $__idx = __DIR__ . '/index.php';
 if (!is_file($__idx) || strpos((string)file_get_contents($__idx), "defined('SKY_ADMIN_PANEL')") === false) {
@@ -410,6 +410,179 @@ function a_pagePerm(string $p): ?string {
           'transactions' => 'payments', 'withdrawals' => 'payments', 'loadbalance' => 'payments', 'tv' => 'vouchers', 'freevouchers' => 'vouchers', 'commissions' => 'commissions', 'notifications' => 'messaging', 'logs' => 'settings',
           'settings' => 'settings', 'privacy' => 'settings', 'system' => 'settings'];
     return array_key_exists($p, $m) ? $m[$p] : 'settings';
+}
+// ---------------- v1.29 — TOTAL PURCHASES (completed) of the whole system + LIVE DASHBOARD ----------------
+/** Stamp that changes with every new / changed sale, payment, withdrawal or session — cached values are rebuilt only then. */
+function a_liveStamp(): string {
+    return (int)a_val("SELECT COALESCE(MAX(id),0) FROM transactions") . '.' . (string)a_val("SELECT COALESCE(MAX(completed_at),'') FROM transactions WHERE type='purchase'")
+         . '.' . (int)a_val("SELECT COALESCE(MAX(id),0) FROM hs_orders") . '.' . (int)a_val("SELECT COALESCE(MAX(id),0) FROM withdrawals");
+}
+/** Completed purchases (all sellers) between two times: n, mobile money, vouchers, total. */
+function a_purch(?string $from = null, ?string $to = null, string $stamp = ''): array {
+    $calc = function () use ($from, $to): array {
+        $r = a_row("SELECT COUNT(*) n, COALESCE(SUM(CASE WHEN COALESCE(payment_method,'')<>'voucher' THEN amount ELSE 0 END),0) mm,
+                           COALESCE(SUM(CASE WHEN payment_method='voucher' THEN amount ELSE 0 END),0) vc, COALESCE(SUM(amount),0) tot,
+                           COALESCE(SUM(CASE WHEN COALESCE(payment_method,'')<>'voucher' THEN 1 ELSE 0 END),0) mn
+                    FROM transactions WHERE type='purchase' AND status='completed' AND completed_at >= ? AND completed_at < ?", 'ss',
+                    $from ?? '1970-01-01 00:00:00', $to ?? '2999-12-31 23:59:59') ?: [];
+        return ['n' => (int)($r['n'] ?? 0), 'mn' => (int)($r['mn'] ?? 0), 'mm' => (float)($r['mm'] ?? 0), 'vc' => (float)($r['vc'] ?? 0), 'tot' => (float)($r['tot'] ?? 0)];
+    };
+    if ($stamp === '' || !function_exists('skyCache')) return $calc();
+    $r = skyCache('a_purch|' . $from . '|' . $to . '|' . $stamp, 300, $calc);
+    return is_array($r) ? $r : $calc();
+}
+/** Completed purchases of every month (newest first): [Y-m => [n, mm, vc, tot, com]]. */
+function a_purchMonths(): array {
+    $o = [];
+    foreach (a_rows("SELECT DATE_FORMAT(completed_at,'%Y-%m') m, COUNT(*) n, COALESCE(SUM(CASE WHEN COALESCE(payment_method,'')<>'voucher' THEN amount ELSE 0 END),0) mm,
+                            COALESCE(SUM(CASE WHEN payment_method='voucher' THEN amount ELSE 0 END),0) vc, COALESCE(SUM(amount),0) tot
+                     FROM transactions WHERE type='purchase' AND status='completed' AND completed_at IS NOT NULL GROUP BY m ORDER BY m DESC") as $r)
+        if (preg_match('/^\d{4}-\d{2}$/', (string)$r['m'])) $o[(string)$r['m']] = ['n' => (int)$r['n'], 'mm' => (float)$r['mm'], 'vc' => (float)$r['vc'], 'tot' => (float)$r['tot'], 'com' => 0.0];
+    foreach (a_rows("SELECT DATE_FORMAT(completed_at,'%Y-%m') m, COALESCE(SUM(amount),0) s FROM transactions WHERE type='commission' AND status='completed' AND completed_at IS NOT NULL GROUP BY m") as $r)
+        if (isset($o[(string)$r['m']])) $o[(string)$r['m']]['com'] = (float)$r['s'];
+    return $o;
+}
+/** Everything the dashboard shows that changes — formatted, keyed by the page element (data-live="…"). */
+function a_dashLive(bool $seeEarn): array {
+    $stamp = a_liveStamp();
+    $pT = a_purch(date('Y-m-d 00:00:00'), null, $stamp); $pM = a_purch(date('Y-m-01 00:00:00'), null, $stamp);
+    $pL = a_purch(date('Y-m-01 00:00:00', strtotime('first day of last month')), date('Y-m-01 00:00:00'), $stamp); $pA = a_purch(null, null, $stamp);
+    $sub = fn(array $p) => number_format($p['n']) . ' purchase(s) · mobile ' . money($p['mm']) . ' · vouchers ' . money($p['vc']);
+    $L = [
+        'p_today' => money($pT['tot']), 'p_today_s' => $sub($pT), 'p_month' => money($pM['tot']), 'p_month_s' => $sub($pM) . ' · ' . strip_tags(a_delta($pM['tot'], $pL['tot']) ?: 'vs last month'),
+        'p_last' => money($pL['tot']), 'p_last_s' => $sub($pL), 'p_all' => money($pA['tot']), 'p_all_s' => $sub($pA),
+        'pm_n' => number_format($pM['n']), 'pm_mm' => money($pM['mm']), 'pm_vc' => money($pM['vc']), 'pm_tot' => '<b>' . money($pM['tot']) . '</b>',
+        'pa_n' => '<b>' . number_format($pA['n']) . '</b>', 'pa_mm' => '<b>' . money($pA['mm']) . '</b>', 'pa_vc' => '<b>' . money($pA['vc']) . '</b>', 'pa_tot' => '<b>' . money($pA['tot']) . '</b>',
+    ];
+    $paid = (int)a_val("SELECT COUNT(*) FROM hs_orders WHERE status='paid' AND paid_at >= CURDATE() AND paid_at < CURDATE() + INTERVAL 1 DAY");
+    $pend = (int)a_val("SELECT COUNT(*) FROM hs_orders WHERE status='pending' AND created_at > DATE_SUB(NOW(), INTERVAL 1 DAY)");
+    $fail = (int)a_val("SELECT COUNT(*) FROM hs_orders WHERE status IN ('failed','expired') AND created_at >= CURDATE() AND created_at < CURDATE() + INTERVAL 1 DAY");
+    $L['paid_today'] = number_format($paid); $L['paid_today_s'] = $pend . ' waiting • ' . $fail . ' failed/expired today';
+    $wdN = (int)a_val("SELECT COUNT(*) FROM withdrawals WHERE status IN ('pending','processing')");
+    $L['wd_n'] = number_format($wdN); $L['wd_sum'] = money((float)a_val("SELECT COALESCE(SUM(amount),0) FROM withdrawals WHERE status IN ('pending','processing')"));
+    $nm = "(router_model_id IS NULL OR router_model_id NOT IN (SELECT id FROM hs_router_models WHERE code LIKE 'mikrotik%'))";
+    $L['aps'] = (int)a_val("SELECT COUNT(*) FROM hs_devices WHERE $nm AND last_seen > DATE_SUB(NOW(), INTERVAL 10 MINUTE)") . ' / ' . (int)a_val("SELECT COUNT(*) FROM hs_devices WHERE $nm");
+    $L['live'] = number_format((int)a_val("SELECT COUNT(*) FROM hs_sessions WHERE status='active'"));
+    $L['vouchers_s'] = number_format((int)a_val("SELECT COUNT(*) FROM hs_vouchers WHERE status IN ('available','sold')")) . ' vouchers unused • ' . number_format((int)a_val("SELECT COUNT(*) FROM hs_vouchers WHERE status='active'")) . ' in use';
+    $L['clients'] = number_format((int)a_val("SELECT COUNT(DISTINCT phone) FROM hs_orders WHERE status='paid' AND phone IS NOT NULL AND phone<>''"));
+    $L['clients_s'] = (int)a_val("SELECT COUNT(DISTINCT phone) FROM hs_orders WHERE status='paid' AND paid_at >= CURDATE() AND paid_at < CURDATE() + INTERVAL 1 DAY") . ' paid today';
+    if ($seeEarn) {
+        [$a1, $a2] = a_period('today'); $et = a_earn($a1, $a2); [$a1, $a2] = a_period('month'); $em = a_earn($a1, $a2); $ea = a_earn();
+        $L['pe_all'] = '<small>' . h(CURRENCY) . '</small>' . number_format($ea['total'], 0); $L['pe_today'] = money($et['total']); $L['pe_month'] = money($em['total']);
+        $L['pe_today_s'] = 'from ' . money($et['gross']) . ' sales';
+    }
+    // latest portal payments (table body)
+    $rows = '';
+    foreach (a_rows("SELECT o.*, u.username FROM hs_orders o LEFT JOIN users u ON u.id=o.seller_id ORDER BY o.id DESC LIMIT 10") as $o)
+        $rows .= '<tr data-id="' . (int)$o['id'] . '"><td class="ps-3"><a class="mono" href="' . h(a_url(['p' => 'order', 'id' => $o['id']])) . '">' . h($o['order_ref']) . '</a><div class="small mut">' . a_ago($o['created_at']) . '</div></td><td>' . a_userLink($o['seller_id'], $o['username']) . '</td>'
+               . '<td class="mono"><a href="' . h(a_url(['p' => 'client', 'phone' => $o['phone']])) . '">' . h($o['phone']) . '</a></td><td>' . money($o['amount']) . '</td><td>' . a_badge($o['status']) . '</td></tr>';
+    $L['pay_rows'] = $rows;
+    $last = a_row("SELECT t.id, t.amount, t.payment_method, u.username FROM transactions t LEFT JOIN users u ON u.id=t.seller_id WHERE t.type='purchase' AND t.status='completed' ORDER BY t.id DESC LIMIT 1") ?: [];
+    return ['v' => $L, 'last' => ['id' => (int)($last['id'] ?? 0), 'text' => $last ? money($last['amount']) . ' · ' . ($last['username'] ?: 'seller') . ' · ' . (($last['payment_method'] ?? '') === 'voucher' ? 'voucher' : 'mobile money') : ''], 'at' => date('H:i:s')];
+}
+// ---------------- v1.30 — COMMAND CENTER: charts, trends and company insights (data) ----------------
+/** Tanzanian mobile network of a phone number (prefix after 0 / 255). */
+function a_netOf(string $p): string {
+    static $m = ['74' => 'Vodacom M-Pesa', '75' => 'Vodacom M-Pesa', '76' => 'Vodacom M-Pesa', '65' => 'Mixx by Yas', '67' => 'Mixx by Yas', '71' => 'Mixx by Yas', '77' => 'Mixx by Yas',
+                 '68' => 'Airtel Money', '69' => 'Airtel Money', '78' => 'Airtel Money', '61' => 'HaloPesa', '62' => 'HaloPesa', '73' => 'TTCL T-Pesa'];
+    return $m[$p] ?? 'Other';
+}
+/** Everything the charts need. $range: 30d | 90d | 12m. Cached until a new sale arrives (or 60 s). */
+function a_charts(string $range, bool $seeEarn): array {
+    $range = in_array($range, ['30d', '90d', '12m'], true) ? $range : '30d';
+    $calc = function () use ($range, $seeEarn): array {
+        $P = "type='purchase' AND status='completed'";
+        $MM = "COALESCE(SUM(CASE WHEN COALESCE(payment_method,'')<>'voucher' THEN amount ELSE 0 END),0)"; $VC = "COALESCE(SUM(CASE WHEN payment_method='voucher' THEN amount ELSE 0 END),0)";
+        // 1) revenue trend
+        $labels = []; $mm = []; $vc = []; $n = [];
+        if ($range === '12m') {
+            $from = date('Y-m-01 00:00:00', strtotime('first day of -11 months'));
+            $by = []; foreach (a_rows("SELECT DATE_FORMAT(completed_at,'%Y-%m') k, $MM mm, $VC vc, COUNT(*) n FROM transactions WHERE $P AND completed_at >= ? GROUP BY k", 's', $from) as $r) $by[$r['k']] = $r;
+            for ($i = 11; $i >= 0; $i--) { $k = date('Y-m', strtotime("first day of -$i months")); $labels[] = date('M Y', strtotime($k . '-01')); $mm[] = (float)($by[$k]['mm'] ?? 0); $vc[] = (float)($by[$k]['vc'] ?? 0); $n[] = (int)($by[$k]['n'] ?? 0); }
+        } else {
+            $days = $range === '90d' ? 90 : 30; $from = date('Y-m-d 00:00:00', strtotime('-' . ($days - 1) . ' days'));
+            $by = []; foreach (a_rows("SELECT DATE(completed_at) k, $MM mm, $VC vc, COUNT(*) n FROM transactions WHERE $P AND completed_at >= ? GROUP BY k", 's', $from) as $r) $by[$r['k']] = $r;
+            for ($i = $days - 1; $i >= 0; $i--) { $k = date('Y-m-d', strtotime("-$i days")); $labels[] = date('d M', strtotime($k)); $mm[] = (float)($by[$k]['mm'] ?? 0); $vc[] = (float)($by[$k]['vc'] ?? 0); $n[] = (int)($by[$k]['n'] ?? 0); }
+        }
+        $tot = array_map(fn($a, $b) => $a + $b, $mm, $vc);
+        $avg = []; foreach ($tot as $i => $v) { $w = array_slice($tot, max(0, $i - ($range === '12m' ? 2 : 6)), $i - max(0, $i - ($range === '12m' ? 2 : 6)) + 1); $avg[] = round(array_sum($w) / max(1, count($w)), 2); }
+        // 2) when customers buy: weekday × hour, last 28 days
+        $heat = array_fill(0, 7, array_fill(0, 24, 0));
+        foreach (a_rows("SELECT WEEKDAY(completed_at) w, HOUR(completed_at) h, COUNT(*) n FROM transactions WHERE $P AND completed_at >= DATE_SUB(CURDATE(), INTERVAL 28 DAY) GROUP BY w, h") as $r) $heat[(int)$r['w']][(int)$r['h']] = (int)$r['n'];
+        // 3) mobile networks (paid portal payments, last 30 days)
+        $net = [];
+        foreach (a_rows("SELECT CASE WHEN phone LIKE '+255%' THEN SUBSTRING(phone,5,2) WHEN phone LIKE '255%' THEN SUBSTRING(phone,4,2) WHEN phone LIKE '0%' THEN SUBSTRING(phone,2,2) ELSE '' END p, COUNT(*) n, COALESCE(SUM(amount),0) a
+                         FROM hs_orders WHERE status='paid' AND paid_at >= DATE_SUB(NOW(), INTERVAL 30 DAY) GROUP BY p") as $r) {
+            $k = a_netOf((string)$r['p']); $net[$k] = ['name' => $k, 'n' => ($net[$k]['n'] ?? 0) + (int)$r['n'], 'a' => ($net[$k]['a'] ?? 0) + (float)$r['a']];
+        }
+        usort($net, fn($x, $y) => $y['a'] <=> $x['a']);
+        // 4) top sellers: this month so far vs the same days last month
+        $m0 = date('Y-m-01 00:00:00'); $l0 = date('Y-m-01 00:00:00', strtotime('first day of last month')); $l1 = date('Y-m-d H:i:s', strtotime('-1 month'));
+        $prev = []; foreach (a_rows("SELECT seller_id, COALESCE(SUM(amount),0) s FROM transactions WHERE $P AND completed_at >= ? AND completed_at < ? GROUP BY seller_id", 'ss', $l0, $l1) as $r) $prev[(int)$r['seller_id']] = (float)$r['s'];
+        $top = [];
+        foreach (a_rows("SELECT t.seller_id, u.username, u.full_name, COALESCE(SUM(t.amount),0) s, COUNT(*) n FROM transactions t LEFT JOIN users u ON u.id=t.seller_id WHERE t.type='purchase' AND t.status='completed' AND t.completed_at >= ? GROUP BY t.seller_id ORDER BY s DESC LIMIT 8", 's', $m0) as $r) {
+            $pv = $prev[(int)$r['seller_id']] ?? 0.0;
+            $top[] = ['id' => (int)$r['seller_id'], 'name' => (string)($r['full_name'] ?: $r['username'] ?: ('#' . $r['seller_id'])), 'user' => (string)$r['username'], 's' => (float)$r['s'], 'n' => (int)$r['n'],
+                      'chg' => $pv > 0 ? round(((float)$r['s'] - $pv) / $pv * 100) : null];
+        }
+        // 5) top access points (last 30 days)
+        $aps = [];
+        foreach (a_rows("SELECT d.id, d.device_name, d.location, d.site_name, u.username, COALESCE(SUM(t.amount),0) s, COUNT(*) n FROM transactions t JOIN hs_vouchers v ON v.id=t.voucher_id JOIN hs_devices d ON d.id=v.device_id
+                         LEFT JOIN users u ON u.id=d.user_id WHERE t.type='purchase' AND t.status='completed' AND t.completed_at >= DATE_SUB(NOW(), INTERVAL 30 DAY) GROUP BY d.id ORDER BY s DESC LIMIT 8") as $r)
+            $aps[] = ['id' => (int)$r['id'], 'name' => (string)($r['device_name'] ?: ('#' . $r['id'])), 'where' => trim((string)($r['location'] ?: $r['site_name'] ?: '')), 'seller' => (string)$r['username'], 's' => (float)$r['s'], 'n' => (int)$r['n']];
+        // 6) KPIs with 14-day sparklines
+        $sp = []; foreach (a_rows("SELECT DATE(completed_at) k, COALESCE(SUM(amount),0) a, COUNT(*) n FROM transactions WHERE $P AND completed_at >= DATE_SUB(CURDATE(), INTERVAL 13 DAY) GROUP BY k") as $r) $sp[$r['k']] = $r;
+        $cu = []; foreach (a_rows("SELECT DATE(paid_at) k, COUNT(DISTINCT phone) c FROM hs_orders WHERE status='paid' AND paid_at >= DATE_SUB(CURDATE(), INTERVAL 13 DAY) GROUP BY k") as $r) $cu[$r['k']] = (int)$r['c'];
+        $sR = []; $sN = []; $sC = []; $sA = [];
+        for ($i = 13; $i >= 0; $i--) { $k = date('Y-m-d', strtotime("-$i days")); $a = (float)($sp[$k]['a'] ?? 0); $c = (int)($sp[$k]['n'] ?? 0); $sR[] = $a; $sN[] = $c; $sC[] = $cu[$k] ?? 0; $sA[] = $c ? round($a / $c) : 0; }
+        $now = date('Y-m-d H:i:s'); $yNow = date('Y-m-d H:i:s', strtotime('-1 day'));
+        $sum = fn(string $f, string $t) => a_row("SELECT COALESCE(SUM(amount),0) a, COUNT(*) n FROM transactions WHERE $P AND completed_at >= ? AND completed_at < ?", 'ss', $f, $t) ?: ['a' => 0, 'n' => 0];
+        $tD = $sum(date('Y-m-d 00:00:00'), $now); $yD = $sum(date('Y-m-d 00:00:00', strtotime('-1 day')), $yNow);
+        $tM = $sum($m0, $now); $lM = $sum($l0, $l1); $lFull = $sum($l0, $m0);
+        $cT = (int)a_val("SELECT COUNT(DISTINCT phone) FROM hs_orders WHERE status='paid' AND paid_at >= CURDATE()");
+        $cY = (int)a_val("SELECT COUNT(DISTINCT phone) FROM hs_orders WHERE status='paid' AND paid_at >= DATE_SUB(CURDATE(), INTERVAL 1 DAY) AND paid_at < ?", 's', $yNow);
+        $cM = (int)a_val("SELECT COUNT(DISTINCT phone) FROM hs_orders WHERE status='paid' AND paid_at >= ?", 's', $m0);
+        $newC = (int)a_val("SELECT COUNT(*) FROM (SELECT phone, MIN(paid_at) f FROM hs_orders WHERE status='paid' AND phone<>'' GROUP BY phone HAVING f >= ?) x", 's', $m0);
+        $aov = (int)$tM['n'] ? (float)$tM['a'] / (int)$tM['n'] : 0; $aovL = (int)$lM['n'] ? (float)$lM['a'] / (int)$lM['n'] : 0;
+        $chg = fn($a, $b) => $b > 0 ? round(($a - $b) / $b * 100, 1) : null;
+        // 7) month-end forecast
+        $dim = (int)date('t'); $el = max(0.05, (time() - strtotime($m0)) / 86400);
+        $proj = (float)$tM['a'] / $el * $dim;
+        // 8) health
+        $nm = "(router_model_id IS NULL OR router_model_id NOT IN (SELECT id FROM hs_router_models WHERE code LIKE 'mikrotik%'))";
+        $apAll = (int)a_val("SELECT COUNT(*) FROM hs_devices WHERE $nm AND is_active=1"); $apOn = (int)a_val("SELECT COUNT(*) FROM hs_devices WHERE $nm AND is_active=1 AND last_seen > DATE_SUB(NOW(), INTERVAL 10 MINUTE)");
+        $oPaid = (int)a_val("SELECT COUNT(*) FROM hs_orders WHERE status='paid' AND created_at >= CURDATE()"); $oFail = (int)a_val("SELECT COUNT(*) FROM hs_orders WHERE status IN ('failed','expired') AND created_at >= CURDATE()");
+        $health = [
+            ['k' => 'Access points online', 'v' => $apAll ? round($apOn / $apAll * 100) . '%' : '—', 's' => $apOn . ' of ' . $apAll, 'st' => !$apAll ? 'mute' : ($apOn / $apAll >= .9 ? 'good' : ($apOn / $apAll >= .7 ? 'warn' : 'bad')), 'ic' => 'wifi', 'href' => a_url(['p' => 'routers'])],
+            ['k' => 'RADIUS server', 'v' => (int)getSetting('radius_server_seen', '0') > time() - 180 ? 'Online' : 'Offline', 's' => 'last heartbeat ' . ((int)getSetting('radius_server_seen', '0') ? a_ago(date('Y-m-d H:i:s', (int)getSetting('radius_server_seen', '0'))) : 'never'), 'st' => (int)getSetting('radius_server_seen', '0') > time() - 180 ? 'good' : 'bad', 'ic' => 'server', 'href' => ''],
+            ['k' => 'Payment success today', 'v' => $oPaid + $oFail ? round($oPaid / ($oPaid + $oFail) * 100) . '%' : '—', 's' => $oPaid . ' paid · ' . $oFail . ' failed', 'st' => $oPaid + $oFail === 0 ? 'mute' : ($oPaid / ($oPaid + $oFail) >= .8 ? 'good' : ($oPaid / ($oPaid + $oFail) >= .6 ? 'warn' : 'bad')), 'ic' => 'mobile-retro', 'href' => a_url(['p' => 'orders'])],
+            ['k' => 'Withdrawals waiting', 'v' => (string)(int)a_val("SELECT COUNT(*) FROM withdrawals WHERE status='pending'"), 's' => money((float)a_val("SELECT COALESCE(SUM(amount),0) FROM withdrawals WHERE status='pending'")), 'st' => (int)a_val("SELECT COUNT(*) FROM withdrawals WHERE status='pending' AND created_at < DATE_SUB(NOW(), INTERVAL 1 DAY)") ? 'warn' : 'good', 'ic' => 'money-bill-transfer', 'href' => a_url(['p' => 'withdrawals', 'status' => 'open'])],
+            ['k' => 'Unpaid commission', 'v' => a_has('hs_commission_invoices') ? (string)(int)a_val("SELECT COUNT(*) FROM hs_commission_invoices WHERE status IN ('unpaid','overdue')") : '0', 's' => a_has('hs_commission_invoices') ? (int)a_val("SELECT COUNT(*) FROM hs_commission_invoices WHERE status='overdue'") . ' overdue · ' . (int)a_val("SELECT COUNT(*) FROM users WHERE billing_locked=1") . ' locked' : '—', 'st' => a_has('hs_commission_invoices') && (int)a_val("SELECT COUNT(*) FROM hs_commission_invoices WHERE status='overdue'") ? 'warn' : 'good', 'ic' => 'file-invoice-dollar', 'href' => a_url(['p' => 'commissions'])],
+            ['k' => 'Outages open', 'v' => a_has('hs_outages') ? (string)(int)a_val("SELECT COUNT(*) FROM hs_outages WHERE status='open'") : '0', 's' => 'access points down now', 'st' => a_has('hs_outages') && (int)a_val("SELECT COUNT(*) FROM hs_outages WHERE status='open'") ? 'bad' : 'good', 'ic' => 'triangle-exclamation', 'href' => a_url(['p' => 'outages'])],
+        ];
+        return [
+            'range' => $range, 'trend' => ['labels' => $labels, 'mm' => $mm, 'vc' => $vc, 'avg' => $avg, 'n' => $n, 'sum' => array_sum($tot), 'count' => array_sum($n)],
+            'heat' => $heat, 'heat_max' => max(1, max(array_map('max', $heat))), 'net' => array_values($net), 'top' => $top, 'aps' => $aps,
+            'kpi' => [
+                ['k' => 'Revenue today', 'v' => money((float)$tD['a']), 'chg' => $chg((float)$tD['a'], (float)$yD['a']), 'vs' => 'vs yesterday same time', 'spark' => $sR, 'ic' => 'sack-dollar'],
+                ['k' => 'Revenue this month', 'v' => money((float)$tM['a']), 'chg' => $chg((float)$tM['a'], (float)$lM['a']), 'vs' => 'vs same days last month', 'spark' => $sR, 'ic' => 'chart-line'],
+                ['k' => 'Purchases today', 'v' => number_format((int)$tD['n']), 'chg' => $chg((int)$tD['n'], (int)$yD['n']), 'vs' => 'vs yesterday same time', 'spark' => $sN, 'ic' => 'cart-shopping'],
+                ['k' => 'Paying customers today', 'v' => number_format($cT), 'chg' => $chg($cT, $cY), 'vs' => number_format($cM) . ' this month · ' . number_format($newC) . ' new', 'spark' => $sC, 'ic' => 'users'],
+                ['k' => 'Average purchase', 'v' => money(round($aov)), 'chg' => $chg($aov, $aovL), 'vs' => 'this month vs last', 'spark' => $sA, 'ic' => 'receipt'],
+                ['k' => 'Live sessions', 'v' => number_format((int)a_val("SELECT COUNT(*) FROM hs_sessions WHERE status='active'")), 'chg' => null, 'vs' => 'phones online right now', 'spark' => [], 'ic' => 'signal'],
+            ],
+            'forecast' => ['mtd' => (float)$tM['a'], 'proj' => round($proj), 'last' => (float)$lFull['a'], 'pct' => (float)$lFull['a'] > 0 ? round($proj / (float)$lFull['a'] * 100) : null,
+                           'target' => (float)getSetting('company_target_month', '0'), 'tpct' => (float)getSetting('company_target_month', '0') > 0 ? round((float)$tM['a'] / (float)getSetting('company_target_month', '0') * 100) : null,
+                           'tproj' => (float)getSetting('company_target_month', '0') > 0 ? round($proj / (float)getSetting('company_target_month', '0') * 100) : null,
+                           'avg_day' => round((float)$tM['a'] / max(1, (int)date('j'))), 'best' => (function () use ($P, $m0) { $b = a_row("SELECT DATE(completed_at) d, COALESCE(SUM(amount),0) a FROM transactions WHERE $P AND completed_at >= ? GROUP BY d ORDER BY a DESC LIMIT 1", 's', $m0); return $b ? ['d' => date('D d M', strtotime($b['d'])), 'a' => (float)$b['a']] : null; })(),
+                           'days_left' => $dim - (int)date('j'), 'daily_need' => (float)$lFull['a'] > (float)$tM['a'] && $dim - (int)date('j') + 1 > 0 ? round(((float)$lFull['a'] - (float)$tM['a']) / ($dim - (int)date('j') + 1)) : 0,
+                           'month' => date('F Y')],
+            'health' => $health, 'at' => date('H:i:s'),
+        ];
+    };
+    $stamp = a_liveStamp();
+    $r = function_exists('skyCache') ? skyCache('a_charts|' . $range . '|' . ($seeEarn ? 1 : 0) . '|' . $stamp . '|' . getSetting('company_target_month', '0') . '|' . intdiv(time(), 60), 120, $calc) : $calc();
+    return is_array($r) ? $r : $calc();
 }
 // ---------------- v1.20 — LOAD BALANCE: the administrator pays money INTO the Sonic Pesa account (USSD push) so sellers' withdrawals can be paid ----------------
 function a_lbSchema(): void {
@@ -1118,6 +1291,11 @@ if ($isPostA && $isAdm) {
             a_back($fs > 0 ? 'success' : 'danger', $fs > 0 ? 'Test sent to ' . $fs . ' phone(s).' : 'Test failed: ' . ($fe ?: '?'));
         }
         a_back('success', 'Firebase settings saved.');
+    case 'company_target':   // v1.30 — monthly sales target of the whole company (command center)
+        if ($aRoles && !$aSuper) a_back('danger', 'Only the super admin can set the company target.');
+        setSetting('company_target_month', (string)max(0, round((float)preg_replace('/[^0-9.]/', '', (string)($P['target'] ?? '0')))));
+        a_log('company_target', 'Monthly target ' . getSetting('company_target_month'));
+        a_back('success', 'Company monthly target saved.');
     case 'settings_platform':
         $cp = (float)($P['platform_commission_percent'] ?? 0);
         if ($cp < 0 || $cp > 100) a_back('danger', 'Commission must be between 0 and 100.');
@@ -1408,8 +1586,12 @@ if ($isAdm && isset($_GET['export'])) {
     $ex = (string)$_GET['export'];
     if ($aRoles && !$aSuper) {   // v1.16 — CSV exports follow the same permissions as their pages
         $exNeed = ['users' => 'sellers', 'clients' => 'payments', 'transactions' => 'payments', 'orders' => 'payments', 'vouchers' => 'vouchers', 'vcommission' => 'commissions',
-                   'cinvoices' => 'commissions', 'earnings' => 'platform_earnings', 'visitors' => 'reports', 'withdrawals' => 'payments'][$ex] ?? 'settings';
+                   'cinvoices' => 'commissions', 'earnings' => 'platform_earnings', 'visitors' => 'reports', 'withdrawals' => 'payments', 'purchases_monthly' => 'payments'][$ex] ?? 'settings';
         if (!Roles::can($exNeed)) a_go(a_ret(''), 'danger', 'Your role (' . Roles::label(Roles::myRole()) . ') does not have permission for this export.');
+    }
+    if ($ex === 'purchases_monthly') {   // v1.30 — company report: completed purchases of every month
+        $pmx = []; foreach (a_purchMonths() as $m => $x) $pmx[] = [$m, $x['n'], round($x['mm'], 2), round($x['vc'], 2), round($x['tot'], 2), $aSeeEarn ? round($x['com'], 2) : '', $aSeeEarn ? round(max(0, $x['tot'] - $x['com']), 2) : ''];
+        a_csv('purchases_monthly_' . date('Ymd') . '.csv', ['Month', 'Purchases', 'Mobile money', 'Vouchers', 'Total purchases', 'Platform commission', 'Sellers share'], $pmx);
     }
     if ($ex === 'users') a_csv('users_' . date('Ymd') . '.csv', ['ID', 'Username', 'Full name', 'Email', 'Phone', 'Type', 'Status', 'Balance', 'Last login', 'Created'],
         a_rows("SELECT id, username, full_name, email, phone, user_type, status, balance, last_login, created_at FROM users ORDER BY id"));
@@ -1459,6 +1641,24 @@ if ($isAdm && isset($_GET['export'])) {
         a_rows("SELECT w.id, u.username, w.amount, w.fee, w.net_amount, w.method, w.account_number, w.account_name, w.status, w.sonic_pesa_withdrawal_id, w.admin_notes, w.created_at, w.processed_at FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id ORDER BY w.id DESC"));
 }
 
+// ---- v1.30: command center charts (every 60 s, and when the range changes) ----
+if ($isAdm && ($_GET['json'] ?? '') === 'charts') {
+    while (ob_get_level() > 0) ob_end_clean();
+    header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
+    if (function_exists('session_write_close')) session_write_close();
+    try { echo json_encode(['ok' => true] + a_charts((string)($_GET['range'] ?? '30d'), $aSeeEarn), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); }
+    catch (Throwable $e) { error_log('admin charts: ' . $e->getMessage()); echo json_encode(['ok' => false, 'error' => 'charts']); }
+    exit;
+}
+// ---- v1.29: live dashboard (every 10 s while the page is open — no refresh needed) ----
+if ($isAdm && ($_GET['json'] ?? '') === 'dash') {
+    while (ob_get_level() > 0) ob_end_clean();
+    header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
+    if (function_exists('session_write_close')) session_write_close();
+    try { echo json_encode(['ok' => true] + a_dashLive($aSeeEarn), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); }
+    catch (Throwable $e) { error_log('admin live: ' . $e->getMessage()); echo json_encode(['ok' => false]); }
+    exit;
+}
 // ---- v1.4: live captive portal visitor counter (Portal visitors page, every 30 s) ----
 if ($isAdm && ($_GET['json'] ?? '') === 'visitors') {
     while (ob_get_level() > 0) ob_end_clean();
@@ -1919,6 +2119,7 @@ switch ($pg) {
 
 // ------------------------------------------------------------ DASHBOARD
 case 'dashboard':
+    $LV = a_dashLive($aSeeEarn); $lv = fn(string $k, string $tag = 'span') => '<' . $tag . ' data-live="' . $k . '">' . ($LV['v'][$k] ?? '') . '</' . $tag . '>';   // v1.29
     $E = Earnings::summary(0);
     $st = [
         'sellers' => (int)a_val("SELECT COUNT(*) FROM users WHERE user_type='seller'"), 'sellers_act' => (int)a_val("SELECT COUNT(*) FROM users WHERE user_type='seller' AND status='active'"),
@@ -1955,12 +2156,12 @@ case 'dashboard':
       <div class="row g-4 align-items-center">
         <div class="col-lg-5">
           <div class="lbl"><i class="fa-solid fa-sack-dollar" style="color:var(--pri)"></i>Total platform earnings · all time</div>
-          <div class="big"><small><?= h(CURRENCY) ?></small><?= number_format($PE['total'], 0) ?></div>
+          <div class="big" data-live="pe_all"><small><?= h(CURRENCY) ?></small><?= number_format($PE['total'], 0) ?></div>
           <div class="note">Sales commission + voucher commission + withdrawal fees kept by the platform. Sonic Pesa withdrawal fees (<?= h(money($PE['sonic'])) ?>) are <b>not</b> included.</div>
         </div>
         <div class="col-lg-7"><div class="row g-2">
-          <div class="col-4"><div class="kpi"><div class="k">Today</div><div class="v"><?= h(money($PEt['total'])) ?></div><div class="s">from <?= h(money($PEt['gross'])) ?> sales</div></div></div>
-          <div class="col-4"><div class="kpi"><div class="k">This month</div><div class="v"><?= h(money($PEm['total'])) ?></div><div class="s"><?= a_delta($PEm['total'], $PElm['total']) ?: 'vs last month' ?></div></div></div>
+          <div class="col-4"><div class="kpi"><div class="k">Today</div><div class="v" data-live="pe_today"><?= h(money($PEt['total'])) ?></div><div class="s" data-live="pe_today_s">from <?= h(money($PEt['gross'])) ?> sales</div></div></div>
+          <div class="col-4"><div class="kpi"><div class="k">This month</div><div class="v" data-live="pe_month"><?= h(money($PEm['total'])) ?></div><div class="s"><?= a_delta($PEm['total'], $PElm['total']) ?: 'vs last month' ?></div></div></div>
           <div class="col-4"><div class="kpi"><div class="k">On the way</div><div class="v"><?= h(money($PEp['total'])) ?></div><div class="s"><?= (int)$PEp['n'] ?> withdrawal(s)<?= a_vc() ? ' · to collect from sellers ' . h(money($PEp['vc_collect'])) : ' · voucher commission ' . h(money($PEp['vc_due'] + $PEp['vc_open'])) ?></div></div></div>
           <div class="col-12 mt-2"><div class="split"><span style="width:<?= $comShare ?>%;background:var(--pri)"></span><span style="width:<?= $vcShare ?>%;background:var(--vio)"></span><span style="width:<?= $wdShare ?>%;background:var(--ok)"></span></div>
             <div class="d-flex flex-wrap gap-3 mt-2 small"><span class="d-inline-flex align-items-center gap-2"><span class="dot c1"></span>Sales commission <b class="text-body-emphasis"><?= h(money($PE['commission'])) ?></b></span><span class="d-inline-flex align-items-center gap-2"><span class="dot c3"></span>Voucher commission <b class="text-body-emphasis"><?= h(money($PE['voucher_com'])) ?></b></span><span class="d-inline-flex align-items-center gap-2"><span class="dot c2"></span>Withdrawal fees <b class="text-body-emphasis"><?= h(money($PE['wd_fees'])) ?></b></span><span class="d-inline-flex align-items-center gap-2 excl"><span class="dot cx"></span>Sonic Pesa <?= h(money($PE['sonic'])) ?></span></div></div>
@@ -1968,18 +2169,181 @@ case 'dashboard':
       </div>
     </div></a>
     <?php endif; ?>
+    <?php // v1.30 — COMMAND CENTER: KPI tiles with sparklines and trends, revenue chart, buying hours, mobile networks, leaderboards, month forecast, system health (live)
+    $CC = a_charts('30d', $aSeeEarn); ?>
+    <style>
+      .cc{--s1:#338ced;--s3:#00a888;--ink2:#9c9c9c;--ccsurf:var(--card)}
+      [data-bs-theme=light] .cc{--s1:#257de0;--s3:#00b894;--ink2:#666}
+      .cc .tile{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px 10px;height:100%;overflow:hidden;transition:border-color .2s,transform .2s}
+      .cc .tile:hover{border-color:rgba(var(--pri-rgb),.35);transform:translateY(-1px)}
+      .cc .tile .k{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);font-weight:700;display:flex;align-items:center;gap:7px}
+      .cc .tile .k i{width:24px;height:24px;border-radius:8px;display:inline-grid;place-items:center;background:rgba(var(--pri-rgb),.13);color:var(--pri);font-size:.72rem}
+      .cc .tile .v{font-size:1.45rem;font-weight:800;letter-spacing:-.03em;color:var(--emph);margin:8px 0 2px;font-variant-numeric:tabular-nums}
+      .cc .tile .s{font-size:.72rem;color:var(--mut);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+      .cc .spark{display:block;width:100%;height:34px;margin-top:6px}
+      .cc .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;height:100%;display:flex;flex-direction:column}
+      .cc .panel>.hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px 6px}
+      .cc .panel>.hd .t{font-weight:750;color:var(--emph);font-size:.95rem}.cc .panel>.hd .st{font-size:.74rem;color:var(--mut)}
+      .cc .panel>.bd{padding:6px 18px 16px;flex:1}
+      .cc .seg{display:inline-flex;background:var(--card-2);border:1px solid var(--line);border-radius:10px;padding:2px}
+      .cc .seg button{border:0;background:transparent;color:var(--mut);font-size:.74rem;font-weight:700;padding:.28rem .7rem;border-radius:8px}
+      .cc .seg button.on{background:var(--card);color:var(--emph);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+      .cc .lg{display:flex;gap:14px;font-size:.75rem;color:var(--txt-2);align-items:center;flex-wrap:wrap}
+      .cc .lg span{display:inline-flex;align-items:center;gap:6px}.cc .lg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+      .cc .lg i.l{height:2px;width:16px;border-radius:2px;background:repeating-linear-gradient(90deg,var(--ink2) 0 4px,transparent 4px 7px)}
+      .cc .heat{display:grid;grid-template-columns:34px repeat(24,1fr);gap:2px;font-size:.62rem;color:var(--mut)}
+      .cc .heat .c{aspect-ratio:1/1;border-radius:4px;background:var(--card-2);position:relative}
+      .cc .heat .c:hover{outline:2px solid var(--emph);outline-offset:-1px;z-index:2}
+      .cc .heat .r{display:flex;align-items:center}
+      .cc .bar{height:8px;border-radius:99px;background:var(--card-2);overflow:hidden}.cc .bar>span{display:block;height:100%;border-radius:99px;background:var(--s1)}
+      .cc .lb{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.cc .lb:last-child{border-bottom:0}
+      .cc .rank{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:.75rem;background:var(--card-2);color:var(--txt-2);flex:none}
+      .cc .rank.g1{background:linear-gradient(135deg,#f7c948,#e0a106);color:#1b1200}.cc .rank.g2{background:linear-gradient(135deg,#d7dde6,#9aa5b5);color:#111}.cc .rank.g3{background:linear-gradient(135deg,#e7a46b,#b06a2c);color:#160b00}
+      .cc .chg{font-size:.7rem;font-weight:750;padding:.1rem .45rem;border-radius:999px;white-space:nowrap}
+      .cc .chg.up{color:var(--ok);background:rgba(var(--ok-rgb),.13)}.cc .chg.down{color:var(--bad);background:rgba(var(--bad-rgb),.13)}.cc .chg.flat{color:var(--mut);background:var(--card-2)}
+      .cc .hl{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;height:100%;text-decoration:none;color:inherit}
+      .cc .hl .ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none}
+      .cc .hl.good .ic{background:rgba(var(--ok-rgb),.14);color:var(--ok)}.cc .hl.warn .ic{background:rgba(var(--warn-rgb,245,158,11),.15);color:var(--warn)}.cc .hl.bad .ic{background:rgba(var(--bad-rgb),.14);color:var(--bad)}.cc .hl.mute .ic{background:var(--card-2);color:var(--mut)}
+      .cc .hl .v{font-weight:800;color:var(--emph);font-size:1.05rem;line-height:1.1}.cc .hl .k{font-size:.7rem;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+      .cc .hl .s{font-size:.72rem;color:var(--mut)}.cc .hl .badge-st{margin-left:auto;font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+      .cc .ring{--p:0;width:118px;height:118px;border-radius:50%;background:conic-gradient(var(--s1) calc(var(--p)*1%),var(--card-2) 0);display:grid;place-items:center;flex:none}
+      .cc .ring>div{width:92px;height:92px;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center}
+      .cc .ring b{font-size:1.25rem;color:var(--emph);display:block;line-height:1}.cc .ring small{font-size:.62rem;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+      .cc .chart-wrap{position:relative;height:300px}
+      .cc .empty{color:var(--mut);font-size:.85rem;padding:18px 0;text-align:center}
+      @media (max-width:575px){.cc .chart-wrap{height:240px}.cc .tile .v{font-size:1.2rem}}
+      @media print{.sidebar,.topbar,header,nav,.cc form,.cc .seg,.btn{display:none!important}.cc .panel,.cc .tile{break-inside:avoid}}
+    </style>
+    <div class="cc mb-3" id="cc">
+      <div class="d-flex align-items-center flex-wrap gap-2 mb-2"><h5 class="mb-0 fw-bold" style="color:var(--emph)"><i class="fa-solid fa-gauge-high me-2" style="color:var(--pri)"></i>Command center</h5>
+        <span class="small mut ms-1"><span class="live-dot"></span> Live — updates by itself · <span id="ccAt"><?= h($CC['at']) ?></span></span>
+        <div class="ms-auto d-flex gap-2 flex-wrap align-items-center">
+          <?php if ($aSuper): ?><form method="POST" action="<?= h(a_self()) ?>" class="d-flex gap-1 align-items-center"><?= csrf_field() ?><input type="hidden" name="act" value="company_target"><input type="hidden" name="ret" value="?p=dashboard">
+            <input name="target" class="form-control form-control-sm" style="width:150px" inputmode="numeric" placeholder="Monthly target" value="<?= (float)getSetting('company_target_month', '0') > 0 ? h(number_format((float)getSetting('company_target_month', '0'), 0, '.', '')) : '' ?>" title="Company sales target per month (<?= h(CURRENCY) ?>)">
+            <button class="btn btn-sm btn-outline-secondary" title="Save the monthly target"><i class="fa-solid fa-bullseye"></i></button></form><?php endif; ?>
+          <a class="btn btn-sm btn-outline-secondary" href="<?= h(a_url(['export' => 'purchases_monthly'])) ?>"><i class="fa-solid fa-file-csv me-1"></i>Monthly report</a>
+          <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()"><i class="fa-solid fa-print me-1"></i>Print</button></div></div>
+      <div class="row g-2 mb-3" id="ccKpi"></div>
+      <div class="row g-3 mb-3">
+        <div class="col-xl-8"><div class="panel">
+          <div class="hd"><span class="t"><i class="fa-solid fa-chart-column me-2" style="color:var(--s1)"></i>Revenue trend</span><span class="st" id="ccTrendSum"></span>
+            <div class="ms-auto d-flex align-items-center gap-3 flex-wrap"><div class="lg"><span><i style="background:var(--s1)"></i>Mobile money</span><span><i style="background:var(--s3)"></i>Vouchers (cash in shop)</span><span><i class="l"></i><span id="ccAvgLbl">7-day average</span></span></div>
+              <div class="seg" id="ccRange"><button data-r="30d" class="on">30 days</button><button data-r="90d">90 days</button><button data-r="12m">12 months</button></div></div></div>
+          <div class="bd"><div class="chart-wrap"><canvas id="ccTrend" aria-label="Revenue per period: mobile money and vouchers" role="img"></canvas></div>
+            <div class="small mut mt-1">Table view: <a href="#purchases">every month in numbers</a></div></div></div></div>
+        <div class="col-xl-4"><div class="panel">
+          <div class="hd"><span class="t"><i class="fa-solid fa-bullseye me-2" style="color:var(--s1)"></i>Month forecast</span><span class="st" id="ccFcMonth"></span></div>
+          <div class="bd" id="ccFc"></div></div></div>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-xl-7"><div class="panel">
+          <div class="hd"><span class="t"><i class="fa-solid fa-clock me-2" style="color:var(--s1)"></i>When customers buy</span><span class="st">purchases per weekday and hour · last 28 days</span>
+            <span class="ms-auto st d-flex align-items-center gap-2">fewer <span style="display:inline-flex;gap:2px"><i style="width:12px;height:12px;border-radius:3px;background:color-mix(in srgb,var(--s1) 18%,var(--card-2))"></i><i style="width:12px;height:12px;border-radius:3px;background:color-mix(in srgb,var(--s1) 50%,var(--card-2))"></i><i style="width:12px;height:12px;border-radius:3px;background:var(--s1)"></i></span> more</span></div>
+          <div class="bd"><div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><div class="heat" id="ccHeat" style="min-width:560px"></div></div><div class="small mut mt-2" id="ccHeatTip">Busiest hours help you plan offers, staff and maintenance windows.</div></div></div></div>
+        <div class="col-xl-5"><div class="panel">
+          <div class="hd"><span class="t"><i class="fa-solid fa-sim-card me-2" style="color:var(--s1)"></i>Mobile networks</span><span class="st">paid portal payments · last 30 days</span></div>
+          <div class="bd" id="ccNet"></div></div></div>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-xl-6"><div class="panel">
+          <div class="hd"><span class="t"><i class="fa-solid fa-trophy me-2" style="color:#e0a106"></i>Top sellers this month</span><span class="st">vs the same days last month</span><a class="ms-auto small" href="<?= h(a_url(['p' => 'sellers'])) ?>">All sellers →</a></div>
+          <div class="bd" id="ccTop"></div></div></div>
+        <div class="col-xl-6"><div class="panel">
+          <div class="hd"><span class="t"><i class="fa-solid fa-tower-broadcast me-2" style="color:var(--s1)"></i>Top access points</span><span class="st">sales · last 30 days</span><a class="ms-auto small" href="<?= h(a_url(['p' => 'routers'])) ?>">All access points →</a></div>
+          <div class="bd" id="ccAps"></div></div></div>
+      </div>
+      <div class="d-flex align-items-center mb-2"><span class="fw-bold" style="color:var(--emph)"><i class="fa-solid fa-heart-pulse me-2" style="color:var(--ok)"></i>System health</span></div>
+      <div class="row g-2" id="ccHealth"></div>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <script>window.Chart||document.write('<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"><\/script>')</script>
+    <script>(function(){ // v1.30 — command center (Chart.js), refreshed every 30 s and when the range changes
+      var D=<?= json_encode($CC, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>, URL=<?= json_encode(a_url(['p' => 'dashboard', 'json' => 'charts'])) ?>, CUR=<?= json_encode(CURRENCY) ?>, range='30d', chart=null;
+      var $=function(id){return document.getElementById(id)};
+      function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+      function css(n){return getComputedStyle($('cc')).getPropertyValue(n).trim()}
+      function money(v){return CUR+' '+Math.round(v).toLocaleString('en-US')}
+      function short(v){v=+v||0;return v>=1e6?(v/1e6).toFixed(v>=1e7?0:1)+'M':v>=1e3?(v/1e3).toFixed(v>=1e4?0:1)+'k':String(Math.round(v))}
+      function chg(c){if(c===null||c===undefined)return '';var cl=c>0?'up':(c<0?'down':'flat'),ic=c>0?'▲':(c<0?'▼':'■');return '<span class="chg '+cl+'">'+ic+' '+(c>0?'+':'')+c+'%</span>'}
+      function spark(a){if(!a||a.length<2)return '';var w=200,h=34,mx=Math.max.apply(null,a)||1,st=w/(a.length-1),p=a.map(function(v,i){return [i*st,h-3-(v/mx)*(h-8)]});
+        var l=p.map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1)}).join(' ');
+        return '<svg class="spark" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,'+h+' '+l+' '+w+','+h+'" fill="var(--s1)" opacity=".14"/><polyline points="'+l+'" fill="none" stroke="var(--s1)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>'}
+      function kpis(){$('ccKpi').innerHTML=D.kpi.map(function(k){return '<div class="col-6 col-lg-4 col-xxl-2"><div class="tile"><div class="k"><i class="fa-solid fa-'+esc(k.ic)+'"></i>'+esc(k.k)+'</div><div class="v">'+esc(k.v)+'</div><div class="s">'+chg(k.chg)+'<span>'+esc(k.vs)+'</span></div>'+spark(k.spark)+'</div></div>'}).join('')}
+      function fc(){var f=D.forecast,tg=f.target>0,pv=tg?f.tpct:f.pct,p=Math.min(100,pv||0);$('ccFcMonth').textContent=f.month;
+        $('ccFc').innerHTML='<div class="d-flex align-items-center gap-3 mb-3"><div class="ring" style="--p:'+p+'"><div><div><b>'+(pv===null?'—':pv+'%')+'</b><small>'+(tg?'of target':'of last month')+'</small></div></div></div>'
+          +'<div><div class="small mut">Expected by month end</div><div style="font-size:1.5rem;font-weight:800;color:var(--emph);letter-spacing:-.03em">'+money(f.proj)+'</div><div class="small mut">so far '+money(f.mtd)+' · last month '+money(f.last)+'</div></div></div>'
+          +(tg?'<div class="small mb-2" style="color:var(--txt-2)"><i class="fa-solid fa-bullseye me-1" style="color:var(--s1)"></i>Target '+money(f.target)+' · on course for <b style="color:var(--emph)">'+f.tproj+'%</b> of it</div>':'')
+          +'<div class="row g-2 mb-2"><div class="col-6"><div class="kpi"><div class="k">Daily average</div><div class="v">'+money(f.avg_day)+'</div></div></div><div class="col-6"><div class="kpi"><div class="k">Best day</div><div class="v">'+(f.best?money(f.best.a):'—')+'</div><div class="s">'+(f.best?esc(f.best.d):'')+'</div></div></div></div>'
+          +'<div class="small" style="color:var(--txt-2)">'+(f.daily_need>0?'<i class="fa-solid fa-flag-checkered me-1" style="color:var(--s1)"></i>To beat last month: about <b style="color:var(--emph)">'+money(f.daily_need)+'</b> a day for the '+(f.days_left+1)+' day(s) left.':'<i class="fa-solid fa-circle-check me-1" style="color:var(--ok)"></i><b style="color:var(--emph)">Already above last month</b> — '+f.days_left+' day(s) to go.')+'</div>'}
+      function heat(){var h=D.heat,mx=D.heat_max||1,d=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],o='<div></div>',best=[0,0,0];
+        for(var x=0;x<24;x++)o+='<div class="text-center">'+(x%3===0?x:'')+'</div>';
+        for(var r=0;r<7;r++){o+='<div class="r">'+d[r]+'</div>';for(var c=0;c<24;c++){var n=h[r][c],pc=n?Math.round(18+82*n/mx):0;if(n>best[0])best=[n,r,c];
+          o+='<div class="c" style="'+(n?'background:color-mix(in srgb,var(--s1) '+pc+'%,var(--card-2))':'')+'" title="'+d[r]+' '+String(c).padStart(2,'0')+':00 – '+String(c+1).padStart(2,'0')+':00: '+n+' purchase(s)"></div>'}}
+        $('ccHeat').innerHTML=o;if(best[0])$('ccHeatTip').innerHTML='<i class="fa-solid fa-fire me-1" style="color:#f47230"></i>Busiest: <b style="color:var(--emph)">'+d[best[1]]+' '+String(best[2]).padStart(2,'0')+':00–'+String(best[2]+1).padStart(2,'0')+':00</b> ('+best[0]+' purchases). Quiet hours are the best time for happy-hour offers and maintenance.'}
+      function net(){var n=D.net,t=n.reduce(function(s,x){return s+x.a},0)||1;if(!n.length){$('ccNet').innerHTML='<div class="empty">No paid portal payments in the last 30 days.</div>';return}
+        $('ccNet').innerHTML=n.map(function(x){var p=Math.round(x.a/t*100);return '<div class="mb-3"><div class="d-flex justify-content-between small mb-1"><span style="color:var(--emph);font-weight:650">'+esc(x.name)+'</span><span class="mut">'+money(x.a)+' · '+x.n+' payment(s) · <b style="color:var(--emph)">'+p+'%</b></span></div><div class="bar"><span style="width:'+p+'%"></span></div></div>'}).join('')}
+      function lb(list,id,sub){var mx=list.length?list[0].s:1;if(!list.length){$(id).innerHTML='<div class="empty">No sales yet in this period.</div>';return}
+        $(id).innerHTML=list.map(function(x,i){return '<div class="lb"><span class="rank '+(i<3?'g'+(i+1):'')+'">'+(i+1)+'</span><div class="flex-grow-1 min-w-0"><div class="d-flex justify-content-between gap-2"><span class="text-truncate" style="color:var(--emph);font-weight:650">'+esc(x.name)+'</span><b style="color:var(--emph);white-space:nowrap">'+money(x.s)+'</b></div>'
+          +'<div class="d-flex justify-content-between gap-2 small mut"><span class="text-truncate">'+sub(x)+'</span>'+(x.chg!==undefined?chg(x.chg):'')+'</div><div class="bar mt-1"><span style="width:'+Math.max(3,Math.round(x.s/mx*100))+'%"></span></div></div></div>'}).join('')}
+      function health(){$('ccHealth').innerHTML=D.health.map(function(x){var lbl={good:'OK',warn:'Check',bad:'Action',mute:'—'}[x.st]||'',tag=x.href?'a href="'+esc(x.href)+'"':'div';
+        return '<div class="col-6 col-lg-4 col-xxl-2"><'+tag+' class="hl '+esc(x.st)+'"><span class="ic"><i class="fa-solid fa-'+esc(x.ic)+'"></i></span><div class="min-w-0"><div class="k">'+esc(x.k)+'</div><div class="v">'+esc(x.v)+'</div><div class="s text-truncate">'+esc(x.s)+'</div></div></'+(x.href?'a':'div')+'></div>'}).join('')}
+      function trend(){if(typeof Chart==='undefined')return;var t=D.trend,s1=css('--s1'),s3=css('--s3'),ink=css('--ink2'),grid=getComputedStyle(document.documentElement).getPropertyValue('--line').trim()||'rgba(148,163,184,.15)',surf=getComputedStyle(document.documentElement).getPropertyValue('--card').trim()||'#0e1526';
+        $('ccTrendSum').textContent=money(t.sum)+' · '+t.count.toLocaleString('en-US')+' purchase(s)';$('ccAvgLbl').textContent=D.range==='12m'?'3-month average':'7-day average';
+        var ds=[{type:'bar',label:'Mobile money',data:t.mm,backgroundColor:s1,stack:'s',borderRadius:{topLeft:0,topRight:0,bottomLeft:4,bottomRight:4},borderSkipped:false,maxBarThickness:28,order:2},
+                {type:'bar',label:'Vouchers',data:t.vc,backgroundColor:s3,stack:'s',borderColor:surf,borderWidth:{top:0,bottom:2,left:0,right:0},borderRadius:{topLeft:4,topRight:4,bottomLeft:0,bottomRight:0},borderSkipped:false,maxBarThickness:28,order:2},
+                {type:'line',label:D.range==='12m'?'3-month average':'7-day average',data:t.avg,borderColor:ink,borderWidth:2,borderDash:[5,4],pointRadius:0,pointHoverRadius:4,tension:.35,order:1}];
+        var opt={responsive:true,maintainAspectRatio:false,animation:{duration:500},interaction:{mode:'index',intersect:false},
+          plugins:{legend:{display:false},tooltip:{backgroundColor:surf,titleColor:css('--ink2'),bodyColor:getComputedStyle(document.documentElement).getPropertyValue('--txt').trim(),borderColor:grid,borderWidth:1,padding:10,boxPadding:4,
+            callbacks:{label:function(c){return ' '+c.dataset.label+': '+money(c.parsed.y)},footer:function(it){var s=0;it.forEach(function(c){if(c.dataset.type==='bar')s+=c.parsed.y});return 'Total: '+money(s)+' · '+t.n[it[0].dataIndex]+' purchase(s)'}}}},
+          scales:{x:{stacked:true,grid:{display:false},ticks:{color:ink,maxRotation:0,autoSkipPadding:14,font:{size:11}},border:{display:false}},
+                  y:{stacked:true,beginAtZero:true,grid:{color:grid,drawTicks:false},border:{display:false},ticks:{color:ink,padding:8,font:{size:11},callback:function(v){return short(v)}}}}};
+        if(chart){chart.data.labels=t.labels;chart.data.datasets=ds;chart.options=opt;chart.update();return}
+        chart=new Chart($('ccTrend'),{data:{labels:t.labels,datasets:ds},options:opt})}
+      function all(){kpis();fc();heat();net();lb(D.top,'ccTop',function(x){return x.n+' purchase(s)'+(x.user?' · @'+esc(x.user):'')});
+        lb(D.aps,'ccAps',function(x){return esc(x.where||'—')+(x.seller?' · '+esc(x.seller):'')+' · '+x.n+' sale(s)'});health();trend();$('ccAt').textContent=D.at}
+      function load(r){fetch(URL+'&range='+encodeURIComponent(r||range),{credentials:'same-origin',cache:'no-store'}).then(function(x){return x.json()}).then(function(j){if(j&&j.ok){D=j;all()}}).catch(function(){})}
+      document.querySelectorAll('#ccRange button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#ccRange button').forEach(function(x){x.classList.toggle('on',x===b)});range=b.dataset.r;load(range)})});
+      new MutationObserver(function(){if(chart){chart.destroy();chart=null}trend()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-bs-theme']});
+      all();if(typeof Chart==='undefined')window.addEventListener('load',trend);
+      setInterval(function(){if(!document.hidden)load(range)},30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)load(range)});
+    })();</script>
+    <?php // v1.29 — TOTAL PURCHASES (completed) of the whole system: today / this month / last month / overall + every month (updates live)
+    $PM = a_purchMonths(); $pmNow = date('Y-m'); $pmAll = a_str('pmall', 1) === '1'; $pmKeys = array_keys($PM); $pmCount = count($pmKeys);
+    if (!isset($PM[$pmNow])) { $PM = [$pmNow => ['n' => 0, 'mm' => 0.0, 'vc' => 0.0, 'tot' => 0.0, 'com' => 0.0]] + $PM; $pmKeys = array_keys($PM); }
+    $pmShow = $pmAll ? $pmKeys : array_slice($pmKeys, 0, 24);
+    $pmTot = ['n' => 0, 'mm' => 0.0, 'vc' => 0.0, 'tot' => 0.0, 'com' => 0.0]; foreach ($PM as $x) foreach ($pmTot as $k => $v) $pmTot[$k] += $x[$k];
+    $pmAvg = $pmCount ? $pmTot['tot'] / $pmCount : 0.0; ?>
+    <div class="card mb-3" id="purchases"><div class="card-header d-flex align-items-center flex-wrap gap-2"><span><i class="fa-solid fa-cart-shopping me-2" style="color:var(--pri)"></i>Total purchases (completed) — whole system</span>
+      <span class="ms-auto small fw-normal mut"><span class="live-dot"></span> Live · updated <span data-live-at><?= h($LV['at']) ?></span></span></div>
+      <div class="card-body pb-2"><div class="row g-2">
+        <?php foreach ([['Today', 'p_today'], ['This month', 'p_month'], ['Last month', 'p_last'], ['Overall (all time)', 'p_all']] as [$pl, $pk]): ?>
+        <div class="col-6 col-xl-3"><div class="kpi h-100"><div class="k"><?= h($pl) ?></div><div class="v text-body-emphasis" data-live="<?= $pk ?>"><?= $LV['v'][$pk] ?></div><div class="s small mut" data-live="<?= $pk ?>_s"><?= h($LV['v'][$pk . '_s']) ?></div></div></div>
+        <?php endforeach; ?>
+      </div></div>
+      <div class="table-responsive"><table class="table table-sm table-hover mb-0 align-middle"><thead><tr><th class="ps-3">Month</th><th class="text-end">Purchases</th><th class="text-end">Mobile money</th><th class="text-end">Vouchers (cash in shop)</th><th class="text-end">Total purchases</th><?php if ($aSeeEarn): ?><th class="text-end">Platform commission</th><th class="text-end pe-3">Sellers' share</th><?php endif; ?></tr></thead><tbody>
+        <tr class="table-active"><td class="ps-3"><b>OVERALL</b> <span class="mut small">(<?= max(1, $pmCount) ?> month(s) · average <?= money($pmAvg) ?> / month)</span></td>
+          <td class="text-end" data-live="pa_n"><b><?= number_format($pmTot['n']) ?></b></td><td class="text-end" data-live="pa_mm"><b><?= money($pmTot['mm']) ?></b></td><td class="text-end" data-live="pa_vc"><b><?= money($pmTot['vc']) ?></b></td><td class="text-end" data-live="pa_tot"><b><?= money($pmTot['tot']) ?></b></td>
+          <?php if ($aSeeEarn): ?><td class="text-end"><b><?= money($pmTot['com']) ?></b></td><td class="text-end pe-3"><b><?= money(max(0, $pmTot['tot'] - $pmTot['com'])) ?></b></td><?php endif; ?></tr>
+        <?php foreach ($pmShow as $i => $m): $x = $PM[$m]; $nx = $pmShow[$i + 1] ?? null; $cur = $m === $pmNow; ?>
+        <tr><td class="ps-3"><?= h(date('F Y', strtotime($m . '-01'))) ?><?= $cur ? ' <span class="badge text-bg-primary">so far</span>' : '' ?></td>
+          <td class="text-end"<?= $cur ? ' data-live="pm_n"' : '' ?>><?= number_format($x['n']) ?></td><td class="text-end"<?= $cur ? ' data-live="pm_mm"' : '' ?>><?= money($x['mm']) ?></td><td class="text-end"<?= $cur ? ' data-live="pm_vc"' : '' ?>><?= money($x['vc']) ?></td>
+          <td class="text-end"><span<?= $cur ? ' data-live="pm_tot"' : '' ?>><b><?= money($x['tot']) ?></b></span><?php if ($nx !== null && !$cur): ?><div class="small"><?= a_delta($x['tot'], $PM[$nx]['tot']) ?></div><?php endif; ?></td>
+          <?php if ($aSeeEarn): ?><td class="text-end"><?= money($x['com']) ?></td><td class="text-end pe-3"><?= money(max(0, $x['tot'] - $x['com'])) ?></td><?php endif; ?></tr>
+        <?php endforeach; ?></tbody></table></div>
+      <?php if ($pmCount > 24): ?><div class="card-footer small"><a href="<?= h(a_url(['p' => 'dashboard', 'pmall' => $pmAll ? 0 : 1])) ?>#purchases"><?= $pmAll ? 'Show only the latest 24 months' : 'Show all ' . $pmCount . ' months' ?></a></div><?php endif; ?>
+    </div>
     <div class="row g-3 mb-3">
       <?= $card('Sales today (net)', money($E['today']), 'Mobile ' . money($E['mobile_today']) . ' • Vouchers ' . money($E['vouchers_today']) . ' (cash in shop)', 'coins', a_url(['p' => 'transactions'])) ?>
       <?php $tmA = Earnings::periods((int)$me['id'])['this']; $tmPl = $aSeeEarn ? Earnings::platform() : ['month' => 0]; ?>
       <?= $card('This month (earnings)', money((float)$tmA['gross'] + (float)$tmPl['month']), 'Mobile ' . money((float)$tmA['mobile']) . ' • Vouchers ' . money((float)$tmA['vouchers']) . ' • Platform ' . money((float)$tmPl['month']) . ' (commission + withdrawal fees) • no fees deducted', 'chart-line', a_url(['p' => 'transactions'])) ?>
-      <?= $card('Portal payments today', number_format($st['paid_today']), $st['pending'] . ' waiting • ' . $st['failed_today'] . ' failed/expired today', 'mobile-retro', a_url(['p' => 'orders'])) ?>
-      <?= $card('Withdrawals to handle', number_format($st['wd_n']), money($st['wd_sum']) . ' • withdrawable (Sonic Pesa) ' . money($E['balance']), 'money-bill-transfer', a_url(['p' => 'withdrawals', 'status' => 'open'])) ?>
+      <?= $card('Portal payments today', $lv('paid_today'), $lv('paid_today_s'), 'mobile-retro', a_url(['p' => 'orders'])) ?>
+      <?= $card('Withdrawals to handle', $lv('wd_n'), $lv('wd_sum') . ' • withdrawable (Sonic Pesa) ' . money($E['balance']), 'money-bill-transfer', a_url(['p' => 'withdrawals', 'status' => 'open'])) ?>
       <?php $abR = a_rows("SELECT user_type, COALESCE(SUM(balance),0) b, SUM(balance>0) n FROM users GROUP BY user_type"); $abT = 0.0; $abN = 0; $abP = []; foreach ($abR as $r) { $abT += (float)$r['b']; $abN += (int)$r['n']; $abP[] = ucfirst((string)$r['user_type']) . 's ' . money((float)$r['b']); } ?>
       <?= $card('All users\' available balances', money($abT), implode(' • ', $abP) . ' • ' . number_format($abN) . ' user(s) with a balance', 'wallet', a_url(['p' => 'sellers', 'sort' => 'balance'])) ?>
       <?= $card('Sellers', number_format($st['sellers']), $st['sellers_act'] . ' active • ' . $st['new_week'] . ' new users this week', 'store', a_url(['p' => 'sellers'])) ?>
-      <?= $card('Clients (paying phones)', number_format($st['clients']), $st['clients_today'] . ' paid today', 'mobile-screen', a_url(['p' => 'clients'])) ?>
+      <?= $card('Clients (paying phones)', $lv('clients'), $lv('clients_s'), 'mobile-screen', a_url(['p' => 'clients'])) ?>
       <?= $card('Access points online', $st['online'] . ' / ' . $st['routers'], $st['stopped'] . ' hotspot(s) stopped', 'wifi', a_url(['p' => 'routers'])) ?>
-      <?= $card('Live sessions', number_format($navCnt['live']), number_format($st['vav']) . ' vouchers unused • ' . number_format($st['vact']) . ' in use', 'signal', a_url(['p' => 'sessions'])) ?>
+      <?= $card('Live sessions', $lv('live'), $lv('vouchers_s'), 'signal', a_url(['p' => 'sessions'])) ?>
     </div>
     <?php // v1.7 — whole platform: this month / last month / all time (index.php v7.7 Earnings::periods)
     if (method_exists('Earnings', 'periods')):
@@ -2061,29 +2425,9 @@ case 'dashboard':
       <?php if ($mCount > 24): ?><div class="card-footer small"><?php if ($mShowAll): ?><a href="<?= h(a_url(['p' => 'dashboard'])) ?>">Show only the latest 24 months</a><?php else: ?><a href="<?= h(a_url(['p' => 'dashboard', 'rvall' => 1])) ?>">Show all <?= $mCount ?> months</a> <span class="mut">(older months hidden — the OVERALL row still includes them)</span><?php endif; ?></div><?php endif; ?></div>
     <?php endif; ?>
     <div class="row g-3">
-      <div class="col-xl-8"><div class="card h-100"><div class="card-header d-flex align-items-center"><i class="fa-solid fa-chart-column me-2"></i>Sales — last 14 days
-        <span class="ms-auto small fw-normal d-flex gap-3"><span class="d-inline-flex align-items-center gap-2"><span class="dot c1"></span>Mobile money</span><span class="d-inline-flex align-items-center gap-2"><span class="dot c3"></span>Vouchers</span></span></div><div class="card-body">
-        <svg class="ch" viewBox="0 0 700 230" width="100%" role="img" aria-label="Sales per day"><?php
-          $bw = 700 / 14; $i = 0;
-          foreach ([0.25, 0.5, 0.75, 1] as $gl) echo '<line class="gl" x1="0" x2="700" y1="' . (200 - 180 * $gl) . '" y2="' . (200 - 180 * $gl) . '" stroke-dasharray="3 4"/>';
-          foreach ($days as $d => $v) {
-              $x = $i * $bw + 8; $w = $bw - 16; $hm = 180 * $v['mm'] / $mx; $hv = 180 * $v['vc'] / $mx;
-              echo '<g class="bar"><title>' . h(date('D d M', strtotime($d))) . ': mobile ' . h(money($v['mm'])) . ', vouchers ' . h(money($v['vc'])) . '</title>'
-                 . '<rect class="hit" x="' . ($i * $bw + 2) . '" y="0" width="' . ($bw - 4) . '" height="200" rx="6" fill="transparent"/>'
-                 . '<rect class="b1" x="' . $x . '" y="' . (200 - $hm) . '" width="' . $w . '" height="' . max(0, $hm) . '" rx="4"/>'
-                 . '<rect class="b3" x="' . $x . '" y="' . (200 - $hm - $hv) . '" width="' . $w . '" height="' . max(0, $hv) . '" rx="4"/></g>'
-                 . '<text class="tx" x="' . ($x + $w / 2) . '" y="218" text-anchor="middle">' . date('d', strtotime($d)) . '</text>';
-              $i++;
-          }
-          echo '<text class="tx" x="2" y="14">' . h(money($mx)) . '</text>';
-        ?></svg></div></div></div>
-      <div class="col-xl-4"><div class="card h-100"><div class="card-header"><i class="fa-solid fa-trophy me-2"></i>Top sellers this month</div><div class="card-body p-0"><table class="table table-sm"><tbody>
-        <?php $top = a_rows("SELECT t.seller_id, u.username, u.full_name, SUM(t.amount) s, COUNT(*) n FROM transactions t LEFT JOIN users u ON u.id=t.seller_id WHERE t.type='purchase' AND t.status='completed' AND t.completed_at >= DATE_FORMAT(NOW(),'%Y-%m-01') GROUP BY t.seller_id, u.username, u.full_name ORDER BY s DESC LIMIT 6");
-        foreach ($top as $k => $r): ?><tr><td class="ps-3"><span class="mut me-2"><?= $k + 1 ?></span><?= a_userLink($r['seller_id'], $r['username']) ?><div class="small mut"><?= h($r['full_name']) ?></div></td><td class="text-end pe-3"><b><?= money($r['s']) ?></b><div class="small mut"><?= (int)$r['n'] ?> sales</div></td></tr><?php endforeach;
-        if (!$top): ?><tr><td class="p-3 mut">No sales this month yet.</td></tr><?php endif; ?></tbody></table></div></div></div>
       <div class="col-12"><?= securityPanel(securityIssues()) ?></div>
       <div class="col-xl-7"><div class="card"><div class="card-header d-flex"><span><i class="fa-solid fa-mobile-retro me-2"></i>Latest portal payments</span><a class="ms-auto small" href="<?= h(a_url(['p' => 'orders'])) ?>">All →</a></div><div class="table-responsive"><table class="table table-sm table-hover"><thead><tr><th class="ps-3">Payment</th><th>Seller</th><th>Phone</th><th>Amount</th><th>Status</th></tr></thead><tbody>
-        <?php foreach (a_rows("SELECT o.*, u.username FROM hs_orders o LEFT JOIN users u ON u.id=o.seller_id ORDER BY o.id DESC LIMIT 10") as $o): ?>
+        </tbody><tbody data-live="pay_rows"><?= $LV['v']['pay_rows'] ?></tbody><tbody class="d-none"><?php foreach ([] as $o): ?>
         <tr><td class="ps-3"><a class="mono" href="<?= h(a_url(['p' => 'order', 'id' => $o['id']])) ?>"><?= h($o['order_ref']) ?></a><div class="small mut"><?= a_ago($o['created_at']) ?></div></td><td><?= a_userLink($o['seller_id'], $o['username']) ?></td>
           <td class="mono"><a href="<?= h(a_url(['p' => 'client', 'phone' => $o['phone']])) ?>"><?= h($o['phone']) ?></a></td><td><?= money($o['amount']) ?></td><td><?= a_badge($o['status']) ?></td></tr><?php endforeach; ?></tbody></table></div></div></div>
       <div class="col-xl-5"><div class="card"><div class="card-header d-flex"><span><i class="fa-solid fa-clock-rotate-left me-2"></i>Recent activity</span><a class="ms-auto small" href="<?= h(a_url(['p' => 'logs'])) ?>">All →</a></div><div class="table-responsive"><table class="table table-sm"><tbody>
@@ -2092,6 +2436,20 @@ case 'dashboard':
       <div class="col-12"><div class="card"><div class="card-header d-flex"><span><i class="fa-solid fa-user-plus me-2"></i>Newest accounts</span><a class="ms-auto small" href="<?= h(a_url(['p' => 'users'])) ?>">All →</a></div><div class="table-responsive"><table class="table table-sm table-hover"><thead><tr><th class="ps-3">User</th><th>Phone</th><th>Type</th><th>Status</th><th>Joined</th></tr></thead><tbody>
         <?php foreach (a_rows("SELECT * FROM users ORDER BY id DESC LIMIT 6") as $u): ?><tr><td class="ps-3"><?= a_userLink($u['id'], $u['username']) ?> <span class="mut small"><?= h($u['full_name']) ?></span></td><td class="mono"><?= h($u['phone']) ?></td><td><?= a_badge($u['user_type']) ?></td><td><?= a_badge($u['status']) ?></td><td class="small mut"><?= a_dt($u['created_at']) ?></td></tr><?php endforeach; ?></tbody></table></div></div></div>
     </div>
+    <style>.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:lvP 1.8s infinite;margin-right:4px;vertical-align:middle}
+      @keyframes lvP{70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}.lv-flash{animation:lvF 1.4s ease}@keyframes lvF{0%{background:rgba(34,197,94,.28)}100%{background:transparent}}
+      .lv-toast{position:fixed;right:16px;bottom:16px;z-index:2000;background:#16a34a;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-weight:600;opacity:0;transform:translateY(10px);transition:.3s}.lv-toast.show{opacity:1;transform:none}</style>
+    <script>(function(){ // v1.29 — LIVE DASHBOARD: new figures every 10 s without reloading the page (paused while the tab is hidden)
+      var last=<?= (int)$LV['last']['id'] ?>,busy=false,url=<?= json_encode(a_url(['p' => 'dashboard', 'json' => 'dash'])) ?>;
+      function toast(t){var d=document.createElement('div');d.className='lv-toast';d.textContent='💰 New purchase: '+t;document.body.appendChild(d);setTimeout(function(){d.classList.add('show')},30);setTimeout(function(){d.classList.remove('show');setTimeout(function(){d.remove()},400)},6000)}
+      function tick(){if(busy||document.hidden)return;busy=true;
+        fetch(url,{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json()}).then(function(j){busy=false;if(!j||!j.ok)return;
+          Object.keys(j.v||{}).forEach(function(k){document.querySelectorAll('[data-live="'+k+'"]').forEach(function(el){if(el.innerHTML!==j.v[k]){el.innerHTML=j.v[k];if(k!=='pay_rows'){el.classList.remove('lv-flash');void el.offsetWidth;el.classList.add('lv-flash')}}})});
+          document.querySelectorAll('[data-live-at]').forEach(function(el){el.textContent=j.at});
+          if(j.last&&j.last.id>last){if(last>0&&j.last.text)toast(j.last.text);last=j.last.id}
+        }).catch(function(){busy=false})}
+      setInterval(tick,10000);document.addEventListener('visibilitychange',function(){if(!document.hidden)tick()});
+    })();</script>
     <?php break;
 
 // ------------------------------------------------------------ PLATFORM EARNINGS (v1.1)

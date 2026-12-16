@@ -683,3 +683,50 @@ curl -X POST "https://wifi.skytanzania.co.tz/api.php?r=vouchers/generate" \
 - WiFi Name Approvals page: notes that approval is no longer needed (old requests kept).
 - WiFi Guard settings (admin): new switch "Never disconnect a phone whose voucher / payment is still running" (`cfg.protect_paid`,
   saved with `guard_protect_paid_f=1` + `guard_protect_paid`; an older app that does not send the marker leaves the setting on).
+
+## 11f. v9.46 — portal "Status: Error" on the whole controller
+
+- `PortalPortFixer`: reads EVERY site of each controller with Open API keys (administrator's copy first), lists every RADIUS
+  portal with Disconnect-Requests and gives each one a receiver port no other portal uses (PATCH of `externalRadius.receiverPort`
+  only, the rest of the portal kept). Covers portals the system does not manage: sellers set up by hand, deleted access points,
+  portals made in Omada directly. Runs every 6 hours (housekeeping) and with "Fix portal Status Error now" (Admin → RADIUS,
+  act `admin_portal_ports`). The ports seen on the controller are remembered (`omada_ports_<md5 url>`) so new portals never get a
+  port already in use; the health check also flags a port shared with such a portal.
+
+## 11g. admin.php 1.29 — total purchases + live dashboard
+
+- Dashboard card "Total purchases (completed) — whole system": today / this month (vs last month) / last month / overall, each with
+  the number of purchases and the split mobile money / vouchers; table OVERALL + every month (latest 24, "show all"), with platform
+  commission and sellers' share for staff who may see platform earnings. Source: `transactions` type='purchase' status='completed'.
+- Live dashboard: `admin.php?p=dashboard&json=dash` (signed-in staff) returns every changing figure, keyed by the page element
+  (`data-live="…"`): purchases, payments today, withdrawals, clients, live sessions, vouchers, platform earnings (if allowed), the
+  latest payments table and the last purchase. The page polls it every 10 s (paused while the tab is hidden), flashes changed
+  values and shows "💰 New purchase" for each new completed sale. Cached sums are rebuilt only when a new sale / payment arrives.
+
+## 11h. admin.php 1.30 — Command center (charts, trends, company insights)
+
+Top of the admin dashboard, all live (`admin.php?p=dashboard&json=charts&range=30d|90d|12m`, every 30 s; Chart.js 4.4.1 from cdnjs,
+jsDelivr as fallback):
+- KPI tiles with 14-day sparklines and ▲/▼ trends: revenue today (vs yesterday same time), revenue this month (vs same days last
+  month), purchases today, paying customers today (+ this month, new this month), average purchase, live sessions.
+- Revenue trend: stacked mobile money + vouchers with a 7-day (3-month) moving average; 30 days / 90 days / 12 months; tooltips.
+- Month forecast: projection to month end, % of last month — or of the company monthly target (super admin sets it in the header,
+  setting `company_target_month`), daily average, best day, what is needed per day to beat last month.
+- "When customers buy": weekday × hour heatmap of purchases (last 28 days) with the busiest hour.
+- Mobile networks: Vodacom M-Pesa / Mixx by Yas / Airtel Money / HaloPesa / TTCL T-Pesa share of paid portal payments (30 days),
+  from the phone prefix.
+- Top sellers this month (vs same days last month) and top access points (30 days) with progress bars.
+- System health: access points online %, RADIUS server, payment success today, withdrawals waiting, unpaid commission, outages.
+- Header: "Monthly report" CSV (`?export=purchases_monthly`) and Print (print-friendly layout).
+
+## 11i. v9.47 — Halotel / weak 4G internet
+
+- `IspInfo`: the site's public IP is recorded when a phone opens the captive portal (`pubip_<device id>`, last IPs of 24 h);
+  the provider is looked up once per IP (ip-api.com, cached 30 days in `isp_<ip>`) and classified (Halotel, Vodacom, Airtel,
+  Yas, TTCL, Zuku, Raha, SimbaNET, Starlink). Shown on the access point page and as health row "Internet provider of this site"
+  (warn for Halotel or a public IP that changes often) with a link to `?page=isp_guide&id=<device>`.
+- Provider guide page: Halotel router settings (DNS 8.8.8.8 / 1.1.1.1, MTU 1400, IPv4 only / IPv6 off, APN `internet`, signal
+  and bundle, daily reboot), Omada and MikroTik steps, and (admin) VPS commands (TCP MTU probing + MSS clamp).
+- Captive portal requests now have a time limit and are retried twice on a weak network (toast "Mtandao unasuasua — tunajaribu
+  tena…"); payment requests (buy / renew / pay) are never repeated.
+- MikroTik setup script: TCP MSS clamp (`SKY MSS`, change-mss clamp-to-pmtu).

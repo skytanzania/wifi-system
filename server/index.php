@@ -652,7 +652,7 @@ cfg('SITE_NAME', 'SKY_SITE_NAME', 'SKY WIFI TANZANIA');   // v7.0: system name
 // Leave SITE_URL empty to auto-detect it (recommended). Set it only to force a URL, e.g. 'https://wifi.example.co.tz'.
 cfg('SITE_URL', 'SKY_SITE_URL', '');
 cfg('CURRENCY', 'SKY_CURRENCY', 'TZS');
-cfg('APP_VERSION', 'SKY_APP_VERSION', '9.47');   // v9.47 internet provider per access point + Halotel guide, portal retries on weak internet, MikroTik MSS clamp · v9.46   // v9.46 portal "Status: Error": every RADIUS portal of the controller (all sites, also hand-made / orphan portals) gets its own receiver port · v9.45   // v9.45 sellers add WiFi names themselves (no approval), RADIUS Server only · v9.44   // v9.44 Omada portal "Status: Error" fixed: every portal gets its own Disconnect receiver port · v9.43   // v9.43 KEEP PAID CLIENTS ONLINE: Omada portal timeout ≥ longest package (was 8 h), automatic re-login, WiFi Guard never cuts paying phones, AP restart no longer ends the site's sessions ·   // v9.42 OMADA LOGIN FROM THE WEBSITE: the phone never opens omada…/portal/radius/browserauth (fixes "could not be loaded"); pre-auth always set; health shows the login path ·   // v9.41 SMART SELLING: offers & happy hours on the portal, expiry SMS + 1-tap renew, 7-day sales forecast, daily summary · v9.40 voucher commission month-end cycle: popup + reminders 3 days before the last day, unpaid locked at the end of the last day · v9.39 Omada portal update: complete portalCustomize (newer Omada refused "[welcomeEnable] should not be null" …) · v9.38 Quick start "Hotspot is live" done for hotspots that served customers (restored / quiet access points); health uses their earlier logins · v9.37 Omada health: one-portal-per-site understood (no false failures / repair loops), deleted-AP profile detected and repaired, RADIUS log per AP, website public IP for pre-auth · v9.36 sellers cannot delete access points; administrator delete keeps a copy; Restore access points (saved copies + APs still live in Omada) · v9.35 SPEED: indexes for big tables, Earnings once per page, date filters that use indexes, batched cleanup, Server-Timing, speed check · v9.34 one voucher database for the seller's whole site: any voucher of the seller works on all his/her Omada, Ruijie, MikroTik and Cudy hotspots (Omada-made vouchers too) · MikroTik vouchers log in with PAP · v9.33 MikroTik works as the access point it serves: same packages, vouchers, payments, sessions and earnings (a voucher of the AP was refused as "different hotspot") · v9.32 MikroTik setup: internet port taken out of any factory bridge, other DHCP clients switched off (two default routes broke half the connections) · v9.31 MikroTik walled garden also gets the website address the router resolves itself · v9.30 NAS ID shown as "from MikroTik" (not Omada) · MikroTik sync installed before the REST API part (which can no longer stop the setup) · RADIUS box updates itself (box v6.5.0) · v9.29 MikroTik setup script fixed (no comment after a command, plain ASCII) · v9.28 downloads that work everywhere: MikroTik one-line install + .rsc file from the website, RADIUS box one-command update, index.php as .zip · v9.27 TVs on Omada get internet without any controller setting (the website logs the TV in) · v9.26 MikroTik is a helper router, not an access point (not counted; chosen per access point) · v9.25 admin free vouchers (up to 3 months, one seller, hidden from that seller, not in earnings) · v9.24 TV connection (RADIUS MAC login, portal + TV devices page) + Happy New Year pop-up · v9.23 paid-but-not-connected fixes (MAC change, recovery by phone number, fair payment polling) + speed · v9.22 push notifications through Firebase (Settings → RADIUS → Push notifications) · v9.21 "Router" is called "Access point" everywhere on screen · withdrawal fee: Sonic Pesa 6 % only, platform fee set by the administrator (default 0) · v9.20 Omada portal made automatically (RADIUS Server, the seller's RADIUS profile, PAP, External Web Portal, all the seller's WiFi names, 8 h timeout, NAS ID TP-Link) + label scan (barcode / QR / OCR / AI) when adding a device ·   // v9.19 a caught phone that pays / types a valid voucher is connected again automatically ·   // v9.18 WiFi Guard only for phones using the internet (clone / unpaid) → back to the portal to pay ·   // v9.17 real-time WiFi Guard · v9.16 one MikroTik per access point + MikroTik REST API ·   // v9.16 one MikroTik per access point + MikroTik REST API · v9.15 staff roles ·   // v9.15 staff roles: super admin · admin · moderator · agent ·   // v9.14 MikroTik gateway for any access point ·   // v9.13.6 Ruijie: Reyee AP (ReyeeOS 2.385+ WiFiDog) again   // v9.13.1 free minutes once a day on ONE WiFi name · v9.13 DAKIKA 2 ZA BURE · v9.12 WiFi Guard · v9.11 — shown by api.php?r=info (app_version)
+cfg('APP_VERSION', 'SKY_APP_VERSION', '9.48');   // v9.48 MikroTik: paid phones stay online (keep-alive 30 min, 1-day DHCP, automatic login again after a drop / router restart) · v9.47   // v9.47 internet provider per access point + Halotel guide, portal retries on weak internet, MikroTik MSS clamp · v9.46   // v9.46 portal "Status: Error": every RADIUS portal of the controller (all sites, also hand-made / orphan portals) gets its own receiver port · v9.45   // v9.45 sellers add WiFi names themselves (no approval), RADIUS Server only · v9.44   // v9.44 Omada portal "Status: Error" fixed: every portal gets its own Disconnect receiver port · v9.43   // v9.43 KEEP PAID CLIENTS ONLINE: Omada portal timeout ≥ longest package (was 8 h), automatic re-login, WiFi Guard never cuts paying phones, AP restart no longer ends the site's sessions ·   // v9.42 OMADA LOGIN FROM THE WEBSITE: the phone never opens omada…/portal/radius/browserauth (fixes "could not be loaded"); pre-auth always set; health shows the login path ·   // v9.41 SMART SELLING: offers & happy hours on the portal, expiry SMS + 1-tap renew, 7-day sales forecast, daily summary · v9.40 voucher commission month-end cycle: popup + reminders 3 days before the last day, unpaid locked at the end of the last day · v9.39 Omada portal update: complete portalCustomize (newer Omada refused "[welcomeEnable] should not be null" …) · v9.38 Quick start "Hotspot is live" done for hotspots that served customers (restored / quiet access points); health uses their earlier logins · v9.37 Omada health: one-portal-per-site understood (no false failures / repair loops), deleted-AP profile detected and repaired, RADIUS log per AP, website public IP for pre-auth · v9.36 sellers cannot delete access points; administrator delete keeps a copy; Restore access points (saved copies + APs still live in Omada) · v9.35 SPEED: indexes for big tables, Earnings once per page, date filters that use indexes, batched cleanup, Server-Timing, speed check · v9.34 one voucher database for the seller's whole site: any voucher of the seller works on all his/her Omada, Ruijie, MikroTik and Cudy hotspots (Omada-made vouchers too) · MikroTik vouchers log in with PAP · v9.33 MikroTik works as the access point it serves: same packages, vouchers, payments, sessions and earnings (a voucher of the AP was refused as "different hotspot") · v9.32 MikroTik setup: internet port taken out of any factory bridge, other DHCP clients switched off (two default routes broke half the connections) · v9.31 MikroTik walled garden also gets the website address the router resolves itself · v9.30 NAS ID shown as "from MikroTik" (not Omada) · MikroTik sync installed before the REST API part (which can no longer stop the setup) · RADIUS box updates itself (box v6.5.0) · v9.29 MikroTik setup script fixed (no comment after a command, plain ASCII) · v9.28 downloads that work everywhere: MikroTik one-line install + .rsc file from the website, RADIUS box one-command update, index.php as .zip · v9.27 TVs on Omada get internet without any controller setting (the website logs the TV in) · v9.26 MikroTik is a helper router, not an access point (not counted; chosen per access point) · v9.25 admin free vouchers (up to 3 months, one seller, hidden from that seller, not in earnings) · v9.24 TV connection (RADIUS MAC login, portal + TV devices page) + Happy New Year pop-up · v9.23 paid-but-not-connected fixes (MAC change, recovery by phone number, fair payment polling) + speed · v9.22 push notifications through Firebase (Settings → RADIUS → Push notifications) · v9.21 "Router" is called "Access point" everywhere on screen · withdrawal fee: Sonic Pesa 6 % only, platform fee set by the administrator (default 0) · v9.20 Omada portal made automatically (RADIUS Server, the seller's RADIUS profile, PAP, External Web Portal, all the seller's WiFi names, 8 h timeout, NAS ID TP-Link) + label scan (barcode / QR / OCR / AI) when adding a device ·   // v9.19 a caught phone that pays / types a valid voucher is connected again automatically ·   // v9.18 WiFi Guard only for phones using the internet (clone / unpaid) → back to the portal to pay ·   // v9.17 real-time WiFi Guard · v9.16 one MikroTik per access point + MikroTik REST API ·   // v9.16 one MikroTik per access point + MikroTik REST API · v9.15 staff roles ·   // v9.15 staff roles: super admin · admin · moderator · agent ·   // v9.14 MikroTik gateway for any access point ·   // v9.13.6 Ruijie: Reyee AP (ReyeeOS 2.385+ WiFiDog) again   // v9.13.1 free minutes once a day on ONE WiFi name · v9.13 DAKIKA 2 ZA BURE · v9.12 WiFi Guard · v9.11 — shown by api.php?r=info (app_version)
 // v7.0 — captive portal footer (opens WhatsApp of SKY TANZANIA TECHNOLOGY)
 define('BRAND_POWERED', 'SKY WIFI HOTSPOT IS POWERED BY SKY TANZANIA TECHNOLOGY');
 cfg('REMEMBER_DAYS', 'SKY_REMEMBER_DAYS', 30);            // v7.0: "Keep me logged in" lifetime in days
@@ -3582,6 +3582,11 @@ function portalUrl(): string { return (string)preg_replace('/\?.*$/', '', machin
  * v9.37 — the website's PUBLIC IPv4 for Omada Pre-Authentication Access. A cPanel server often resolves its own domain to a local
  * address (127.x / 10.x / 192.168.x) — phones can't use that. Then the address the RADIUS box (on the internet) resolved is used.
  */
+/** v9.48 — MikroTik hotspot keep-alive: how long a silent phone (screen off, WiFi asleep) stays logged in. */
+function mtKeepalive(): string {
+    $v = strtolower(trim((string)getSetting('mt_keepalive', '30m')));
+    return preg_match('/^(none|\d{1,3}[smhd])$/', $v) ? $v : '30m';
+}
 function websitePublicIp(string $host = ''): string {
     $host = $host !== '' ? $host : (string)parse_url(appUrl(), PHP_URL_HOST);
     $pub = fn($ip) => (bool)filter_var((string)$ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
@@ -6213,7 +6218,7 @@ final class MikroTik
         $L[] = ':do { /ip address remove [find comment="SKY LAN"] } on-error={}';
         $L[] = '/ip address add address=' . $Q($n['gw'] . '/' . $n['cidr']) . ' interface=' . $Q($hsIf) . ' comment="SKY LAN"';
         $L[] = '/ip pool add name=sky-pool ranges=' . $Q($n['pool']);
-        $L[] = '/ip dhcp-server add name=sky-dhcp interface=' . $Q($hsIf) . ' address-pool=sky-pool lease-time=1h disabled=no';
+        $L[] = '/ip dhcp-server add name=sky-dhcp interface=' . $Q($hsIf) . ' address-pool=sky-pool lease-time=1d disabled=no';   // v9.48 — a phone keeps its address (and its login) for a day
         $L[] = '/ip dhcp-server network add address=' . $Q($n['network']) . ' gateway=' . $Q($n['gw']) . ' dns-server=' . $Q($n['gw']) . ' comment="SKY"';
         // ---- 3. firewall: NAT to the internet, no DNS from the internet
         if ($o['wan'] !== 'keep') {
@@ -6237,7 +6242,7 @@ final class MikroTik
             $L[] = '# TVs: login by MAC address';
             $L[] = ':do { /ip hotspot profile set [find name="sky-profile"] mac-auth-mode=mac-as-username-and-password } on-error={}';
         }
-        $L[] = '/ip hotspot user profile set [find default=yes] shared-users=1 keepalive-timeout=2m status-autorefresh=1m';
+        $L[] = '/ip hotspot user profile set [find default=yes] shared-users=1 keepalive-timeout=' . mtKeepalive() . ' idle-timeout=none status-autorefresh=1m';   // v9.48 — was 2m: sleeping phones were logged out
         $L[] = '/ip hotspot add name=sky-hotspot interface=' . $Q($hsIf) . ' address-pool=sky-pool profile=sky-profile addresses-per-mac=2 idle-timeout=none disabled=no';
         $L[] = ':delay 3s';
         $L[] = ':do { /tool fetch url=' . $Q(self::loginPageUrl($d)) . ' dst-path=($hd . "/login.html") check-certificate=no } on-error={ :put "SKY WIFI: could not download login.html — upload it by hand (Files → hotspot)" }';
@@ -6394,6 +6399,7 @@ final class MikroTik
                 $jobs = json_decode((string)getSetting('mt_q_' . $did), true) ?: [];   // a v9.14 script: only "!L" — the other jobs wait for the new script
                 if (in_array('!L', $jobs, true)) { $out[] = '!L'; setSetting('mt_q_' . $did, (string)json_encode(array_values(array_diff($jobs, ['!L'])))); }
             }
+            if ($info['sv'] >= 5 && isset($_GET['h'])) { try { foreach (self::keepOnline($d, (string)$_GET['h']) as $l) $out[] = $l; } catch (Throwable $e) { error_log('MikroTik keep online: ' . $e->getMessage()); } }   // v9.48
             try {
                 foreach (rows("SELECT q.id, q.username FROM hs_dae_queue q JOIN hs_sessions s ON s.id=q.session_id
                                WHERE q.status IN ('pending','sent') AND s.device_id=? ORDER BY q.id LIMIT 60", 'i', $did) as $k) {
@@ -6407,11 +6413,40 @@ final class MikroTik
         }
         http_response_code(404); header('Content-Type: text/plain; charset=utf-8'); echo 'Unknown request'; exit;
     }
+    /**
+     * v9.48 KEEP PAID PHONES ONLINE (MikroTik): the router reports every phone that is on the WiFi but NOT logged in ("MAC_IP~…").
+     * A phone whose voucher of this seller is still running is logged in again by the router itself ("!I:MAC_IP_CODE" →
+     * /ip hotspot active login) — after a keep-alive timeout, a sleeping phone, a new IP, a speed change or a router restart / power cut.
+     * Never for a blocked phone, a phone the seller or WiFi Guard logged out in the last 30 min, or an expired / stopped voucher.
+     */
+    static function keepOnline(array $d, string $hosts): array {
+        if (getSetting('mt_keep_online', '1') !== '1' || !preg_match_all('/([0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5})_(\d{1,3}(?:\.\d{1,3}){3})/', $hosts, $mm, PREG_SET_ORDER)) return [];
+        $sid = (int)$d['user_id']; $did = (int)$d['id'];
+        $ap = ($ap = row("SELECT * FROM hs_devices WHERE gateway_id=? LIMIT 1", 'i', $did)) ? $ap : $d;   // the access point behind this MikroTik (WiFi name locks)
+        $out = []; $done = 0;
+        foreach (array_slice($mm, 0, 60) as $x) {
+            if ($done >= 15) break;
+            $mac = normMac($x[1]); $ip = $x[2];
+            if ($mac === '' || !filter_var($ip, FILTER_VALIDATE_IP)) continue;
+            if ((int)getSetting('mtkick_' . $mac, '0') > time() - 1800) continue;   // logged out on purpose (seller / WiFi Guard / voucher moved)
+            if (macBlocked($sid, $mac, true)) continue;
+            $tk = 'mtil_' . $did . '_' . str_replace(':', '', $mac);
+            if ((int)getSetting($tk, '0') > time() - 110) continue;   // one try per phone and ~2 minutes (never a loop)
+            $v = Vouchers::activeForMac($mac, $ap, portalSsidOf($mac, $sid));
+            if (!$v || (int)$v['remaining'] < 60) continue;
+            setSetting($tk, (string)time());
+            $out[] = '!I:' . $mac . '_' . $ip . '_' . strtoupper((string)preg_replace('/[^A-Za-z0-9]/', '', (string)$v['code']));
+            $done++;
+        }
+        if ($out) logActivity($sid, 'mt_keep_online', (string)$d['device_name'] . ': ' . count($out) . ' phone(s) logged in again');
+        return $out;
+    }
     /** Last sync of the router: [at, ip, a (phones online), v (RouterOS), sv (sync script version), dn (cloud name), fp (API certificate)] or []. */
     static function syncInfo(array $d): array { return json_decode((string)getSetting('mt_sync_' . (int)$d['id']), true) ?: []; }
 
     // ---------------------------------------------------------------- v9.16: the 1-minute sync script + the REST API part of the setup
-    const SYNC_V = 4;   // v9.34: 4 = vouchers log in with PAP only (no CHAP) · v9.24: 3 = TV login (MAC) on the hotspot profile — routers with an older script update themselves (!U)
+    const SYNC_V = 5;   // v9.48: 5 = keep paid phones online (the router reports phones that are not logged in; the website answers "!I:" for those with a running voucher)
+    const SYNC_V_OLD = 4;   // v9.34: 4 = vouchers log in with PAP only (no CHAP) · v9.24: 3 = TV login (MAC) on the hotspot profile — routers with an older script update themselves (!U)
     static function syncRscUrl(array $d): string { return self::base() . '?mtk=' . rawurlencode(self::key($d)) . '&do=syncrsc&t=' . self::token($d); }
     /** The body of the "sky-sync" script: reports health + API certificate + cloud name, then runs the jobs the website answers. */
     static function syncSource(array $d): string {
@@ -6420,11 +6455,14 @@ final class MikroTik
             . ':if ([:typeof $sp] = "num") do={ :set v [:pick $v 0 $sp] }; '
             . ':local dn ""; :do { :set dn [/ip cloud get dns-name] } on-error={}; '
             . ':local fp ""; :do { :set fp [/certificate get [find name="sky-api"] fingerprint] } on-error={}; '
-            . ':do { :local r ([/tool fetch url=($u . "&a=" . $n . "&v=" . $v . "&sv=' . self::SYNC_V . '&dn=" . $dn . "&fp=" . $fp) output=user check-certificate=no as-value]->"data"); '
+            . ':local h ""; :do { :foreach i in=[/ip hotspot host find where authorized=no bypassed=no] do={ :if ([:len $h] < 1300) do={ :set h ($h . [/ip hotspot host get $i mac-address] . "_" . [/ip hotspot host get $i address] . "~") } } } on-error={}; '
+            . ':do { :local r ([/tool fetch url=($u . "&a=" . $n . "&v=" . $v . "&sv=' . self::SYNC_V . '&dn=" . $dn . "&fp=" . $fp . "&h=" . $h) output=user check-certificate=no as-value]->"data"); '
             . ':foreach x in=[:toarray $r] do={ :local y [:tostr $x]; '
             . ':if ($y = "!L") do={ :local hd [/ip hotspot profile get [find name="sky-profile"] html-directory]; :do { /tool fetch url=' . $Q(self::loginPageUrl($d)) . ' dst-path=($hd . "/login.html") check-certificate=no } on-error={} }; '
             . ':if ($y = "!U") do={ :do { /tool fetch url=' . $Q(self::syncRscUrl($d)) . ' dst-path="sky-sync.rsc" check-certificate=no; :execute "/import file-name=sky-sync.rsc" } on-error={} }; '
             . ':if ($y = "!R") do={ :log warning "SKY WIFI: reboot asked by the website"; :execute "/system reboot" }; '
+            . ':if ([:pick $y 0 3] = "!I:") do={ :local z [:pick $y 3 [:len $y]]; :local p1 [:find $z "_"]; :local m [:pick $z 0 $p1]; :local z2 [:pick $z ($p1 + 1) [:len $z]]; '
+            . ':local p2 [:find $z2 "_"]; :local ip [:pick $z2 0 $p2]; :local c [:pick $z2 ($p2 + 1) [:len $z2]]; :do { /ip hotspot active login user=$c password=$c mac-address=$m ip=$ip } on-error={} }; '
             . ':if ([:pick $y 0 3] = "!K:") do={ :local m [:pick $y 3 [:len $y]]; :do { /ip hotspot active remove [find mac-address=$m] } on-error={}; '
             . ':do { /ip hotspot cookie remove [find mac-address=$m] } on-error={}; :do { /ip hotspot host remove [find mac-address=$m] } on-error={} }; '
             . ':if ([:len $y] > 0 && [:pick $y 0 1] != "!") do={ :do { /ip hotspot active remove [find user=$y] } on-error={}; :do { /ip hotspot cookie remove [find user=$y] } on-error={} } } } on-error={ :log warning "SKY WIFI: sync could not reach the website" }';
@@ -6441,6 +6479,10 @@ final class MikroTik
             // v9.24 — TVs: MAC login on the hotspot when the administrator switched TV connection on (phones still get the login page)
             ':do { /ip hotspot profile set [find name="sky-profile"] login-by=' . (Tv::on() ? 'mac,http-pap' : 'http-pap') . ' } on-error={}',   // v9.34 PAP only
             Tv::on() ? ':do { /ip hotspot profile set [find name="sky-profile"] mac-auth-mode=mac-as-username-and-password } on-error={}' : ':put "SKY WIFI: TV login off"',
+            // v9.48 — keep paid phones online: no logout after 2 minutes of sleep, a day-long DHCP address
+            ':do { /ip hotspot user profile set [find default=yes] keepalive-timeout=' . mtKeepalive() . ' idle-timeout=none } on-error={}',
+            ':do { /ip dhcp-server set [find name="sky-dhcp"] lease-time=1d } on-error={}',
+            ':do { /ip hotspot set [find name="sky-hotspot"] idle-timeout=none } on-error={}',
         ]);
     }
     /** Addresses allowed to use the API of every MikroTik (administrator setting; empty = any address, the password + pinned certificate protect it). */
@@ -6647,6 +6689,7 @@ final class MikroTik
         if ($deviceId > 0 && ($d = Device::get($deviceId))) {
             if (RouterModels::isMikrotik($d)) $targets[] = $d; elseif ($g = self::gatewayOf($d)) $targets[] = $g;
         } else $targets = self::ofSeller($sid);
+        setSetting('mtkick_' . $mac, (string)time());   // v9.48 — logged out on purpose: no automatic login again for 30 minutes
         foreach ($targets as $m) {
             self::queue((int)$m['id'], '!K:' . $mac);
             if (MikroTikApi::recentOk($m)) skyAfterResponse(function () use ($m, $mac): void { try { MikroTikApi::kickWhere($m, 'mac-address', $mac); } catch (Throwable $e) {} });

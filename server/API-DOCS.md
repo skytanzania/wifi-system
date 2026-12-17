@@ -730,3 +730,14 @@ jsDelivr as fallback):
 - Captive portal requests now have a time limit and are retried twice on a weak network (toast "Mtandao unasuasua — tunajaribu
   tena…"); payment requests (buy / renew / pay) are never repeated.
 - MikroTik setup script: TCP MSS clamp (`SKY MSS`, change-mss clamp-to-pmtu).
+
+## 11j. v9.48 — MikroTik: paid phones stay online
+
+- Hotspot user profile: keep-alive timeout **30 min** (was 2 min — phones with the screen off were logged out), idle timeout
+  none; DHCP lease **1 day** (was 1 h). Setting `mt_keepalive` (e.g. `30m`, `2h`, `none`).
+- Sync script v5 (routers update themselves through "!U" within ~30 min): every minute the router sends the phones that are on
+  the WiFi but not logged in (`&h=MAC_IP~…`, from `/ip hotspot host … authorized=no`). For each phone with a running voucher of
+  the seller (`Vouchers::activeForMac`), the website answers `!I:MAC_IP_CODE` and the router logs it in itself
+  (`/ip hotspot active login`). Covers keep-alive drops, a new IP, speed-change / fair-usage disconnects and router restarts or
+  power cuts. Not for blocked phones, phones logged out on purpose in the last 30 min (`mtkick_<mac>`), expired / stopped
+  vouchers; one try per phone per ~2 min. Setting `mt_keep_online` (default 1).
